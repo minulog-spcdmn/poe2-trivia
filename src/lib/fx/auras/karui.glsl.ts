@@ -47,11 +47,11 @@ const vec3 KR_ABYSS = vec3(0.001, 0.007, 0.014);
 const vec3 KR_DEEP = vec3(0.015, 0.19, 0.30);
 const vec3 KR_TEAL = vec3(0.04, 0.66, 0.78);
 const vec3 KR_SEA = vec3(0.04, 0.68, 0.44);
-const vec3 KR_JADE = vec3(0.12, 1.22, 0.74);
+const vec3 KR_JADE = vec3(0.14, 1.36, 0.84);
 const vec3 KR_FOAM = vec3(1.32, 1.66, 1.66);
 const vec3 KR_SPEC = vec3(1.50, 1.76, 1.88);
 const vec3 KR_SPIRIT = vec3(0.10, 0.88, 1.45);
-const vec3 KR_SPIRIT_HI = vec3(0.55, 1.68, 2.15);
+const vec3 KR_SPIRIT_HI = vec3(0.70, 1.95, 2.45);
 const vec3 KR_ASH = vec3(1.48, 0.22, 0.10);
 
 float kr_sq(float x) {

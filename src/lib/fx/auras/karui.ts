@@ -224,7 +224,7 @@ export function burn(ctx: AuraContext): Burning {
         churn = 1.0;
         scorch = 1.0;
         mendRate = 0.58;
-        speed = -3.2;
+        speed = -4.5; // (as shown it eases in, peaking near the -3.2 it once snapped to)
         spirit = 0.02;
         surge = 0;
         streak = 0;
@@ -308,7 +308,7 @@ export function burn(ctx: AuraContext): Burning {
 
       // What the shader is given follows all that: quick on a moment's way in, softer on its way out.
       const s = shown;
-      follow2(s.speed, speed, 16, 9, dt);
+      follow(s.speed, speed, 20, dt);
       follow2(s.surge, surge, 24, 12, dt);
       follow(s.streak, streak, 10, dt);
       follow(s.vigor, vigor, 9, dt);
