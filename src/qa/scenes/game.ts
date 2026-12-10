@@ -36,6 +36,12 @@ const WATCHER = guest('Finn');
 /** How many play: from `min` (those the scene's moves name are among them) to a full room. */
 const players = (min: number, by: number): Control => ({ kind: 'range', key: 'players', label: 'Players', min, max: MAX_PLAYERS, default: by });
 const seated = (v: Values, by: number) => SEATED.slice(0, Number(v.players ?? by));
+/**
+ * The aura card's circle with its thin engraved rim (as the game draws it)
+ * or without (lib/auraTrial.svelte.ts's cardAura.rim): the owner's open
+ * question since 18 Nov, a plain card's item having no ring round it.
+ */
+const RIM: Control = { kind: 'toggle', key: 'rim', label: 'Its circle’s rim', default: true };
 
 /**
  * A question's answers: how many (the game's default, six, as dealt), and
@@ -1011,8 +1017,14 @@ export function gameScenes(): Scene[] {
         { kind: 'range', key: 'cardsize', label: 'Its circle', min: 60, max: 180, step: 4, default: 132, unit: 'px' },
         FOSSIL_CAT,
         { kind: 'toggle', key: 'fossil', label: 'A fossil’s card beside it', default: true },
+        RIM,
       ],
-      states: shown5.map((a) => ({ label: AURA_NAMES[a].name, values: { cardaura: a } })),
+      states: [
+        ...shown5.map((a) => ({ label: AURA_NAMES[a].name, values: { cardaura: a } as Values })),
+        // (The owner's open question: the circle with its thin rim or without, side by side under A.)
+        { label: 'Chronomancer without its rim', values: { cardaura: 'chronomancer', rim: false } },
+        { label: 'Shadow without its rim', values: { cardaura: 'shadow', rim: false } },
+      ],
       build: (v = {}) => {
         const t = delveAlone();
         // The chosen category on the middle card, swapped with the card that held it if it was dealt.
@@ -1040,9 +1052,11 @@ export function gameScenes(): Scene[] {
           ['question', 'Its question'],
         ]),
         { kind: 'choice', key: 'kind', label: 'Its aura', default: 'breach', options: AURA_DROPS.map((d) => ({ value: d.kind, label: AURA_NAMES[d.kind].name })) },
+        RIM,
       ],
       states: [
         { label: 'Breach, the cards', values: { kind: 'breach' } },
+        { label: 'Breach, the cards, its circle without a rim', values: { kind: 'breach', rim: false }, key: 'game/delve-aura-rimless' },
         { label: 'Delirium’s question, mirrored', values: { kind: 'delirium', at: 'question' } },
         { label: 'Shadow’s question, grey', values: { kind: 'shadow', at: 'question' } },
         { label: 'Precursor Engine’s question, a tablet', values: { kind: 'tower', at: 'question' } },

@@ -1381,7 +1381,7 @@
               <span class="icon" class:none={isWayOut(cat)}>
                 {#if filled && auraAt(cat)}
                   <!-- The aura it holds, round the item as on a token (auraAt). -->
-                  <span class="seat" data-aura style:--seat="{cardAura.size}px" use:playerAura={{ kind: auraLit(i) ? auraAt(cat) : null, bare: true, clip: '.frame' }}>{@render emblem()}</span>
+                  <span class="seat" class:rimless={!cardAura.rim} data-aura style:--seat="{cardAura.size}px" use:playerAura={{ kind: auraLit(i) ? auraAt(cat) : null, bare: true, clip: '.frame' }}>{@render emblem()}</span>
                 {:else if filled}{@render emblem(fossilTierAt(cat) ? 'body' : undefined)}{/if}
               </span>
               {#if filled && fossilTierAt(cat)}
@@ -1970,6 +1970,12 @@
     border: 1px solid color-mix(in srgb, var(--ink) 70%, transparent);
     background: radial-gradient(circle closest-side, rgba(10, 6, 3, 0.15), rgba(10, 6, 3, 0.5) 70%, rgba(10, 6, 3, 0.72));
     pointer-events: none;
+  }
+  /* Or without the rim (lib/auraTrial's cardAura.rim, the owner's open
+     question): the well alone, the aura's light its only edge, as a plain
+     card's item has no ring round it. */
+  .seat.rimless::before {
+    border-color: transparent;
   }
   /* The emblem's shadow, on a layer of its own so the engraving stays
      crisp: the original card's, tight, just below it, as if lifted off the

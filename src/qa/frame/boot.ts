@@ -81,6 +81,8 @@ export async function boot(asked: URLSearchParams) {
     cardAura.kind = String(made.values.cardaura) as typeof cardAura.kind;
     cardAura.size = Number(made.values.cardsize) || 132;
   }
+  // The aura card's circle without its rim (scenes/game.ts, "Its rim"), the deal's cards too.
+  if (made && made.values.rim === false) (await import('../../lib/auraTrial.svelte.ts')).cardAura.rim = false;
   // Class sigils on everyone (tweaks.ts), before anything draws an avatar.
   if (given.sigils === true || given.sigils === '1' || given.sigils === 'true') (await import('../../lib/sigilTrial.svelte.ts')).sigilTrial.on = true;
   // And auras (tweaks.ts): each their own, or everyone the one picked.
