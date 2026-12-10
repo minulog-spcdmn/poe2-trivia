@@ -19,7 +19,9 @@
 //   r: packed(lunge 0..1, leapPhase 0..1); packed(orbitR 0..1, lift 0..1);
 //      packed(frenzy 0..1, crimson 0..1); packed(vigor 0..1, torn 0..1).
 //   s: Lunar Assault slash (idx * 64 + lev * 8 + age; 0 = none);
-//      packed(howlRing 0..1, come 0..1); leapDir (rad).
+//      packed(howlRing 0..1, come 0..1); packed(leapDir / TAU, leapFrom / TAU):
+//      the lunge's way across (the side it lands on) and the orbit angle it
+//      left from.
 
 const CORE = `
 const float EZ_TAU = 6.2831853;
@@ -83,8 +85,23 @@ vec3 ez_orbitPos(float th, float rOrb, float lift, float gait) {
   return vec3(x, y, z);
 }
 
-// World 3D position, smooth upright tangent basis (fwd, up, right) and scale.
-void ez_wolfPose(vec4 q, vec4 r, vec3 s, float big, out vec3 pos, out mat3 basis, out float wScale) {
+// The lunge across the token (score, win): a curve from the orbit point it
+// left (angle from) over the chest to the end of the chord toward dir, the
+// side it lands on. P: its place at leap phase t; T: its tangent.
+void ez_leap(float t, float dir, float from, float rOrb, float lift, float gait, out vec3 P, out vec3 T) {
+  vec2 ld = vec2(cos(dir), sin(dir));
+  vec3 S = ez_orbitPos(from, rOrb, lift, gait);
+  vec3 E = vec3(1.52 * ld.x, 0.517 * ld.y - 0.10, 0.34);
+  // Crosses the chest where a straight chord from the far side did.
+  vec3 C = vec3(0.05 * ld.x, 0.017 * ld.y + 0.46, 2.14);
+  float u = 1.0 - t;
+  P = u * u * S + 2.0 * t * u * C + t * t * E;
+  T = 2.0 * u * (C - S) + 2.0 * t * (E - C);
+}
+
+// World 3D position, smooth upright tangent basis (fwd, up, right) and scale;
+// leapP, leapT: ez_leap's place and tangent now.
+void ez_wolfPose(vec4 q, vec4 r, vec3 s, float big, vec3 leapP, vec3 leapT, out vec3 pos, out mat3 basis, out float wScale) {
   float th = q.y;
   float gait = q.z;
   vec2 ll = ez_pair(r.x);
@@ -93,24 +110,18 @@ void ez_wolfPose(vec4 q, vec4 r, vec3 s, float big, out vec3 pos, out mat3 basis
   vec2 rl = ez_pair(r.y);
   float rOrb = mix(1.08, 1.88, rl.x);
   float lift = mix(-0.45, 0.95, rl.y);
-  float leapDir = s.z;
-
   vec3 orbP = ez_orbitPos(th, rOrb, lift, gait);
   float rx = rOrb * 1.12;
   float rz = rOrb * 0.88;
-  // Smooth continuous 3D orbit tangent (zero snap-flips anywhere on the loop!).
-  vec3 rawFwd = normalize(vec3(-rx * sin(th), -0.56 * rz * cos(th), rz * cos(th)));
-  // Gently turn the wolf's head toward the viewer as it climbs the far flank
-  // (so it pivots smoothly in 3/4 view instead of showing the back of its neck).
-  float away = smoothstep(0.10, -0.88, rawFwd.z);
-  vec3 orbFwd = normalize(vec3(rawFwd.x, rawFwd.y * 0.68 + 0.06 * away, mix(rawFwd.z * 0.62, 0.34, away)));
+  // The orbit's tangent, flattened in depth and height the same way all round
+  // the loop, so the wolf turns the same way (with its path) on both sides:
+  // toward the viewer on the right, away up the left flank.
+  vec3 orbFwd = normalize(vec3(-rx * sin(th), -0.56 * 0.68 * rz * cos(th), 0.62 * rz * cos(th)));
 
-  // Lunge chord across the token: sweeps boldly across the chest in a curved arc.
-  vec2 ld = vec2(cos(leapDir), sin(leapDir));
-  float chord = mix(-1.42, 1.52, leap);
+  // Lunge across the token (ez_leap): sweeps boldly across the chest in a
+  // curved arc, from where it left its orbit.
   float arc = sin(PI * leap);
-  vec3 leapP = vec3(ld.x * chord, ld.y * chord * 0.34 - 0.10 + 0.28 * arc, 0.34 + 0.90 * arc);
-  vec3 leapFwd = normalize(vec3(ld.x, ld.y * 0.34 + 0.20 * cos(PI * leap), 0.22 * cos(PI * leap)));
+  vec3 leapFwd = normalize(vec3(leapT.x, 0.45 * leapT.y, 0.2 * leapT.z));
 
   pos = mix(orbP, leapP, lunge);
   vec3 fwd = normalize(mix(orbFwd, leapFwd, lunge));
@@ -128,7 +139,7 @@ void ez_wolfPose(vec4 q, vec4 r, vec3 s, float big, out vec3 pos, out mat3 basis
 // +-z symmetric left/right. Compact, branch-free predator anatomy.
 float ez_wolfMap(vec3 p, float jaw, float pitch, float gait, float lunge) {
   float curve = 0.10 * (1.0 - 0.65 * lunge);
-  p.z += curve * p.x * p.x * smoothstep(-0.14, -0.95, p.x);
+  p.z += curve * p.x * p.x * smoothstep(-0.14, -0.71, p.x);
 
   // Head frame pivoted at the atlas joint (-0.16, 0.11, 0.0).
   vec3 hp = p - vec3(-0.16, 0.11, 0.0);
@@ -161,10 +172,10 @@ float ez_wolfMap(vec3 p, float jaw, float pitch, float gait, float lunge) {
   // Lean arched neck & dramatic swept-back Ezomyte mane hackles (Crest of Ezomyr).
   float bob = 0.028 * sin(gait * 2.2);
   vec3 pq = vec3(p.x, p.y, abs(p.z));
-  float body = ez_cap(p, vec3(-0.14, 0.06, 0.0), vec3(-0.74, -0.05 + bob, 0.0), 0.17, 0.20);
-  body = ez_smin(body, ez_cap(p, vec3(-0.12, 0.18, 0.0), vec3(-1.06, 0.11 + bob, 0.0), 0.108, 0.022), 0.055);
-  body = ez_smin(body, ez_cap(pq, vec3(-0.18, 0.00, 0.135), vec3(-1.02, -0.04 + bob, 0.22), 0.098, 0.020), 0.055);
-  body = ez_smin(body, ez_cap(p, vec3(-0.56, -0.07 + bob, 0.0), vec3(-1.18, -0.04 - bob * 0.3, 0.0), 0.185, 0.065), 0.065);
+  float body = ez_cap(p, vec3(-0.14, 0.06, 0.0), vec3(-0.56, -0.05 + bob, 0.0), 0.17, 0.20);
+  body = ez_smin(body, ez_cap(p, vec3(-0.12, 0.18, 0.0), vec3(-0.78, 0.11 + bob, 0.0), 0.108, 0.022), 0.055);
+  body = ez_smin(body, ez_cap(pq, vec3(-0.18, 0.00, 0.135), vec3(-0.76, -0.04 + bob, 0.22), 0.098, 0.020), 0.055);
+  body = ez_smin(body, ez_cap(p, vec3(-0.43, -0.07 + bob, 0.0), vec3(-0.87, -0.04 - bob * 0.3, 0.0), 0.185, 0.065), 0.065);
 
   float d = ez_smin(head, body, 0.055);
 
@@ -233,7 +244,7 @@ float ez_occ(float clear, float zW) {
 // Continuous curved 3D Ogham mist ribbon trailing seamlessly along the wolf's
 // tilted elliptical orbit (zero loops, zero crisscrossing straight segments!).
 // Returns vec3(darkDensity, litWisp, frostMote).
-vec3 ez_mistWake(vec2 w, float th, float rOrb, float lift, float gait, float lunge, float leap, float leapDir, float frenzy, float torn, float seed, float clear, float big) {
+vec3 ez_mistWake(vec2 w, float th, float rOrb, float lift, float gait, float lunge, vec2 leapAt, vec2 leapTan, float frenzy, float torn, float seed, float clear, float big) {
   float rx = rOrb * 1.12;
   float rz = rOrb * 0.88;
   float ry = 0.56 * rz;
@@ -281,10 +292,8 @@ vec3 ez_mistWake(vec2 w, float th, float rOrb, float lift, float gait, float lun
   }
 
   if (lunge > 0.01) {
-    vec2 ld = vec2(cos(leapDir), sin(leapDir));
-    vec2 p0 = vec2(ld.x * mix(-1.42, 1.52, leap), ld.y * mix(-1.42, 1.52, leap) * 0.34 - 0.10 + 0.28 * sin(PI * leap));
-    vec2 dv = w - p0;
-    vec2 dir = normalize(vec2(ld.x, ld.y * 0.34));
+    vec2 dv = w - leapAt;
+    vec2 dir = normalize(leapTan + vec2(1e-4, 0.0));
     vec2 nrm = vec2(-dir.y, dir.x);
     float al = -dot(dv, dir);
     float ac = dot(dv, nrm);
@@ -397,7 +406,9 @@ vec3 aura_ezomyte(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   vec2 hc = ez_pair(s.y);
   float howlRing = hc.x;
   float come = hc.y;
-  float leapDir = s.z;
+  vec2 lf = ez_pair(s.z);
+  vec3 leapP, leapT;
+  ez_leap(leap, lf.x * EZ_TAU, lf.y * EZ_TAU, rOrb, lift, gait, leapP, leapT);
 
   vec2 w = vec2(p.x, -p.y) / tok;
   float rr = length(w);
@@ -422,7 +433,7 @@ vec3 aura_ezomyte(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   }
 
   // 2. Continuous curved 3D Ogham mist wake + bounded frost motes trailing behind the wolf.
-  vec3 wake = ez_mistWake(w, th, rOrb, lift, gait, lunge, leap, leapDir, frenzy, torn, seed, clear, big);
+  vec3 wake = ez_mistWake(w, th, rOrb, lift, gait, lunge, leapP.xy, leapT.xy, frenzy, torn, seed, clear, big);
   {
     float mistDark = clamp(wake.x * 0.60 * vigor, 0.0, 0.76);
     col *= 1.0 - mistDark * clear;
@@ -437,14 +448,14 @@ vec3 aura_ezomyte(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   vec3 wolfPos;
   mat3 basis;
   float wScale;
-  ez_wolfPose(q, r, s, big, wolfPos, basis, wScale);
+  ez_wolfPose(q, r, s, big, leapP, leapT, wolfPos, basis, wScale);
 
   float cover, zW, minD;
   vec3 lp;
   ez_wolfTrace(w, wolfPos, basis, wScale, jaw, pitch, gait, lunge, px, cover, lp, zW, minD);
 
   float dissolveNoise = vnoise(lp.xy * 5.0 + vec2(gait * 0.9, lp.z * 4.0 + seed * 7.0));
-  float tailFade = smoothstep(-1.18, -0.52, lp.x + 0.24 * (dissolveNoise - 0.5) - 0.35 * torn);
+  float tailFade = smoothstep(-0.87, -0.41, lp.x + 0.17 * (dissolveNoise - 0.5) - 0.25 * torn);
   float wolfVis = cover * tailFade * ez_occ(clear, zW);
   float faceKeep = mix(0.66 + 0.34 * smoothstep(0.28, 0.84, rr), 1.0, clear);
 
@@ -476,7 +487,7 @@ vec3 aura_ezomyte(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
               + EZ_MOON * spec * (0.52 + 0.45 * frenzy) * ao
               + mix(EZ_STEEL, EZ_MOON, 0.78) * tokRim * (1.20 + 0.55 * frenzy) * mix(1.38, 1.0, big);
 
-    float maneGlow = smoothstep(-0.02, 0.32, lp.y) * smoothstep(0.32, -0.50, lp.x) * (0.35 + 0.65 * fresnel);
+    float maneGlow = smoothstep(-0.02, 0.32, lp.y) * smoothstep(0.32, -0.39, lp.x) * (0.35 + 0.65 * fresnel);
     wCol += EZ_MOON * maneGlow * (0.46 + 0.35 * frenzy);
     wCol = mix(wCol, EZ_HOT * (1.55 + 0.45 * frenzy), isFang);
     wCol += EZ_BLOOD * fresnel * crimson * 0.68;
@@ -487,7 +498,7 @@ vec3 aura_ezomyte(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
 
     col = col * (1.0 - 0.90 * wolfVis * faceKeep) + wCol * wolfVis * depthLit * vigor * faceKeep;
   } else if (minD < 0.16) {
-    float halo = exp(-minD / 0.045) * smoothstep(-1.10, -0.35, lp.x) * ez_occ(clear, zW);
+    float halo = exp(-minD / 0.045) * smoothstep(-0.81, -0.29, lp.x) * ez_occ(clear, zW);
     col += EZ_STEEL * halo * (0.18 + 0.22 * frenzy) * vigor * faceKeep;
   }
 
@@ -575,14 +586,16 @@ vec4 shade_ezomyte(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   float vigor = mix(0.45, 1.0, vt.x);
   float torn = vt.y;
   float come = ez_pair(s.y).y;
-  float leapDir = s.z;
+  vec2 lf = ez_pair(s.z);
+  vec3 leapP, leapT;
+  ez_leap(leap, lf.x * EZ_TAU, lf.y * EZ_TAU, rOrb, lift, gait, leapP, leapT);
 
   float rr = length(w);
   float clear = smoothstep(1.0 - 0.75 * px, 1.0 + 0.75 * px, rr);
   float over = 1.0 - clear;
 
   // 1. Dark Ogham winter mist wake (continuous curved fog behind the wolf).
-  vec3 wake = ez_mistWake(w, th, rOrb, lift, gait, lunge, leap, leapDir, frenzy, torn, seed, clear, big);
+  vec3 wake = ez_mistWake(w, th, rOrb, lift, gait, lunge, leapP.xy, leapT.xy, frenzy, torn, seed, clear, big);
   float mistA = clamp(wake.x * 0.72 * vigor * (1.0 - 0.45 * torn), 0.0, 0.82);
   float centerClear = mix(0.20 + 0.80 * smoothstep(0.36, 0.90, rr), 1.0, clear);
   mistA *= centerClear;
@@ -591,14 +604,14 @@ vec4 shade_ezomyte(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   vec3 wolfPos;
   mat3 basis;
   float wScale;
-  ez_wolfPose(q, r, s, big, wolfPos, basis, wScale);
+  ez_wolfPose(q, r, s, big, leapP, leapT, wolfPos, basis, wScale);
 
   float cover, zW, minD;
   vec3 lp;
   ez_wolfTrace(w, wolfPos, basis, wScale, jaw, pitch, gait, lunge, px, cover, lp, zW, minD);
 
   float dissolveNoise = vnoise(lp.xy * 5.0 + vec2(gait * 0.9, lp.z * 4.0 + seed * 7.0));
-  float tailFade = smoothstep(-1.18, -0.52, lp.x + 0.24 * (dissolveNoise - 0.5) - 0.35 * torn);
+  float tailFade = smoothstep(-0.87, -0.41, lp.x + 0.17 * (dissolveNoise - 0.5) - 0.25 * torn);
   float wolfOcc = ez_occ(clear, zW);
   float wolfA = cover * tailFade * wolfOcc * (0.94 * vigor) * mix(0.55 + 0.45 * smoothstep(0.28, 0.85, rr), 1.0, clear);
 

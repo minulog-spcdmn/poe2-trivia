@@ -37,9 +37,31 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (x: number, to: number, rate: number, dt: number) => x + (to - x) * (1 - Math.exp(-dt * rate));
 /** Pack two 0..1 numbers into one float (unpacked by ez_pair in ezomyte.glsl.ts). */
 const pack = (a: number, b: number) => Math.round(clamp01(a) * 1000) + Math.min(clamp01(b), 0.999);
+const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** An angle as a fraction of a turn, 0..1. */
+const turns = (a: number) => (((a / (Math.PI * 2)) % 1) + 1) % 1;
+const smooth = (u: number) => u * u * (3 - 2 * u);
+/** How much of the wolf's pose is the leap's, over a lunge (u 0..1): eased in and out, so it leaves and rejoins its prowl without a jump in place or speed. */
+const lungeWeight = (u: number) => smooth(clamp01(u / 0.3)) * (1 - smooth(clamp01((u - 0.68) / 0.32)));
+type V3 = [number, number, number];
+const unit = (v: V3): V3 => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+/** A value that follows its target as a critically damped spring (closed form, steady at any dt): never a jump in place or speed when the target jumps. */
+type Spring = { x: number; v: number };
+const spring = (s: Spring, to: number, w: number, dt: number) => {
+  const d = s.x - to;
+  const e = Math.exp(-w * dt);
+  const k = s.v + w * d;
+  s.x = to + (d + k * dt) * e;
+  s.v = (s.v - w * k * dt) * e;
+};
 
-type Lunge = { t: number; dur: number; dir: number; lev: number; slashed: boolean };
-type WinSeq = { t: number; stage: number };
+// turn: how far the lunge carries the orbit angle (eased in over the lunge) so the
+// wolf lands on its orbit where the leap ends.
+type Lunge = { t: number; dur: number; dir: number; lev: number; slashed: boolean; turn: number };
+type WinSeq = { t: number; stage: number; t3: number };
 
 export function burn(ctx: AuraContext): Burning {
   let come = 0;
@@ -48,21 +70,33 @@ export function burn(ctx: AuraContext): Burning {
   // Continuous 3D orbit angle (each token starts at its own point on the loop,
   // avoiding pure rear start so it reads immediately on load).
   let orbit = rand(-0.6, 0.8) + (Math.random() < 0.5 ? 0 : Math.PI * 0.75);
+  // The moments never set the speed itself: they set `surge`, which the speed
+  // follows quickly (and which settles back to the prowl), so the wolf never
+  // changes pace in a single frame.
   let orbitSpeed = 0.78;
+  let surge = 0.78;
   let gait = rand(0, 40);
 
   // Orbit radius (0..1 -> 1.05..1.85 tok) and vertical lift (0..1 -> -0.45..0.95 tok).
   // Default rest: rOrb ~ 1.44 (0.49), lift ~ 0.0 (0.32).
-  let orbitR = 0.49;
+  const orbitR: Spring = { x: 0.49, v: 0 };
   let orbitRTo = 0.49;
-  let lift = 0.32;
+  const lift: Spring = { x: 0.32, v: 0 };
   let liftTo = 0.32;
 
   // Head articulation: jaw (0..1) and pitch (0..1 -> -0.28..0.88 rad; 0.24 = level).
-  let jaw = 0.11;
+  // A moment holds a pose for a moment (jawHold, pitchHold) and the head
+  // springs to it and back, rather than being set.
+  const jaw: Spring = { x: 0.11, v: 0 };
   let jawTo = 0.11;
-  let pitch = 0.24;
+  const pitch: Spring = { x: 0.24, v: 0 };
   let pitchTo = 0.24;
+  const jawHold = { to: 0, t: 0 };
+  const pitchHold = { to: 0, t: 0 };
+  const hold = (h: { to: number; t: number }, to: number, t = 0.16) => {
+    h.to = to;
+    h.t = t;
+  };
 
   // Mood / power states.
   let frenzy = 0;
@@ -70,18 +104,24 @@ export function burn(ctx: AuraContext): Burning {
   let crimson = 0;
   let crimsonTo = 0;
   let vigor = 1;
+  // torn follows tornTo quickly (tearing the tail's edge in a few frames, not one).
   let torn = 0;
+  let tornTo = 0;
   let mendRate = 1.0;
 
   // Expanding moonlit howl ring (0 = none, 0..1 = expanding).
   let howlRing = 0;
   let howlTimer = 0;
 
-  // Active lunge across the token (score / win).
+  // Active lunge across the token (score / win); a score during one waits for it
+  // to land (queued: its level), so a lunge never restarts in mid-air.
   let lunge: Lunge | null = null;
+  let queued = -1;
   let lungeMix = 0;
   let leapPhase = 0;
   let leapDir = 0;
+  let leapFrom = 0;
+  let lungeTurn = 0;
 
   // Active Lunar Assault crescent slash.
   const slash = { idx: 0, lev: 0, t: 0 };
@@ -135,6 +175,103 @@ export function burn(ctx: AuraContext): Burning {
 
   const busy = () => !!lunge || !!winSeq || slash.t > 0 || howlRing > 0 || torn > 0.03 || Math.abs(orbitSpeed - 0.78) > 0.35;
 
+  /** How fast the speed follows `surge` (1/s): a kick lands in about 70 ms, never in one frame. */
+  const FOLLOW = 15;
+  /** The prowl's own speed, which `surge` settles back to. */
+  const prowlSpeed = () => (0.62 + 0.18 * vigor) * (1 + 0.55 * frenzy);
+
+  /**
+   * Where on its orbit (as an angle) the wolf comes nearest to the point a
+   * lunge toward `dir` ends (the leap's end in ezomyte.glsl.ts's ez_wolfPose).
+   */
+  const landing = (dir: number) => {
+    const rOrb = mix(1.08, 1.88, orbitR.x);
+    const lf = mix(-0.45, 0.95, lift.x);
+    const ex = 1.52 * Math.cos(dir);
+    const ey = 1.52 * Math.sin(dir) * 0.34 - 0.1;
+    const far = (th: number) => {
+      const z = rOrb * 0.88 * Math.sin(th);
+      return (rOrb * 1.12 * Math.cos(th) - ex) ** 2 + (-0.56 * z + 0.12 + lf - ey) ** 2 + (z - 0.34) ** 2;
+    };
+    const n = 72;
+    let best = 0;
+    for (let i = 1; i < n; i++) if (far((i / n) * Math.PI * 2) < far(best)) best = (i / n) * Math.PI * 2;
+    const around = best;
+    for (let i = -8; i <= 8; i++) {
+      const th = around + (i * Math.PI * 2) / n / 8;
+      if (far(th) < far(best)) best = th;
+    }
+    return best;
+  };
+
+  /** The orbit's tangent as ez_wolfPose turns the wolf along it. */
+  const orbitHeading = (th: number, rOrb: number): V3 => {
+    const rx = rOrb * 1.12;
+    const rz = rOrb * 0.88;
+    const raw = unit([-rx * Math.sin(th), -0.56 * rz * Math.cos(th), rz * Math.cos(th)]);
+    return unit([raw[0], raw[1] * 0.68, raw[2] * 0.62]);
+  };
+  /** The leap's heading at phase t (ez_leap's tangent, as ez_wolfPose flattens it). */
+  const leapHeading = (t: number, dir: number, from: number, rOrb: number, lf: number): V3 => {
+    const cx = 0.05 * Math.cos(dir);
+    const cy = 0.017 * Math.sin(dir) + 0.46;
+    const zs = rOrb * 0.88 * Math.sin(from);
+    const S = [rOrb * 1.12 * Math.cos(from), -0.56 * zs + 0.12 + lf, zs];
+    const E = [1.52 * Math.cos(dir), 0.517 * Math.sin(dir) - 0.1, 0.34];
+    const C = [cx, cy, 2.14];
+    const T = [0, 1, 2].map((i) => 2 * (1 - t) * (C[i] - S[i]) + 2 * t * (E[i] - C[i]));
+    return unit([T[0], 0.45 * T[1], 0.2 * T[2]]);
+  };
+  /**
+   * How far the wolf's heading, blended from its orbit to the leap and back,
+   * stays from pointing straight up or down (the smallest level part of it,
+   * 0..1): a blend of two opposed headings passes near that and spins it.
+   */
+  const levelHeading = (dir: number, from: number, travel: number, turn: number) => {
+    const rOrb = mix(1.08, 1.88, orbitR.x);
+    const lf = mix(-0.45, 0.95, lift.x);
+    let least = Infinity;
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24;
+      const m = lungeWeight(u);
+      const o = orbitHeading(from + travel * u + turn * smooth(u), rOrb);
+      const l = leapHeading(smooth(u), dir, from, rOrb, lf);
+      least = Math.min(least, Math.hypot(mix(o[0], l[0], m), mix(o[2], l[2], m)));
+    }
+    return least;
+  };
+
+  /**
+   * A lunge across the token, from where the wolf is (ez_leap starts there).
+   * The orbit angle keeps running under it and is carried (by `turn`, eased
+   * in) to where the leap lands, so the wolf hands over to its prowl there
+   * without a jump. tilt: the crescent's slant; it goes one of two mirrored ways.
+   */
+  const startLunge = (lev: number, dur: number, tilt: number) => {
+    // How far the orbit runs by itself over the lunge, from its speed now.
+    let s = surge;
+    let v = orbitSpeed;
+    let travel = 0;
+    const h = 1 / 120;
+    for (let t = 0; t < dur; t += h) {
+      s = ease(s, prowlSpeed(), 1.9, h);
+      v = ease(v, s, FOLLOW, h);
+      travel += v * h;
+    }
+    const from = orbit;
+    const side = Math.cos(from);
+    const ways = [tilt, Math.PI - tilt].map((dir) => {
+      const turn = wrapPi(landing(dir) - (orbit + travel));
+      return { dir, turn, level: levelHeading(dir, from, travel, turn) };
+    });
+    // From either side it crosses to the other; near the top or the bottom it
+    // goes the way it is heading (the way that keeps its heading level).
+    const way = Math.abs(side) > 0.45 ? ways[Math.cos(ways[0].dir) * side < 0 ? 0 : 1] : ways[ways[0].level >= ways[1].level ? 0 : 1];
+    lunge = { t: 0, dur, dir: way.dir, lev, slashed: false, turn: way.turn };
+    leapDir = way.dir;
+    leapFrom = from;
+  };
+
   // One shape: drives both aura_ezomyte and shade_ezomyte from the exact same numbers.
   const light = auraShape(ctx, (f, _age, b) => {
     const R = b.w / 2;
@@ -144,16 +281,16 @@ export function burn(ctx: AuraContext): Burning {
     f.k = come;
     f.calm = !busy();
     f.q[0] = R;
-    f.q[1] = orbit;
+    f.q[1] = orbit + lungeTurn;
     f.q[2] = gait;
-    f.q[3] = pack(jaw, pitch);
+    f.q[3] = pack(jaw.x, pitch.x);
     f.q[4] = pack(lungeMix, leapPhase);
-    f.q[5] = pack(orbitR, lift);
+    f.q[5] = pack(orbitR.x, lift.x);
     f.q[6] = pack(frenzy, crimson);
     f.q[7] = pack(vigor, torn);
     f.q[9] = slash.t > 0 ? slash.idx * 64 + slash.lev * 8 + Math.min(slash.t, 7.9) : 0;
     f.q[10] = pack(howlRing, come);
-    f.q[11] = leapDir;
+    f.q[11] = pack(turns(leapDir), turns(leapFrom));
   });
 
   const react = (e: AuraEvent) => {
@@ -162,20 +299,21 @@ export function burn(ctx: AuraContext): Burning {
         // Emerges out of freezing mist, sweeps round and lifts its head in a howl.
         come = 0.05;
         comeTime = 0.55;
-        torn = 0;
+        tornTo = 0;
+        mendRate = 6;
         vigor = 1;
-        orbitSpeed = 2.6;
-        jaw = 0.72;
-        pitch = 0.76;
+        surge = 2.6;
+        hold(jawHold, 0.72);
+        hold(pitchHold, 0.76);
         howlTimer = 0.9;
         howlRing = 0.01;
         extraFrenzy = Math.max(extraFrenzy, 0.35);
         break;
       case 'vote':
         // Brisk stalking dart quarter-way round the token with flaring eyes.
-        orbitSpeed = Math.max(orbitSpeed, 3.8);
-        jaw = Math.max(jaw, 0.38);
-        pitch = 0.14;
+        surge = Math.max(surge, 3.8);
+        hold(jawHold, Math.max(jawHold.t > 0 ? jawHold.to : 0, 0.38));
+        hold(pitchHold, 0.14);
         extraFrenzy = Math.max(extraFrenzy, 0.32);
         frostSparks(5, orbit, false);
         break;
@@ -184,37 +322,38 @@ export function burn(ctx: AuraContext): Burning {
         // silver moonlight; streaks accelerate the hunt and ignite Blood Moon crimson.
         const streak = Math.max(1, e.streak);
         const lev = Math.min(streak - 1, 3);
-        const dir = rand(-0.38, 0.38) + (Math.random() < 0.5 ? 0 : Math.PI);
-        lunge = { t: 0, dur: 0.58 + 0.06 * lev, dir, lev, slashed: false };
-        leapDir = dir;
-        torn = 0;
+        tornTo = 0;
+        mendRate = 6;
         extraFrenzy = clamp01(Math.max(extraFrenzy, 0.38 + 0.22 * lev));
-        orbitSpeed = Math.max(orbitSpeed, 2.8 + 1.15 * Math.min(streak, 4));
+        surge = Math.max(surge, 2.8 + 1.15 * Math.min(streak, 4));
         if (streak >= 3) crimson = Math.max(crimson, 0.55 + 0.15 * Math.min(streak - 3, 3));
+        if (lunge) queued = Math.max(queued, lev);
+        else startLunge(lev, 0.58 + 0.06 * lev, rand(-0.38, 0.38));
         break;
       }
       case 'miss':
         // Recoils backward; freezing mist tears off it and light drains grey.
-        lunge = null;
+        // (A lunge in the air lands first: it never stops dead.)
+        queued = -1;
         winSeq = null;
-        torn = 0.85;
+        tornTo = 0.85;
         mendRate = 0.95;
-        orbitSpeed = -2.2;
-        jaw = 0.02;
-        pitch = 0.08;
+        surge = -2.2;
+        hold(jawHold, 0.02);
+        hold(pitchHold, 0.08);
         extraFrenzy *= 0.35;
         crimson *= 0.4;
         break;
       case 'hurt':
         // Wounded wolf: staggers low behind the token, crimson stains the mist,
         // vigor drops with each life lost.
-        lunge = null;
+        queued = -1;
         winSeq = null;
-        torn = 1.0;
+        tornTo = 1.0;
         mendRate = 0.6;
-        orbitSpeed = -3.0;
-        jaw = 0.52;
-        pitch = 0.05;
+        surge = -3.0;
+        hold(jawHold, 0.52);
+        hold(pitchHold, 0.05);
         extraFrenzy = 0;
         crimson = 0.92;
         vigor = e.left <= 0 ? 0.48 : e.left === 1 ? 0.68 : Math.min(vigor, 0.84);
@@ -223,17 +362,19 @@ export function burn(ctx: AuraContext): Burning {
         // The Greatwolf's triumph: rapid pack bounds, crossed Lunar Assault
         // crescents, then rises behind the crown for a majestic moonlit howl.
         vigor = 1;
-        torn = 0;
+        tornTo = 0;
+        mendRate = 6;
         extraFrenzy = 1;
         crimson = Math.max(crimson, 0.55);
-        orbitSpeed = 5.4;
-        winSeq = { t: 0, stage: 0 };
+        surge = 5.4;
+        queued = -1;
+        winSeq = { t: 0, stage: 0, t3: 0 };
         break;
       case 'touch':
         // Snaps its jaws with glinting fangs and gives a springy bound.
-        orbitSpeed = Math.max(orbitSpeed, 3.1);
-        jaw = 0.68;
-        pitch = 0.38;
+        surge = Math.max(surge, 3.1);
+        hold(jawHold, 0.68);
+        hold(pitchHold, 0.38);
         extraFrenzy = Math.max(extraFrenzy, 0.3);
         frostSparks(4, orbit, crimson > 0.3);
         break;
@@ -247,27 +388,35 @@ export function burn(ctx: AuraContext): Burning {
       come = Math.min(1, come + dt / comeTime);
 
       // Base rest targets (adapted to vigor).
-      const baseSpeed = 0.62 + 0.18 * vigor;
       orbitRTo = mix(0.36, 0.49, vigor);
       liftTo = mix(0.22, 0.32, vigor);
       jawTo = 0.11 + 0.06 * frenzy;
       pitchTo = 0.24 + 0.04 * Math.sin(gait * 0.5);
       crimsonTo = 0;
+      // A moment's held pose.
+      if (jawHold.t > 0) {
+        jawHold.t -= dt;
+        jawTo = jawHold.to;
+      }
+      if (pitchHold.t > 0) {
+        pitchHold.t -= dt;
+        pitchTo = pitchHold.to;
+      }
 
       // Active win choreography: two crossed Lunar Assaults, then majestic howl
-      // behind the upper rim.
+      // behind the upper rim. Each step waits for the lunge before it to land.
+      let steer = false;
       if (winSeq) {
         winSeq.t += dt;
-        if (winSeq.stage === 0) {
+        if (winSeq.stage === 0 && !lunge) {
           winSeq.stage = 1;
-          lunge = { t: 0, dur: 0.58, dir: -0.22, lev: 3, slashed: false };
-          leapDir = -0.22;
-        } else if (winSeq.stage === 1 && winSeq.t >= 0.72) {
+          startLunge(3, 0.58, -0.22);
+        } else if (winSeq.stage === 1 && winSeq.t >= 0.72 && !lunge) {
           winSeq.stage = 2;
-          lunge = { t: 0, dur: 0.58, dir: Math.PI + 0.22, lev: 3, slashed: false };
-          leapDir = Math.PI + 0.22;
-        } else if (winSeq.stage === 2 && winSeq.t >= 1.45) {
+          startLunge(3, 0.58, -0.22);
+        } else if (winSeq.stage === 2 && winSeq.t >= 1.45 && !lunge) {
           winSeq.stage = 3;
+          winSeq.t3 = winSeq.t;
           // Rise behind the upper rim and throw head back in a howl.
           howlTimer = 1.8;
           howlRing = 0.01;
@@ -278,22 +427,25 @@ export function burn(ctx: AuraContext): Burning {
           jawTo = 0.88;
           pitchTo = 0.86;
           crimsonTo = 0.45;
-          // Steer orbit smoothly toward -PI/2 (crowned directly behind the top).
-          const diff = Math.atan2(Math.sin(-Math.PI / 2 - orbit), Math.cos(-Math.PI / 2 - orbit));
-          orbit += diff * (1 - Math.exp(-dt * 4.5));
-          orbitSpeed = ease(orbitSpeed, 0, 5, dt);
+          // Run on round to -PI/2 (crowned directly behind the top) and stop
+          // there: the speed is steered, the angle never set.
+          const ahead = (((-Math.PI / 2 - orbit) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          surge = 2.4 * (ahead > Math.PI * 2 - 0.4 ? ahead - Math.PI * 2 : ahead);
+          steer = true;
         }
-        if (winSeq.t > 3.6) winSeq = null;
+        if (winSeq.stage === 3 && winSeq.t - winSeq.t3 > 2.15) winSeq = null;
       }
 
       // Active Lunar Assault lunge across the token.
-      let lungeTarget = 0;
       if (lunge) {
         lunge.t += dt;
         const u = clamp01(lunge.t / lunge.dur);
-        // Quick predator lunge peaking across the chest, then easing back into orbit.
-        leapPhase = u * u * (3 - 2 * u);
-        lungeTarget = Math.sin(Math.PI * u);
+        // Quick predator lunge peaking across the chest, then easing back into
+        // orbit: the mix in and out are smooth steps, so it leaves and rejoins
+        // its prowl without a jump in place or speed.
+        leapPhase = smooth(u);
+        lungeMix = lungeWeight(u);
+        lungeTurn = lunge.turn * smooth(u);
         jawTo = Math.max(jawTo, 0.72 * Math.sin(Math.PI * u));
         pitchTo = 0.16 + 0.14 * Math.sin(Math.PI * u);
         if (!lunge.slashed && u >= 0.24) {
@@ -302,12 +454,18 @@ export function burn(ctx: AuraContext): Burning {
           frostSparks(8 + 4 * lunge.lev, lunge.dir, lunge.lev >= 2);
         }
         if (lunge.t >= lunge.dur) {
-          // Hand off seamlessly to the orbit side the lunge exited toward.
-          orbit = lunge.dir;
+          // Landed on its orbit: the carried turn becomes part of the orbit angle.
+          orbit += lunge.turn;
+          lungeTurn = 0;
+          lungeMix = 0;
           lunge = null;
+          if (queued >= 0) {
+            const lev = queued;
+            queued = -1;
+            startLunge(lev, 0.58 + 0.06 * lev, rand(-0.38, 0.38));
+          }
         }
       }
-      lungeMix = ease(lungeMix, lungeTarget, lunge ? 18 : 8, dt);
 
       // Howl sequence (arrive / win).
       if (howlTimer > 0) {
@@ -320,18 +478,18 @@ export function burn(ctx: AuraContext): Burning {
         if (howlRing >= 1) howlRing = 0;
       }
 
-      // Advance orbit and stride gait.
-      if (!winSeq || winSeq.stage < 3) {
-        orbitSpeed = ease(orbitSpeed, baseSpeed * (1 + 0.55 * frenzy), 1.9, dt);
-        orbit += dt * orbitSpeed;
-      }
+      // Advance orbit and stride gait: the speed follows the surge, the surge
+      // settles back to the prowl.
+      if (!steer) surge = ease(surge, prowlSpeed(), 1.9, dt);
+      orbitSpeed = ease(orbitSpeed, surge, FOLLOW, dt);
+      orbit += dt * orbitSpeed;
       gait += dt * (1.25 + 0.85 * Math.abs(orbitSpeed) + 1.8 * lungeMix);
 
-      // Smoothly ease articulation and atmospheric channels.
-      orbitR = ease(orbitR, orbitRTo, 4, dt);
-      lift = ease(lift, liftTo, 4, dt);
-      jaw = ease(jaw, jawTo, jawTo > jaw ? 14 : 6, dt);
-      pitch = ease(pitch, pitchTo, 6, dt);
+      // Articulation springs toward its targets.
+      spring(orbitR, orbitRTo, 8.5, dt);
+      spring(lift, liftTo, 8.5, dt);
+      spring(jaw, jawTo, jawTo > jaw.x ? 30 : 13, dt);
+      spring(pitch, pitchTo, 13, dt);
 
       if (slash.t > 0) {
         slash.t += dt;
@@ -341,7 +499,8 @@ export function burn(ctx: AuraContext): Burning {
       extraFrenzy *= Math.exp(-dt / 9);
       frenzy = ease(frenzy, extraFrenzy, 5, dt);
       crimson = ease(crimson, crimsonTo, crimsonTo > crimson ? 10 : 1.4, dt);
-      torn = Math.max(0, torn - dt * mendRate);
+      tornTo = Math.max(0, tornTo - dt * mendRate);
+      torn = ease(torn, tornTo, 18, dt);
 
       room = ease(room, lunge || slash.t > 0 || howlRing > 0 || !!winSeq ? 1 : 0, 12, dt);
     },
