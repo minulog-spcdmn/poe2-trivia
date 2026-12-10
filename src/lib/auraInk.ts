@@ -33,6 +33,7 @@ export const AURA_INK: Record<AuraKind, readonly [number, number, number]> = {
   abyss: [0.72, 0.075, 128],
   shadow: [0.79, 0.09, 160],
   azmeri: [0.68, 0.08, 182],
+  karui: [0.58, 0.095, 192],
   // Blues (the first two lights alike): the Remnants' deep cyan, the herald's pale ice, the Chronomancer's blue.
   expedition: [0.62, 0.08, 200],
   ice: [0.88, 0.055, 232],
