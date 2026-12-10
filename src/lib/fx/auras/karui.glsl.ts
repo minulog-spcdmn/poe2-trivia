@@ -13,11 +13,11 @@
 //    the dark water troughs passing over them.
 // 3. Two (three on a streak/score/win) sculpted 3D helical breaking wave
 //    crests coiling round the token in depth: one climbing high round the
-//    upper flank behind the token and curling over with backlit turquoise
-//    translucency and lacy seafoam, the other sweeping boldly across the
+//    upper flank behind the token and curling over, lit through by the
+//    spirits' blue, with lacy seafoam, the other sweeping boldly across the
 //    lower-front rim with a cast wet shadow on the face. Front-over-back
 //    depth compositing keeps crossings sculpted rather than blown out.
-// 4. The ancestral spirits' bright blue-teal light catching only the steep
+// 4. The ancestral spirits' bright blue light catching only the steep
 //    wet inner undersides of the swells and waking the carved Karui koru
 //    scrolls from the depths (clean jewel contrast, no muddy wash).
 // 5. Crisp sparkling salt-spray flecks flung tightly along the swirl.
@@ -39,20 +39,33 @@ const float KR_TAU = 6.2831853;
 const float KR_LIFE = 2.6;
 const vec2 KR_MEAN = vec2(0.425, 0.5);
 
-// Palette: deep stormy Karui sea (abyssal navy-black, ocean cerulean-teal at
-// its rim, its lit water pounamu jade from deep to luminous, crisp white-hot
-// seafoam) lit by the ancestral spirits' bright blue-teal, deep below and
-// pale at its hottest.
-const vec3 KR_ABYSS = vec3(0.001, 0.007, 0.014);
-const vec3 KR_DEEP = vec3(0.015, 0.19, 0.30);
-const vec3 KR_TEAL = vec3(0.04, 0.66, 0.78);
-const vec3 KR_SEA = vec3(0.04, 0.68, 0.44);
-const vec3 KR_JADE = vec3(0.14, 1.36, 0.84);
-const vec3 KR_FOAM = vec3(1.32, 1.66, 1.66);
-const vec3 KR_SPEC = vec3(1.50, 1.76, 1.88);
-const vec3 KR_SPIRIT = vec3(0.10, 0.88, 1.45);
-const vec3 KR_SPIRIT_HI = vec3(0.70, 1.95, 2.45);
+// Palette, from GGG's Warlord of the Karui pack: two families kept apart.
+// Pounamu jade, a warm green (85-105 degrees once lit), from dark stone low
+// on the swells to luminous at their crests and pale jade in the foam; and
+// the ancestral spirits' blue (205-220 degrees), from a deep glow behind the
+// token to near white at its hottest. The compositor's tone map saturates
+// each channel on its own, so the jades keep red above blue (blue above red
+// lands at mint) and the blues keep green well under blue (green near blue
+// lands at cyan). Added together the two make teal, the colour the pack
+// leaves out, so where spirit light falls on jade it is laid over it
+// (kr_over) rather than added.
+const vec3 KR_ABYSS = vec3(0.002, 0.006, 0.016);
+const vec3 KR_DEEP = vec3(0.01, 0.07, 0.30);
+const vec3 KR_RIM = vec3(0.05, 0.32, 1.00);
+const vec3 KR_PONU = vec3(0.10, 0.25, 0.03);
+const vec3 KR_SEA = vec3(0.27, 0.62, 0.08);
+const vec3 KR_JADE = vec3(0.52, 1.15, 0.20);
+const vec3 KR_FOAM = vec3(1.00, 1.50, 0.66);
+const vec3 KR_SPEC = vec3(1.25, 1.55, 1.95);
+const vec3 KR_SPIRIT = vec3(0.06, 0.44, 1.60);
+const vec3 KR_SPIRIT_HI = vec3(0.48, 1.00, 2.60);
 const vec3 KR_ASH = vec3(1.48, 0.22, 0.10);
+
+// Light c laid over light b: b gives way as much as c is bright, so a blue
+// over jade reads blue, not the teal their sum would make.
+vec3 kr_over(vec3 b, vec3 c) {
+  return b * (1.0 - clamp(max(max(c.r, c.g), c.b), 0.0, 1.0)) + c;
+}
 
 float kr_sq(float x) {
   return x * x;
@@ -358,7 +371,7 @@ vec3 kr_spray(float rho, float phi, float seaFront, float tok, float t, float se
   float env = smoothstep(1.04, 1.24, rho) * (1.0 - smoothstep(1.68 + 0.35 * surge, 2.08 + 0.35 * surge, rho));
   float tw = 0.45 + 0.55 * sin(t * (5.5 + 6.5 * h2) + h * 50.0);
   float isSpark = smoothstep(h - 0.01, h + 0.01, thresh * (0.18 + 0.14 * spirit)) * (1.0 - smoothstep(1.50, 1.62, rho));
-  vec3 c = mix(mix(KR_JADE, KR_FOAM, 0.72 + 0.28 * h2), mix(KR_SPIRIT, KR_SPIRIT_HI, 0.55 + 0.45 * h2) * (1.2 + 0.8 * spirit), isSpark);
+  vec3 c = mix(mix(KR_JADE, KR_FOAM, 0.35 + 0.45 * h2), mix(KR_SPIRIT, KR_SPIRIT_HI, 0.35 + 0.45 * h2) * (1.2 + 0.8 * spirit), isSpark);
   return c * speck * env * tw * (0.68 + 0.32 * seaFront) * (0.95 + 0.80 * surge) * on;
 }
 
@@ -392,7 +405,7 @@ vec3 aura_karui(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   float smallBoost = mix(1.45, 1.0, big);
   float rimTex = 0.72 + 0.48 * (0.5 + 0.5 * sin(fd.phi * 5.0 - t * 0.9 + seed * 6.0) * cos(beyond * 6.0 + t * 0.6));
 
-  vec3 behind = (mix(KR_DEEP, KR_TEAL, nearRim) * nearRim * 0.85 + KR_DEEP * sideRim * 0.35) * rimTex * breathe * (0.78 + 0.22 * vigor + 0.45 * surge) * smallBoost;
+  vec3 behind = (mix(KR_DEEP, KR_RIM, nearRim) * nearRim * 0.85 + KR_DEEP * sideRim * 0.35) * rimTex * breathe * (0.78 + 0.22 * vigor + 0.45 * surge) * smallBoost;
   float spiritFlick = 0.85 + 0.15 * sin(time * 4.3 + seed * 9.0 + p.x / tok * 2.4);
   float spiritTight = exp(-beyond / (0.11 + 0.07 * coil + 0.05 * surge)) * (1.0 - smoothstep(0.28, 0.56, beyond));
   behind += mix(KR_SPIRIT, KR_SPIRIT_HI, nearRim * (0.50 + 0.40 * coil)) * spiritTight * (0.30 + 0.70 * lower) * spirit * spiritFlick * (0.55 + 1.25 * coil + 0.50 * surge);
@@ -411,25 +424,35 @@ vec3 aura_karui(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   float spC4 = kr_sq(kr_sq(spC));
   float specCore = kr_sq(kr_sq(spC4)) * exp(-beyond * 1.5);
 
+  // The swells' jade runs from dark pounamu low on their flanks to luminous
+  // at their crests.
   float sss = smoothstep(0.50, 0.88, fd.seaH) * fd.seaBody * (0.62 + 0.55 * exp(-beyond * 1.0));
-  vec3 seaCol = mix(KR_SEA, KR_JADE, smoothstep(0.56, 0.86, fd.seaH)) * sss * (0.64 + 0.42 * surge + 0.28 * diffSky);
-  seaCol += KR_SPEC * specSky * fd.seaBody * (1.15 + 0.55 * surge);
-  seaCol += KR_SPIRIT_HI * specCore * fd.seaBody * spirit * (0.55 + 0.85 * surge + 0.75 * coil);
+  vec3 swellJade = mix(mix(KR_PONU, KR_SEA, smoothstep(0.52, 0.68, fd.seaH)), KR_JADE, smoothstep(0.66, 0.90, fd.seaH));
+  vec3 seaCol = swellJade * sss * (0.64 + 0.42 * surge + 0.28 * diffSky);
   seaCol += KR_FOAM * fd.seaFoam * (1.28 + 0.58 * surge + 0.30 * big);
+  seaCol = kr_over(seaCol, KR_SPEC * specSky * fd.seaBody * (1.15 + 0.55 * surge));
+  seaCol = kr_over(seaCol, KR_SPIRIT_HI * specCore * fd.seaBody * spirit * (0.55 + 0.85 * surge + 0.75 * coil));
 
-  // Submerged Karui ancestral koru-scroll currents: crisp glowing pounamu jade,
-  // waking to the spirits' blue-teal, visible through the glassy wave troughs.
+  // Submerged Karui ancestral koru-scroll currents: the spirits' blue glowing
+  // up through the troughs between the jade swells, hidden where a crest rides
+  // over them, brighter as the spirits wake.
   float submerge = 0.30 + 0.70 * exp(-2.2 * fd.ribDark);
-  vec3 koruCol = mix(KR_JADE, KR_SPIRIT_HI, 0.52 + 0.42 * clamp(spirit + 0.45 * coil, 0.0, 1.0)) * fd.koru * submerge * (0.86 + 1.05 * streak + 0.95 * surge + 1.25 * coil);
-  seaCol += koruCol;
+  float trough = 0.35 + 0.65 * smoothstep(0.72, 0.42, fd.seaH);
+  vec3 koruCol = mix(KR_SPIRIT, KR_SPIRIT_HI, 0.30 + 0.50 * clamp(spirit + 0.45 * coil, 0.0, 1.0)) * fd.koru * submerge * trough * (0.86 + 1.05 * streak + 0.95 * surge + 1.25 * coil);
+  seaCol = kr_over(seaCol, koruCol);
 
   // --- 3. Sculpted 3D helical curling wave-crests ---
   // Keep the near crest glossy and sculpted over the lower rim without over-brightening the avatar face.
+  // The crests' water: jade where they curl across the front, dark pounamu
+  // where thin and luminous where thick, lit through by the spirits' blue
+  // where they climb behind the token.
   float faceCalm = mix(0.50, 1.0, clear);
-  vec3 ribCol = mix(KR_SEA, KR_JADE, 0.68) * fd.ribTrans * (1.06 + 0.46 * surge) * smallBoost * faceCalm;
-  ribCol += KR_SPEC * fd.ribSpec * (1.38 + 0.55 * surge) * faceCalm;
-  ribCol += KR_SPIRIT_HI * fd.ribSpirit * spirit * (0.88 + 0.95 * surge + 0.95 * coil) * faceCalm;
+  vec3 ribJade = mix(KR_PONU * 1.6, mix(KR_SEA, KR_JADE, 0.68), smoothstep(0.12, 0.85, fd.ribTrans));
+  vec3 ribWater = mix(mix(KR_DEEP, KR_RIM, 0.55), ribJade, smoothstep(0.10, 0.55, fd.ribFront));
+  vec3 ribCol = ribWater * fd.ribTrans * (1.06 + 0.46 * surge) * smallBoost * faceCalm;
   ribCol += KR_FOAM * fd.ribFoam * (1.54 + 0.52 * surge) * faceCalm;
+  ribCol = kr_over(ribCol, KR_SPEC * fd.ribSpec * (1.38 + 0.55 * surge) * faceCalm);
+  ribCol = kr_over(ribCol, KR_SPIRIT_HI * fd.ribSpirit * spirit * (0.88 + 0.95 * surge + 0.95 * coil) * faceCalm);
 
   // --- 4. Crisp water caustics kissing the lower-front token rim ---
   float faceEdge = over * smoothstep(0.64, 0.98, lr);
@@ -445,6 +468,7 @@ vec3 aura_karui(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   // the end of its run, so a slot can take a new one: karui.ts), and what they
   // share (web, lobes, the spirit light's places) is applied once.
   vec3 evCol = vec3(0.0);
+  vec3 evBlue = vec3(0.0);
   if (max(r.w, r.y) > 0.5) {
     float angU = fd.phi / KR_TAU + 0.5;
     float wLobe = 0.72 + 0.34 * sin(fd.phi * 3.0 - t * 0.8 + seed * 5.0) + 0.22 * sin(fd.phi * 5.0 + t * 0.5);
@@ -482,8 +506,8 @@ vec3 aura_karui(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
     float sprayRays = spraySum * wNoise * wNoise * wNoise * wLobe;
     float tightRim = rimSum * exp(-beyond / 0.14) * (1.0 - smoothstep(0.28, 0.54, beyond)) * rimTex;
     evCol = (KR_FOAM * (frontLip + sprayRays) * 1.55
-           + KR_JADE * (wakeSum * webK * 1.15 + frontLip * 0.55)
-           + mix(KR_SPIRIT, KR_SPIRIT_HI, 0.62) * (tightRim * 1.65 + koruSum * fd.koru + wakeBig * webK * 0.42)) * visW;
+           + KR_JADE * (wakeSum * webK * 1.15 + frontLip * 0.55)) * visW;
+    evBlue = mix(KR_SPIRIT, KR_SPIRIT_HI, 0.50) * (tightRim * 1.65 + koruSum * fd.koru + wakeBig * webK * 0.42) * visW;
   }
 
   // --- 6. Hurt: boiling crimson-ash steam ---
@@ -493,7 +517,14 @@ vec3 aura_karui(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   // --- 7. Crisp salt-spray flecks & spirit sparks ---
   vec3 spray = kr_spray(fd.rho, fd.phi, fd.seaFront, tok, t, seed, surge + 0.35 * streak, spirit, big) * clear * (1.0 - 0.5 * churn);
 
-  vec3 col = behind * T * clear + seaCol + ribCol + faceCol + evCol + hurtCol + spray;
+  // Front over back: the sea over the spirits' glow behind the token, the
+  // crests over the sea, a breaker's water over both and its spirit light on
+  // top, each laid over (kr_over) so jade and blue stay themselves.
+  vec3 col = kr_over(behind * T * clear, seaCol);
+  col = kr_over(col, ribCol);
+  col = kr_over(col, evCol);
+  col = kr_over(col, evBlue);
+  col += faceCol + hurtCol + spray;
 
   // Miss / hurt churn drains the vibrant sea-jade toward stormy slate-grey.
   float lum = dot(col, vec3(0.26, 0.56, 0.18));
@@ -527,7 +558,7 @@ vec4 shade_karui(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   a *= envFade;
   shadow *= envFade;
 
-  vec3 col = mix(KR_ABYSS, vec3(0.005, 0.032, 0.048), clamp(fd.seaH * 0.50 + fd.ribTrans * 0.32, 0.0, 1.0));
+  vec3 col = mix(KR_ABYSS, vec3(0.006, 0.020, 0.050), clamp(fd.seaH * 0.50 + fd.ribTrans * 0.32, 0.0, 1.0));
   return vec4(col * a, a + (1.0 - a) * shadow);
 }
 `;
