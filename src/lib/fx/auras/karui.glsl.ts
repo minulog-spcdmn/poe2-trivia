@@ -40,9 +40,9 @@ const float KR_LIFE = 2.6;
 const vec2 KR_MEAN = vec2(0.425, 0.5);
 
 // Palette, from GGG's Warlord of the Karui pack: two families kept apart.
-// Pounamu jade, a warm green (85-105 degrees once lit), from dark stone low
+// Pounamu jade, a warm green (about 85-105 degrees once lit), from dark stone low
 // on the swells to luminous at their crests and pale jade in the foam; and
-// the ancestral spirits' blue (205-220 degrees), from a deep glow behind the
+// the ancestral spirits' blue (about 200-215 degrees), from a deep glow behind the
 // token to near white at its hottest. The compositor's tone map saturates
 // each channel on its own, so the jades keep red above blue (blue above red
 // lands at mint) and the blues keep green well under blue (green near blue
@@ -50,15 +50,15 @@ const vec2 KR_MEAN = vec2(0.425, 0.5);
 // leaves out, so where spirit light falls on jade it is laid over it
 // (kr_over) rather than added.
 const vec3 KR_ABYSS = vec3(0.002, 0.006, 0.016);
-const vec3 KR_DEEP = vec3(0.01, 0.07, 0.30);
-const vec3 KR_RIM = vec3(0.05, 0.32, 1.00);
-const vec3 KR_PONU = vec3(0.10, 0.25, 0.03);
-const vec3 KR_SEA = vec3(0.27, 0.62, 0.08);
-const vec3 KR_JADE = vec3(0.52, 1.15, 0.20);
-const vec3 KR_FOAM = vec3(1.00, 1.50, 0.66);
+const vec3 KR_DEEP = vec3(0.04, 0.13, 0.30);
+const vec3 KR_RIM = vec3(0.14, 0.50, 1.00);
+const vec3 KR_PONU = vec3(0.12, 0.25, 0.03);
+const vec3 KR_SEA = vec3(0.31, 0.62, 0.08);
+const vec3 KR_JADE = vec3(0.60, 1.15, 0.20);
+const vec3 KR_FOAM = vec3(1.08, 1.50, 0.66);
 const vec3 KR_SPEC = vec3(1.25, 1.55, 1.95);
-const vec3 KR_SPIRIT = vec3(0.06, 0.44, 1.60);
-const vec3 KR_SPIRIT_HI = vec3(0.48, 1.00, 2.60);
+const vec3 KR_SPIRIT = vec3(0.16, 0.62, 1.60);
+const vec3 KR_SPIRIT_HI = vec3(0.62, 1.12, 2.60);
 const vec3 KR_ASH = vec3(1.48, 0.22, 0.10);
 
 // Light c laid over light b: b gives way as much as c is bright, so a blue
