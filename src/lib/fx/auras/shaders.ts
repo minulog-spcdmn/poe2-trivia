@@ -23,6 +23,7 @@ import { GLSL as Runeseal } from './runeseal.glsl.ts';
 import { GLSL as Twilight } from './twilight.glsl.ts';
 import { GLSL as Slayer } from './slayer.glsl.ts';
 import { GLSL as Shadow, SHADE as ShadowShade } from './shadow.glsl.ts';
+import { GLSL as Sanguar, SHADE as SanguarShade } from './sanguar.glsl.ts';
 
 // By kind, so none can be left out or set against another's name; put in slot order below (auraSlot: AURAS' order, from 1).
 const LIGHTS: Record<AuraKind, string> = {
@@ -45,6 +46,7 @@ const LIGHTS: Record<AuraKind, string> = {
   twilight: Twilight,
   slayer: Slayer,
   shadow: Shadow,
+  sanguar: Sanguar,
 };
 
 /** Each aura's light, by slot less one: its function, and auraLight calling it. */
@@ -67,7 +69,7 @@ vec3 auraLight(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
 // first time the aura shows: SHADE holds all it needs (the shapes' shared
 // helpers are there, as for the light), so what its light and its shade
 // share is written once in the file and put into both.
-const SHADES: Partial<Record<AuraKind, string>> = { shadow: ShadowShade };
+const SHADES: Partial<Record<AuraKind, string>> = { shadow: ShadowShade, sanguar: SanguarShade };
 
 /** Each aura's shade, by slot less one (null: it has none): its function, and auraShade calling it. */
 export const SHADE_FNS: (string | null)[] = AURAS.map((kind) => {

@@ -62,6 +62,7 @@ const AURA_SEALS: Record<AuraKind, AuraSeal | null> = {
   twilight,
   slayer,
   shadow,
+  sanguar: null,
 };
 
 // ---- the plates -----------------------------------------------------------------
