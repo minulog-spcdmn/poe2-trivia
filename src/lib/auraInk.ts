@@ -42,9 +42,10 @@ export const AURA_INK: Record<AuraKind, readonly [number, number, number]> = {
   blacksun: [0.6, 0.08, 80],
   runeseal: [0.86, 0.045, 75],
   divine: [0.9, 0.095, 108],
-  // Near white: the Delirium's grey fog, the Mirror's silver.
+  // Near white: the Delirium's grey fog, the Mirror's silver, Ezomyr's moonlit steel.
   delirium: [0.66, 0.012, 250],
   mirror: [0.89, 0.03, 255],
+  ezomyte: [0.76, 0.05, 245],
 };
 
 /** sRGB (0 to 1 each) from OKLCH, clipped to the screen's colours. */
