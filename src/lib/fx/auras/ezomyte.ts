@@ -13,9 +13,10 @@
 // - arrive: emerges from a burst of freezing mist, leaps round and lifts its
 //   head in a moonlit howl.
 // - vote: snaps forward in a brisk stalking dart, eyes flaring.
-// - score: lunges boldly across the token and carves Count Geonor's Lunar
-//   Assault (a crisp silver crescent of moonlight); a streak sends it
-//   bounding rapidly round the token and, from the third in a row, ignites a
+// - score: turns into a leap from where it stands, lunges boldly across the
+//   token and carves Count Geonor's Lunar Assault (a crisp silver crescent of
+//   moonlight), then lands and runs on; a streak sends it bounding rapidly
+//   round the token once it lands and, from the third in a row, ignites a
 //   Blood Moon crimson rim inside the crescent and eyes.
 // - miss: recoils backward as freezing mist tears off it and drains grey.
 // - hurt: staggers low behind the token, crimson staining the mist, and loses
@@ -38,11 +39,30 @@ const ease = (x: number, to: number, rate: number, dt: number) => x + (to - x) *
 /** Pack two 0..1 numbers into one float (unpacked by ez_pair in ezomyte.glsl.ts). */
 const pack = (a: number, b: number) => Math.round(clamp01(a) * 1000) + Math.min(clamp01(b), 0.999);
 const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/**
+ * A heading's angle round (yaw) cut where it faces straight away from the
+ * viewer, -PI/2 .. 3PI/2: a turn between two such is never through facing
+ * away, as ez_wolfPose turns into a leap.
+ */
+const frontYaw = (h: V3) => {
+  const a = Math.atan2(h[2], h[0]) + Math.PI / 2;
+  return a - Math.PI * 2 * Math.floor(a / (Math.PI * 2)) - Math.PI / 2;
+};
 /** An angle as a fraction of a turn, 0..1. */
 const turns = (a: number) => (((a / (Math.PI * 2)) % 1) + 1) % 1;
 const smooth = (u: number) => u * u * (3 - 2 * u);
-/** How much of the wolf's pose is the leap's, over a lunge (u 0..1): eased in and out, so it leaves and rejoins its prowl without a jump in place or speed. */
-const lungeWeight = (u: number) => smooth(clamp01(u / 0.3)) * (1 - smooth(clamp01((u - 0.68) / 0.32)));
+/** When in a lunge (0..1) the wolf's place starts into the leap, and starts back out of it. */
+const LUNGE_IN = 0.06;
+const LUNGE_OUT = 0.68;
+/** Where the wolf is all in the leap (its place wholly the leap's). */
+const LUNGE_ALL = LUNGE_IN + 0.32;
+/**
+ * How much of the wolf's place is the leap's, over a lunge (u 0..1): eased in
+ * and out, so it leaves and rejoins its prowl without a jump in place or
+ * speed. It comes in a little after its heading does (ez_wolfPose), so the
+ * wolf turns into the leap before it goes.
+ */
+const lungeWeight = (u: number) => smooth(clamp01((u - LUNGE_IN) / 0.32)) * (1 - smooth(clamp01((u - LUNGE_OUT) / (1 - LUNGE_OUT))));
 type V3 = [number, number, number];
 const unit = (v: V3): V3 => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -60,7 +80,10 @@ const spring = (s: Spring, to: number, w: number, dt: number) => {
 
 // turn: how far the lunge carries the orbit angle (eased in over the lunge) so the
 // wolf lands on its orbit where the leap ends.
-type Lunge = { t: number; dur: number; dir: number; lev: number; slashed: boolean; turn: number };
+// kick: the score's kick to the speed, to come as it lands; after: a miss's
+// or hurt's recoil, to come as it lands; reach: how much of its wake lay
+// behind it as it set off.
+type Lunge = { t: number; dur: number; dir: number; lev: number; slashed: boolean; turn: number; kick: number; after: number | null; reach: number };
 type WinSeq = { t: number; stage: number; t3: number };
 
 export function burn(ctx: AuraContext): Burning {
@@ -119,8 +142,14 @@ export function burn(ctx: AuraContext): Burning {
   // to land (queued: its level), so a lunge never restarts in mid-air.
   let lunge: Lunge | null = null;
   let queued = -1;
+  let queuedKick = 0;
   let lungeMix = 0;
   let leapPhase = 0;
+  // How much of its mist wake lies behind it (0..1, as a part of its span
+  // WAKE_SPAN): it thins away as the wolf leaps and grows back from where it
+  // lands (wakeFrom, its orbit angle there).
+  let wakeReach = 1;
+  let wakeFrom: number | null = null;
   let leapDir = 0;
   let leapFrom = 0;
   let lungeTurn = 0;
@@ -175,16 +204,27 @@ export function burn(ctx: AuraContext): Burning {
     }
   };
 
+  /** How far (rad) the wolf runs on its orbit before its wake is whole again (as ez_mistWake reads wakeReach). */
+  const WAKE_SPAN = 4.5;
   const busy = () => !!lunge || !!winSeq || slash.t > 0 || howlRing > 0 || torn > 0.03 || Math.abs(orbitSpeed - 0.78) > 0.35;
 
   /** How fast the speed follows `surge` (1/s): a kick lands in about 70 ms, never in one frame. */
   const FOLLOW = 18;
   /** How much a landing weighs heading on the same way against landing nearest. */
   const LAND_TURN = 0.6;
+  /** How much longer (s) a lunge takes for each radian the wolf turns into it, past the first. */
+  const LUNGE_TURN_TIME = 0.3;
   /** A moment's kick to the speed, held until the speed has nearly reached it. */
   const kick = (to: number) => {
     surge = to;
     surgeHold = 0.15;
+  };
+  /** A miss's or hurt's kick back: at once, or as it lands from a leap (it can't recoil in mid-air). */
+  const recoil = (to: number) => {
+    if (lunge) {
+      lunge.kick = 0;
+      lunge.after = to;
+    } else kick(to);
   };
   /** The prowl's own speed, which `surge` settles back to. */
   const prowlSpeed = () => (0.62 + 0.18 * vigor) * (1 + 0.55 * frenzy);
@@ -237,53 +277,80 @@ export function burn(ctx: AuraContext): Burning {
     return unit([T[0], 0.45 * T[1], 0.2 * T[2]]);
   };
   /**
-   * How far the wolf's heading, blended from its orbit to the leap and back,
-   * stays from pointing straight up or down (the smallest level part of it,
-   * 0..1): a blend of two opposed headings passes near that and spins it.
-   */
-  const levelHeading = (dir: number, from: number, travel: number, turn: number) => {
-    const rOrb = mix(1.08, 1.88, orbitR.x);
-    const lf = mix(-0.45, 0.95, lift.x);
-    let least = Infinity;
-    for (let i = 0; i <= 24; i++) {
-      const u = i / 24;
-      const m = lungeWeight(u);
-      const o = orbitHeading(from + travel * u + turn * smooth(u), rOrb);
-      const l = leapHeading(smooth(u), dir, from, rOrb, lf);
-      least = Math.min(least, Math.hypot(mix(o[0], l[0], m), mix(o[2], l[2], m)));
-    }
-    return least;
-  };
-
-  /**
    * A lunge across the token, from where the wolf is (ez_leap starts there).
    * The orbit angle keeps running under it and is carried (by `turn`, eased
    * in) to where the leap lands, so the wolf hands over to its prowl there
    * without a jump. tilt: the crescent's slant; it goes one of two mirrored ways.
    */
-  const startLunge = (lev: number, dur: number, tilt: number) => {
-    // How far the orbit runs by itself over the lunge, from its speed now.
-    let s = surge;
-    let v = orbitSpeed;
-    let travel = 0;
-    const h = 1 / 120;
-    for (let t = 0; t < dur; t += h) {
-      if (t >= surgeHold) s = ease(s, prowlSpeed(), 1.9, h);
-      v = ease(v, s, FOLLOW, h);
-      travel += v * h;
-    }
+  const startLunge = (lev: number, base: number, tilt: number, kickTo: number) => {
+    // It gathers for the leap: the speed settles to its prowl (any kick or
+    // recoil let go), so its orbit never races off under the leap's start.
+    surge = prowlSpeed();
+    surgeHold = 0;
+    const rOrb = mix(1.08, 1.88, orbitR.x);
+    const lf = mix(-0.45, 0.95, lift.x);
     const from = orbit;
     const side = Math.cos(from);
     const ways = [tilt, Math.PI - tilt].map((dir) => {
-      const turn = wrapPi(landing(dir) - (orbit + travel));
-      return { dir, turn, level: levelHeading(dir, from, travel, turn) };
+      // How far the wolf turns into the leap where it stands (ez_wolfPose's
+      // yaw), and a little longer over the leap for a big one, so it never
+      // turns round in a flash.
+      const o = orbitHeading(from, rOrb);
+      const l = leapHeading(0, dir, from, rOrb, lf);
+      const turnIn = Math.abs(frontYaw(l) - frontYaw(o));
+      const dur = base + LUNGE_TURN_TIME * Math.max(0, turnIn - 1);
+      // How far the orbit runs by itself over the lunge, from its speed now
+      // (its kick comes as it lands).
+      let s = surge;
+      let v = orbitSpeed;
+      let travel = 0;
+      const h = 1 / 120;
+      for (let t = 0; t < dur; t += h) {
+        if (t >= surgeHold) s = ease(s, prowlSpeed(), 1.9, h);
+        v = ease(v, s, FOLLOW, h);
+        travel += v * h;
+      }
+      const land = landing(dir);
+      const turn = wrapPi(land - (orbit + travel));
+      const e = leapHeading(1, dir, from, rOrb, lf);
+      const oe = orbitHeading(land, rOrb);
+      const turnOut = Math.abs(wrapPi(Math.atan2(e[2], e[0]) - Math.atan2(oe[2], oe[0])));
+      // (And the leap's own turn, from its start to its end.)
+      const sweep = Math.abs(wrapPi(Math.atan2(e[2], e[0]) - Math.atan2(l[2], l[0])));
+      return { dir, turn, dur, turning: turnIn + sweep + turnOut };
     });
     // From either side it crosses to the other; near the top or the bottom it
-    // goes the way it is heading (the way that keeps its heading level).
-    const way = Math.abs(side) > 0.45 ? ways[Math.cos(ways[0].dir) * side < 0 ? 0 : 1] : ways[ways[0].level >= ways[1].level ? 0 : 1];
-    lunge = { t: 0, dur, dir: way.dir, lev, slashed: false, turn: way.turn };
+    // goes the way it turns least.
+    const way = Math.abs(side) > 0.45 ? ways[Math.cos(ways[0].dir) * side < 0 ? 0 : 1] : ways[ways[0].turning <= ways[1].turning ? 0 : 1];
+    lunge = { t: 0, dur: way.dur, dir: way.dir, lev, slashed: false, turn: way.turn, kick: kickTo, after: null, reach: wakeReach };
+    wakeFrom = null;
     leapDir = way.dir;
     leapFrom = from;
+    leapPhase = 0;
+  };
+
+  /**
+   * How far (rad) the wolf's heading turns round (yaw) from its orbit's in a
+   * lunge, weighed in a little ahead of its place (lungeWeight) and out with
+   * it: into the leap the way set where it started, never round through
+   * facing away (it starts heading toward the viewer, and its orbit's heading
+   * where it left is fixed), the yaws followed from there so never round the
+   * wrong way; and out of the leap on round to its orbit's heading (ahead, or
+   * not far behind: it lands where its orbit heads near the way the leap does,
+   * and only runs on fast once it has landed).
+   */
+  const leapTurn = (u: number) => leapTurnFull(u) * smooth(clamp01(u / 0.26)) * (1 - smooth(clamp01((u - LUNGE_OUT) / (1 - LUNGE_OUT))));
+  const leapTurnFull = (u: number) => {
+    const rOrb = mix(1.08, 1.88, orbitR.x);
+    const th = orbit + lungeTurn;
+    const yaw = (h: V3) => Math.atan2(h[2], h[0]);
+    const oy = yaw(orbitHeading(th, rOrb));
+    const ly = yaw(leapHeading(smooth(u), leapDir, leapFrom, rOrb, 0));
+    if (u >= 0.5) return 1.2 - (((oy - ly + 1.2) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const l0 = leapHeading(0, leapDir, leapFrom, rOrb, 0);
+    const o0 = orbitHeading(leapFrom, rOrb);
+    const ran = wrapPi(th - leapFrom);
+    return frontYaw(l0) - frontYaw(o0) + wrapPi(ly - yaw(l0)) - (wrapPi(oy - yaw(o0) - ran) + ran);
   };
 
   // One shape: drives both aura_ezomyte and shade_ezomyte from the exact same numbers.
@@ -298,12 +365,17 @@ export function burn(ctx: AuraContext): Burning {
     f.q[1] = orbit + lungeTurn;
     f.q[2] = gait;
     f.q[3] = pack(jaw.x, pitch.x);
-    f.q[4] = pack(lungeMix, leapPhase);
+    // (The lunge's time in 2000ths, 0 out of one, and its turn, none out of
+    // one: ez_lunge.)
+    f.q[4] = lunge ? Math.max(1, Math.round(leapPhase * 2000)) + Math.min(0.999, clamp01((leapTurn(leapPhase) + 10) / 20)) : 0.5;
     f.q[5] = pack(orbitR.x, lift.x);
     f.q[6] = pack(frenzy, crimson);
     f.q[7] = pack(vigor, torn);
     f.q[9] = slash.t > 0 ? slash.idx * 64 + slash.lev * 8 + Math.min(slash.t, 7.9) : 0;
-    f.q[10] = pack(howlRing, come);
+    // (Its wake's reach in 64ths, above: ez_mistWake.)
+    // (come at most 0.99: at this size a float's steps are 1/256, and 0.999
+    // would round up to the next whole number.)
+    f.q[10] = Math.round(clamp01(howlRing) * 1000) + 0.99 * clamp01(come) + 1001 * Math.round(wakeReach * 63);
     f.q[11] = pack(turns(leapDir), turns(leapFrom));
   });
 
@@ -339,10 +411,13 @@ export function burn(ctx: AuraContext): Burning {
         tornTo = 0;
         mendRate = 6;
         extraFrenzy = clamp01(Math.max(extraFrenzy, 0.38 + 0.22 * lev));
-        kick(Math.max(surge, 2.8 + 1.15 * Math.min(streak, 4)));
         if (streak >= 3) crimson = Math.max(crimson, 0.55 + 0.15 * Math.min(streak - 3, 3));
-        if (lunge) queued = Math.max(queued, lev);
-        else startLunge(lev, 0.58 + 0.06 * lev, rand(-0.38, 0.38));
+        // (Its kick to the speed comes as it lands, so it lands and runs on,
+        // its orbit never racing round under the leap.)
+        if (lunge) {
+          queuedKick = Math.max(queued >= 0 ? queuedKick : 0, 2.8 + 1.15 * Math.min(streak, 4));
+          queued = Math.max(queued, lev);
+        } else startLunge(lev, 0.58 + 0.06 * lev, rand(-0.38, 0.38), 2.8 + 1.15 * Math.min(streak, 4));
         break;
       }
       case 'miss':
@@ -354,7 +429,7 @@ export function burn(ctx: AuraContext): Burning {
         winSeq = null;
         tornTo = 0.85;
         mendRate = 0.95;
-        kick(-2.2);
+        recoil(-2.2);
         hold(jawHold, 0.02);
         hold(pitchHold, 0.08);
         extraFrenzy *= 0.35;
@@ -368,7 +443,7 @@ export function burn(ctx: AuraContext): Burning {
         winSeq = null;
         tornTo = 1.0;
         mendRate = 0.6;
-        kick(-3.0);
+        recoil(-3.0);
         hold(jawHold, 0.52);
         hold(pitchHold, 0.05);
         extraFrenzy = 0;
@@ -427,10 +502,10 @@ export function burn(ctx: AuraContext): Burning {
         winSeq.t += dt;
         if (winSeq.stage === 0 && !lunge) {
           winSeq.stage = 1;
-          startLunge(3, 0.58, -0.22);
+          startLunge(3, 0.58, -0.22, 5.4);
         } else if (winSeq.stage === 1 && winSeq.t >= 0.72 && !lunge) {
           winSeq.stage = 2;
-          startLunge(3, 0.58, -0.22);
+          startLunge(3, 0.58, -0.22, 5.4);
         } else if (winSeq.stage === 2 && winSeq.t >= 1.45 && !lunge) {
           winSeq.stage = 3;
           winSeq.t3 = winSeq.t;
@@ -445,10 +520,14 @@ export function burn(ctx: AuraContext): Burning {
           pitchTo = 0.86;
           crimsonTo = 0.45;
           // Run on round to -PI/2 (crowned directly behind the top) and stop
-          // there: the speed is steered, the angle never set.
-          const ahead = (((-Math.PI / 2 - orbit) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-          surge = 2.4 * (ahead > Math.PI * 2 - 0.4 ? ahead - Math.PI * 2 : ahead);
-          steer = true;
+          // there: the speed is steered, the angle never set. (Not while a
+          // score's leap is in the air: it lands where it was aimed, then
+          // runs on round.)
+          if (!lunge) {
+            const ahead = (((-Math.PI / 2 - orbit) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            surge = 2.4 * (ahead > Math.PI * 2 - 0.4 ? ahead - Math.PI * 2 : ahead);
+            steer = true;
+          }
         }
         if (winSeq.stage === 3 && winSeq.t - winSeq.t3 > 2.15) winSeq = null;
       }
@@ -460,9 +539,18 @@ export function burn(ctx: AuraContext): Burning {
         // Quick predator lunge peaking across the chest, then easing back into
         // orbit: the mix in and out are smooth steps, so it leaves and rejoins
         // its prowl without a jump in place or speed.
-        leapPhase = smooth(u);
-        lungeMix = lungeWeight(u);
-        lungeTurn = lunge.turn * smooth(u);
+        // (The shader eases the leap's own phase: ez_wolfPose.)
+        leapPhase = u;
+        // (Never quite 0 in a lunge, so the shader can tell.)
+        lungeMix = Math.max(0.001, lungeWeight(u));
+        // The orbit angle is carried to where the leap lands only while the
+        // wolf is all in the leap, so the orbit never races under its start.
+        lungeTurn = lunge.turn * smooth(clamp01((u - LUNGE_ALL) / (LUNGE_OUT - LUNGE_ALL)));
+        // Its wake thins away behind it as it leaves its orbit, and grows back
+        // from where it lands (wakeFrom), so it lies only where it ran.
+        if (u < LUNGE_ALL) wakeReach = Math.min(wakeReach, lunge.reach * (1 - smooth(u / LUNGE_ALL)));
+        else if (u < LUNGE_OUT) wakeReach = 0;
+        else if (wakeFrom === null) wakeFrom = orbit + lungeTurn;
         jawTo = Math.max(jawTo, 0.72 * Math.sin(Math.PI * u));
         pitchTo = 0.16 + 0.14 * Math.sin(Math.PI * u);
         if (!lunge.slashed && u >= 0.24) {
@@ -473,13 +561,17 @@ export function burn(ctx: AuraContext): Burning {
         if (lunge.t >= lunge.dur) {
           // Landed on its orbit: the carried turn becomes part of the orbit angle.
           orbit += lunge.turn;
+          // It runs on (the score's kick) or recoils (a miss or hurt in the air).
+          if (lunge.after !== null) kick(lunge.after);
+          else if (lunge.kick > 0) kick(Math.max(surge, lunge.kick));
           lungeTurn = 0;
           lungeMix = 0;
           lunge = null;
           if (queued >= 0) {
             const lev = queued;
             queued = -1;
-            startLunge(lev, 0.58 + 0.06 * lev, rand(-0.38, 0.38));
+            startLunge(lev, 0.58 + 0.06 * lev, rand(-0.38, 0.38), queuedKick);
+            queuedKick = 0;
           }
         }
       }
@@ -502,6 +594,11 @@ export function burn(ctx: AuraContext): Burning {
       orbitSpeed = ease(orbitSpeed, surge, FOLLOW, dt);
       orbit += dt * orbitSpeed;
       gait += dt * (1.25 + 0.85 * Math.abs(orbitSpeed) + 1.8 * lungeMix);
+      // Its wake grows back behind it from where it landed.
+      if (wakeFrom !== null) {
+        wakeReach = clamp01(Math.abs(orbit + lungeTurn - wakeFrom) / WAKE_SPAN);
+        if (wakeReach >= 1 && !lunge) wakeFrom = null;
+      }
 
       // Articulation springs toward its targets.
       spring(orbitR, orbitRTo, 8.5, dt);
