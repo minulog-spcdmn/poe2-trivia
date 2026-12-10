@@ -103,8 +103,7 @@ import { SIGILS_KEY, loadSigils } from './sigils';
 import { AURAS_KEY, keepRunAuras, loadAuraStreak, loadAuras, ownedAuras, saveAuraStreak, wornAura as auraWorn } from './auraStore';
 import { carriedStreak, turnsGiven } from './turnsAuras';
 import { auraMask, shownAura, type AuraKind } from './auraKinds';
-import { holdAura } from './auraHold.svelte';
-import { STILL } from './still';
+import { holdWon } from './auraHold.svelte';
 import type { AuraHeld } from './game';
 import { COLOUR_KEY, loadColour } from './colour';
 import type { PlayerClass } from './classSigils';
@@ -3089,18 +3088,6 @@ class Session {
     this.taking = null;
     let patchesOut: Promise<void> | null = null;
     this.noteChange(prev, next);
-    // An aura just won: held back from its winners' avatars here until its moment brings it (auraHold.svelte.ts), set
-    // before the state is drawn so it never burns there first. (Not in the checks' still mode, where nothing comes.)
-    const won = next.phase === 'reveal' && next.reveal?.correct ? next.reveal.aura : undefined;
-    if (won && prev?.reveal?.aura !== won && !STILL) {
-      const before: Record<string, AuraKind | null> = {};
-      for (const p of next.players) {
-        if (!won.to.includes(p.id)) continue;
-        const was = prev?.players.find((x) => x.id === p.id);
-        before[p.name] = shownAura(was?.aura, was?.sigil) ?? null;
-      }
-      holdAura(won.kind, before);
-    }
     this.state = next;
     // (A Sulphite rush asks from deeper down: delve.ts rushRules.)
     if (this.isHost && next.delve && next.round + (next.question?.rushDeeper ?? 0) >= LOOKS_FETCH_FROM) fetchLooks();
@@ -3346,6 +3333,8 @@ class Session {
     this.noteRun(prev, next);
     this.noteFossil(prev, next);
     this.noteAura(prev, next);
+    // An aura just won: held back from its winners' avatars until its moment brings it, before the state is drawn.
+    holdWon(prev, next);
     this.onNewState(prev, next);
     this.noteEncounter(prev, next);
     this.noteMoments(prev, next);

@@ -360,6 +360,17 @@
     };
   });
 
+  /** Stroke widths by class, as `.aura-sign` sets them below. */
+  const SIGN_STROKES: Record<string, string> = { main: 'stroke-width:.8', thin: 'stroke-width:.6', hair: 'stroke-width:.4', hatch: 'stroke-width:.35;stroke-linecap:round', sign: 'stroke-width:.6;stroke-linejoin:round' };
+  /** A won aura's sign as an image in its lead ink (`--a-lead`, lib/auraInk.ts), drawn at the size it shows at twice. */
+  function signImage(k: AuraKind): string {
+    const ink = /--a-lead:([^;]+)/.exec(auraInk(k))![1];
+    const paths = (signs[k] ?? [])
+      .map(({ cls, d }) => (cls === 'fill' ? `<path d="${d}" fill="${ink}"/>` : `<path d="${d}" fill="none" stroke="${ink}" stroke-miterlimit="12" style="${SIGN_STROKES[cls] ?? ''}"/>`))
+      .join('');
+    return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 26 26">${paths}</svg>`)}`;
+  }
+
   // ---- the start row ---------------------------------------------------------
   /** Spectators who take a seat in the next game (not those who just watch). */
   const joinNext = $derived((s.spectators ?? []).filter((o) => !o.stay && o.id !== session.myPlayerId).map((o) => o.name));
@@ -905,6 +916,12 @@
   {/each}
 {/snippet}
 
+<!-- A won aura's sign, larger and lit: an image of the same strokes in its ink, so the backdrop draws its light
+     dithered from its own shape (lib/backdropDropShadow.ts), as a kept fossil's; CSS paints it where the backdrop can't. -->
+{#snippet keptSign(k: AuraKind)}
+  {#if signs[k]}<img class="kept-sign" src={signImage(k)} alt="" use:backdropDropShadow />{/if}
+{/snippet}
+
 <!-- An aura's sign (lib/auraEngraving.ts auraSign), as the aura picker draws it, in the colour its holder sets. -->
 {#snippet auraSign(k: AuraKind)}
   <svg class="aura-sign" viewBox="0 0 26 26" aria-hidden="true">{#each signs[k] ?? [] as { cls, d }, i (i)}<path {d} class={cls} />{/each}</svg>
@@ -1017,7 +1034,7 @@
 {#snippet auraFact(a: AuraFact)}
   {#if a.kind === 'won'}
     <li class="aura-line prize" data-aura-fact="won" style={auraInk(a.aura)}>
-      <span class="ic" aria-hidden="true"><span class="kept-sign">{@render auraSign(a.aura)}</span></span>
+      <span class="ic" aria-hidden="true">{@render keptSign(a.aura)}</span>
       <span class="txt">
         <span class="kept">Won the {@render say([{ aura: a.aura }])} aura</span>
         <span class="kept-at"
@@ -1029,7 +1046,7 @@
   {:else if a.kind === 'many'}
     {@const last = a.auras.at(-1)!}
     <li class="aura-line prize" data-aura-fact="many" style={auraInk(last)}>
-      <span class="ic" aria-hidden="true"><span class="kept-sign">{@render auraSign(last)}</span></span>
+      <span class="ic" aria-hidden="true">{@render keptSign(last)}</span>
       <span class="txt">
         <span class="kept">Won <b class="n">{a.auras.length}</b> auras</span>
         <span class="kept-at">{@render say(listed(a.auras, (k) => ({ aura: k })))}.</span>
@@ -2432,22 +2449,18 @@
   .aura-name {
     color: var(--a-lead);
   }
-  /* One won: its sign as large as a fossil kept, out of the marks' column, lit in its aura's light (small enough not to band). */
+  /* One won: its sign as large as a fossil kept, out of the marks' column, lit in its aura's light as a kept fossil is. */
   .kept-sign {
     position: absolute;
     left: 50%;
     top: 50%;
-    display: grid;
-    place-items: center;
     width: 40px;
     height: 40px;
     translate: -50% -50%;
-    color: var(--a-lead);
-    filter: drop-shadow(0 0 2px var(--f-pulse)) drop-shadow(0 0 10px var(--e-glow));
+    --drop-shadow: 0 0 2px color-mix(in srgb, var(--ink) 90%, transparent), 0 0 11px color-mix(in srgb, var(--ink) 70%, transparent);
   }
-  .kept-sign .aura-sign {
-    width: 100%;
-    height: 100%;
+  .kept-sign:not([data-bs-drop]) {
+    filter: drop-shadow(0 0 2px color-mix(in srgb, var(--ink) 90%, transparent)) drop-shadow(0 0 11px color-mix(in srgb, var(--ink) 70%, transparent));
   }
   /* The usual depth raised: the chart's dotted level, an arrow up from it, in its gold. */
   .usual-ic {

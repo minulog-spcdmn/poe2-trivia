@@ -10,7 +10,9 @@
 // still mode); let go as it lands, when it's stopped (Next pressed early,
 // the question gone), and in any case after HOLD_MAX_MS.
 
-import type { AuraKind } from './auraKinds';
+import { shownAura, type AuraKind } from './auraKinds';
+import type { GameState } from './game';
+import { STILL } from './still';
 
 /** The longest a hold lasts, whatever becomes of its moment (ms): past the moment's landing, with time to spare. */
 export const HOLD_MAX_MS = 6000;
@@ -26,6 +28,24 @@ export function holdAura(kind: AuraKind, before: Record<string, AuraKind | null>
   auraHold.before = before;
   clearTimeout(timer);
   timer = setTimeout(() => letGo(), HOLD_MAX_MS);
+}
+
+/**
+ * As a state comes in (the session's noteChange, the host's and a guest's alike; the QA desk's steps), before it's
+ * drawn: an aura its reveal has just given is held back from its winners' avatars, each showing what they wore in
+ * `prev`. (Not in the checks' still mode, where nothing comes.)
+ */
+export function holdWon(prev: GameState | null, next: GameState) {
+  const won = next.phase === 'reveal' && next.reveal?.correct ? next.reveal.aura : undefined;
+  // (Once a reveal: a guest's every state comes afresh, so the same reveal is known by its question.)
+  if (!won || STILL || (prev?.phase === 'reveal' && prev.question?.askedAt === next.question?.askedAt)) return;
+  const before: Record<string, AuraKind | null> = {};
+  for (const p of next.players) {
+    if (!won.to.includes(p.id)) continue;
+    const was = prev?.players.find((x) => x.id === p.id);
+    before[p.name] = shownAura(was?.aura, was?.sigil) ?? null;
+  }
+  holdAura(won.kind, before);
 }
 
 /** Lets `name`'s avatar show the aura (none: everyone's). */

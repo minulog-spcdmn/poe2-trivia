@@ -8,8 +8,9 @@
 // lib/fx/auras), shown large once so its craft can be seen, the hall lit in
 // its colour. Then it gathers and goes to the token it's won for, along an
 // arc, smaller as it goes, the item left as it was; at the token it lands
-// with a ring of its light and takes hold there, its `arrive` and its
-// `score` played on the token. Together, everyone standing who won it gets
+// in a little of its light and takes hold there, its `arrive` and its
+// `score` played on the token. Nothing but the aura's own drawing and its
+// light: no ring or burst from the effects' stock. Together, everyone standing who won it gets
 // one of its own, each a beat after the last.
 //
 // Until it lands, those tokens show what they wore before (auraHold.svelte),
@@ -20,20 +21,20 @@
 // The motion, in order (ms from the verdict, which marks the answer; the
 // point or the phial answers it first):
 //      0 to 500   the verdict, then the point streaming in, or the phial;
-//    500          it kindles round the item: its arrive, a ring of its light
-//                 going out, the hall lit in its colour;
-//    850          its score, the aura's own surge;
+//    500          it kindles round the item: its arrive, the hall lit in its
+//                 colour;
+//   1050          its score, the aura’s own surge;
 //   2350          the sound of its going begins (findReward's air: it gathers);
 //   2700 to 3400  it goes to the token along an arc, shrinking to it;
-//   3400          it lands: a ring, a little light, the token's own aura
-//                 kindled (its arrive, then its score at 3550).
+//   3400          it lands: a little light, the token's own aura kindled
+//                 (its arrive, then its score at 3550).
 // Together a token's flight starts FLIGHT_STAGGER after the one before.
 // Pressed on (Next) before it's done, or the question gone, all of it ends
-// and every token wears it at once. With the checks' still mode, or effects
+// and every token wears it at once. The beats from SCORE on count from the
+// first frame drawn with it kindled. With the checks' still mode, or effects
 // off, nothing moves: the tokens wear it at once.
 
 import { fxActive } from './fx/core';
-import { ring } from './fx/effects';
 import { auraFeels, playerAura } from './fx/playerAura';
 import { light } from './lights';
 import { AURA_GLOW, type AuraKind } from './auraKinds';
@@ -43,7 +44,7 @@ import type { Vec3 } from './fx/core';
 
 export const AURA_WIN = {
   KINDLE: 500,
-  SCORE: 850,
+  SCORE: 1050,
   SOUND: 2350,
   DEPART: 2700,
   LANDS: 3400,
@@ -77,7 +78,8 @@ export function winAura(u: AuraWin): () => void {
   current?.();
   const timers: ReturnType<typeof setTimeout>[] = [];
   const seats: { el: HTMLElement; seat: HTMLElement; burn: { destroy(): void } }[] = [];
-  const t0 = performance.now();
+  /** When the verdict was, by this clock: from the first frame drawn with it kindled, KINDLE before it (see below). */
+  let t0 = performance.now();
   const at = (ms: number, f: () => void) => timers.push(setTimeout(f, Math.max(0, ms - (performance.now() - t0))));
   let done = false;
   const stop = () => {
@@ -97,7 +99,7 @@ export function winAura(u: AuraWin): () => void {
     stop();
     return stop;
   }
-  const { main, pale } = AURA_GLOW[u.kind];
+  const { pale } = AURA_GLOW[u.kind];
   const { KINDLE, SCORE, SOUND, DEPART, LANDS, SETTLE, FLIGHT_STAGGER } = AURA_WIN;
 
   /**
@@ -132,19 +134,29 @@ export function winAura(u: AuraWin): () => void {
 
   at(KINDLE, () => {
     const box = u.around?.getBoundingClientRect();
-    if (!box?.width) return;
+    if (!box?.width) return stop();
     const size = Math.round(Math.max(SEAT_MIN, Math.min(SEAT_MAX, Math.min(box.width, box.height) * 0.85)));
     home = { x: box.left + box.width / 2, y: box.top + box.height / 2, size };
     first = seatAt(home.x, home.y, size);
     auraFeels(first.seat, { kind: 'arrive' });
-    ring(first.el, { from: size * 0.45, radius: size * 1.7, thickness: 12, life: 0.9, color: k3(main, 0.9), breakup: 0.35 });
     light(first.el, { color: k3(pale, 0.55), radius: size * 2.4, intensity: 0.85, attack: 0.18, hold: 0.6, decay: 1.6 });
+    // The rest kept to its first frame drawn: an aura not drawn yet this visit has its program built as it kindles,
+    // which can hold the page a moment, and the showpiece is never cut short for it.
+    requestAnimationFrame(() => {
+      if (done) return;
+      t0 = performance.now() - KINDLE;
+      rest();
+    });
   });
-  at(SCORE, () => first && auraFeels(first.seat, { kind: 'score', streak: 1 }));
-  at(SOUND, () => first && sfx('findReward', { from: { from: first.el } }));
 
-  // Each token's: from where it burned round the item, to the token, along an arc, the size of the token by the end.
-  u.to.forEach((w, i) => {
+  const rest = () => {
+    at(SCORE, () => first && auraFeels(first.seat, { kind: 'score', streak: 1 }));
+    at(SOUND, () => first && sfx('findReward', { from: { from: first.el } }));
+    // Each token's: from where it burned round the item, to the token, along an arc, the size of the token by the end.
+    u.to.forEach(fly);
+    at(LANDS + (u.to.length - 1) * FLIGHT_STAGGER + SETTLE + 400, stop);
+  };
+  const fly = (w: AuraWin['to'][number], i: number) => {
     const leave = DEPART + i * FLIGHT_STAGGER;
     const land = LANDS + i * FLIGHT_STAGGER;
     let flying: ReturnType<typeof seatAt> | null = null;
@@ -181,7 +193,6 @@ export function winAura(u: AuraWin): () => void {
       if (i === 0 && !flying) drop(first);
       letGo(w.name);
       if (!token) return;
-      ring(token, { from: 10, radius: 46, thickness: 6, life: 0.6, color: k3(main, 0.9), breakup: 0.25 });
       light(token, { color: k3(pale, 0.5), radius: 90, intensity: 0.7, attack: 0.05, hold: 0.15, decay: 0.9 });
       // (Its own burn starts as the hold lets go, a frame on: then it's told.)
       requestAnimationFrame(() => {
@@ -190,7 +201,6 @@ export function winAura(u: AuraWin): () => void {
         timers.push(setTimeout(() => !done && auraFeels(token, { kind: 'score', streak: 1 }), SETTLE));
       });
     });
-  });
-  at(LANDS + (u.to.length - 1) * FLIGHT_STAGGER + SETTLE + 400, stop);
+  };
   return stop;
 }

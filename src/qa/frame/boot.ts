@@ -311,6 +311,8 @@ export async function boot(asked: URLSearchParams) {
         session.clockOffset = now - Date.now();
         session.hostNow = () => now;
       }
+      // (An aura its reveal gives held back till its moment brings it, as the session does with a state that comes.)
+      (await import('../../lib/auraHold.svelte.ts')).holdWon(session.state, step.then);
       session.state = seat.mode === 'client' ? game.publicView(step.then) : step.then;
     } else if ('crash' in step) {
       // One crash, and (twice) another once the boundary has put the app back.
