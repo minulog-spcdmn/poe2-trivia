@@ -75,6 +75,8 @@ export function burn(ctx: AuraContext): Burning {
   // changes pace in a single frame.
   let orbitSpeed = 0.78;
   let surge = 0.78;
+  // How long a moment's surge holds before it settles (so the speed reaches it).
+  let surgeHold = 0;
   let gait = rand(0, 40);
 
   // Orbit radius (0..1 -> 1.05..1.85 tok) and vertical lift (0..1 -> -0.45..0.95 tok).
@@ -93,7 +95,7 @@ export function burn(ctx: AuraContext): Burning {
   let pitchTo = 0.24;
   const jawHold = { to: 0, t: 0 };
   const pitchHold = { to: 0, t: 0 };
-  const hold = (h: { to: number; t: number }, to: number, t = 0.16) => {
+  const hold = (h: { to: number; t: number }, to: number, t = 0.24) => {
     h.to = to;
     h.t = t;
   };
@@ -176,22 +178,34 @@ export function burn(ctx: AuraContext): Burning {
   const busy = () => !!lunge || !!winSeq || slash.t > 0 || howlRing > 0 || torn > 0.03 || Math.abs(orbitSpeed - 0.78) > 0.35;
 
   /** How fast the speed follows `surge` (1/s): a kick lands in about 70 ms, never in one frame. */
-  const FOLLOW = 15;
+  const FOLLOW = 18;
+  /** How much a landing weighs heading on the same way against landing nearest. */
+  const LAND_TURN = 0.6;
+  /** A moment's kick to the speed, held until the speed has nearly reached it. */
+  const kick = (to: number) => {
+    surge = to;
+    surgeHold = 0.15;
+  };
   /** The prowl's own speed, which `surge` settles back to. */
   const prowlSpeed = () => (0.62 + 0.18 * vigor) * (1 + 0.55 * frenzy);
 
   /**
-   * Where on its orbit (as an angle) the wolf comes nearest to the point a
-   * lunge toward `dir` ends (the leap's end in ezomyte.glsl.ts's ez_wolfPose).
+   * Where on its orbit (as an angle) a lunge toward `dir` lands: near the
+   * leap's end (ez_leap in ezomyte.glsl.ts), heading on as the leap does.
    */
   const landing = (dir: number) => {
     const rOrb = mix(1.08, 1.88, orbitR.x);
     const lf = mix(-0.45, 0.95, lift.x);
     const ex = 1.52 * Math.cos(dir);
     const ey = 1.52 * Math.sin(dir) * 0.34 - 0.1;
+    // Near the leap's end, and where the orbit runs on the way the leap does
+    // (so it lands running, not turning round).
+    const end = leapHeading(1, dir, 0, rOrb, lf);
     const far = (th: number) => {
       const z = rOrb * 0.88 * Math.sin(th);
-      return (rOrb * 1.12 * Math.cos(th) - ex) ** 2 + (-0.56 * z + 0.12 + lf - ey) ** 2 + (z - 0.34) ** 2;
+      const o = orbitHeading(th, rOrb);
+      const off = (rOrb * 1.12 * Math.cos(th) - ex) ** 2 + (-0.56 * z + 0.12 + lf - ey) ** 2 + (z - 0.34) ** 2;
+      return off + LAND_TURN * (1 - (o[0] * end[0] + o[1] * end[1] + o[2] * end[2]));
     };
     const n = 72;
     let best = 0;
@@ -254,7 +268,7 @@ export function burn(ctx: AuraContext): Burning {
     let travel = 0;
     const h = 1 / 120;
     for (let t = 0; t < dur; t += h) {
-      s = ease(s, prowlSpeed(), 1.9, h);
+      if (t >= surgeHold) s = ease(s, prowlSpeed(), 1.9, h);
       v = ease(v, s, FOLLOW, h);
       travel += v * h;
     }
@@ -302,7 +316,7 @@ export function burn(ctx: AuraContext): Burning {
         tornTo = 0;
         mendRate = 6;
         vigor = 1;
-        surge = 2.6;
+        kick(2.6);
         hold(jawHold, 0.72);
         hold(pitchHold, 0.76);
         howlTimer = 0.9;
@@ -311,7 +325,7 @@ export function burn(ctx: AuraContext): Burning {
         break;
       case 'vote':
         // Brisk stalking dart quarter-way round the token with flaring eyes.
-        surge = Math.max(surge, 3.8);
+        kick(Math.max(surge, 3.8));
         hold(jawHold, Math.max(jawHold.t > 0 ? jawHold.to : 0, 0.38));
         hold(pitchHold, 0.14);
         extraFrenzy = Math.max(extraFrenzy, 0.32);
@@ -325,7 +339,7 @@ export function burn(ctx: AuraContext): Burning {
         tornTo = 0;
         mendRate = 6;
         extraFrenzy = clamp01(Math.max(extraFrenzy, 0.38 + 0.22 * lev));
-        surge = Math.max(surge, 2.8 + 1.15 * Math.min(streak, 4));
+        kick(Math.max(surge, 2.8 + 1.15 * Math.min(streak, 4)));
         if (streak >= 3) crimson = Math.max(crimson, 0.55 + 0.15 * Math.min(streak - 3, 3));
         if (lunge) queued = Math.max(queued, lev);
         else startLunge(lev, 0.58 + 0.06 * lev, rand(-0.38, 0.38));
@@ -333,12 +347,14 @@ export function burn(ctx: AuraContext): Burning {
       }
       case 'miss':
         // Recoils backward; freezing mist tears off it and light drains grey.
-        // (A lunge in the air lands first: it never stops dead.)
+        // (A lunge in the air lands first, as it never stops dead, but carves
+        // no crescent if it hasn't yet.)
         queued = -1;
+        if (lunge) lunge.slashed = true;
         winSeq = null;
         tornTo = 0.85;
         mendRate = 0.95;
-        surge = -2.2;
+        kick(-2.2);
         hold(jawHold, 0.02);
         hold(pitchHold, 0.08);
         extraFrenzy *= 0.35;
@@ -348,10 +364,11 @@ export function burn(ctx: AuraContext): Burning {
         // Wounded wolf: staggers low behind the token, crimson stains the mist,
         // vigor drops with each life lost.
         queued = -1;
+        if (lunge) lunge.slashed = true;
         winSeq = null;
         tornTo = 1.0;
         mendRate = 0.6;
-        surge = -3.0;
+        kick(-3.0);
         hold(jawHold, 0.52);
         hold(pitchHold, 0.05);
         extraFrenzy = 0;
@@ -366,13 +383,13 @@ export function burn(ctx: AuraContext): Burning {
         mendRate = 6;
         extraFrenzy = 1;
         crimson = Math.max(crimson, 0.55);
-        surge = 5.4;
+        kick(5.4);
         queued = -1;
         winSeq = { t: 0, stage: 0, t3: 0 };
         break;
       case 'touch':
         // Snaps its jaws with glinting fangs and gives a springy bound.
-        surge = Math.max(surge, 3.1);
+        kick(Math.max(surge, 3.1));
         hold(jawHold, 0.68);
         hold(pitchHold, 0.38);
         extraFrenzy = Math.max(extraFrenzy, 0.3);
@@ -480,7 +497,8 @@ export function burn(ctx: AuraContext): Burning {
 
       // Advance orbit and stride gait: the speed follows the surge, the surge
       // settles back to the prowl.
-      if (!steer) surge = ease(surge, prowlSpeed(), 1.9, dt);
+      if (surgeHold > 0) surgeHold -= dt;
+      else if (!steer) surge = ease(surge, prowlSpeed(), 1.9, dt);
       orbitSpeed = ease(orbitSpeed, surge, FOLLOW, dt);
       orbit += dt * orbitSpeed;
       gait += dt * (1.25 + 0.85 * Math.abs(orbitSpeed) + 1.8 * lungeMix);
@@ -489,7 +507,7 @@ export function burn(ctx: AuraContext): Burning {
       spring(orbitR, orbitRTo, 8.5, dt);
       spring(lift, liftTo, 8.5, dt);
       spring(jaw, jawTo, jawTo > jaw.x ? 30 : 13, dt);
-      spring(pitch, pitchTo, 13, dt);
+      spring(pitch, pitchTo, pitchHold.t > 0 ? 22 : 13, dt);
 
       if (slash.t > 0) {
         slash.t += dt;
