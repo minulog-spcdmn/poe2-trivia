@@ -13,7 +13,7 @@ import { GLSL as Azmeri } from './azmeri.glsl.ts';
 import { GLSL as Tower } from './tower.glsl.ts';
 import { GLSL as Chronomancer } from './chronomancer.glsl.ts';
 import { GLSL as Chayula } from './chayula.glsl.ts';
-import { GLSL as Lich } from './lich.glsl.ts';
+import { GLSL as Lich, SHADE as LichShade } from './lich.glsl.ts';
 import { GLSL as Divine } from './divine.glsl.ts';
 import { GLSL as Corrupted } from './corrupted.glsl.ts';
 import { GLSL as Mirror } from './mirror.glsl.ts';
@@ -67,7 +67,7 @@ vec3 auraLight(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
 // first time the aura shows: SHADE holds all it needs (the shapes' shared
 // helpers are there, as for the light), so what its light and its shade
 // share is written once in the file and put into both.
-const SHADES: Partial<Record<AuraKind, string>> = { shadow: ShadowShade };
+const SHADES: Partial<Record<AuraKind, string>> = { lich: LichShade, shadow: ShadowShade };
 
 /** Each aura's shade, by slot less one (null: it has none): its function, and auraShade calling it. */
 export const SHADE_FNS: (string | null)[] = AURAS.map((kind) => {
