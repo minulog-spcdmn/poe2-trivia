@@ -2,11 +2,11 @@
 // A tilted 3D tidal maelstrom of dark ocean water swirls round the token,
 // its far half behind the disc and its near crest curling across the lower
 // rim. From the vortex rise sweeping 3D helical swells with dark abyssal
-// troughs (shade_karui), luminous jade subsurface light, wet specular
+// troughs (shade_karui), luminous teal subsurface light, wet specular
 // glints, whipped seafoam lace, and spray droplets flung off the crests.
 // Beneath the tide glow the ancestral spirits: a bright blue-teal light
 // catching the wet undersides of the swells and waking carved Karui spiral
-// currents in the depths.
+// currents, carved in jade, in the depths.
 //
 // What it does when something happens to its player:
 // - arrive: a tidal surge breaches up from below, dark swells and spray
