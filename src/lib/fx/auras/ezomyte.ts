@@ -373,9 +373,9 @@ export function burn(ctx: AuraContext): Burning {
     f.q[7] = pack(vigor, torn);
     f.q[9] = slash.t > 0 ? slash.idx * 64 + slash.lev * 8 + Math.min(slash.t, 7.9) : 0;
     // (Its wake's reach in 64ths, above: ez_mistWake.)
-    // (come at most 0.99: at this size a float's steps are 1/256, and 0.999
-    // would round up to the next whole number.)
-    f.q[10] = Math.round(clamp01(howlRing) * 1000) + 0.99 * clamp01(come) + 1001 * Math.round(wakeReach * 63);
+    // (come at most 252/256: at this size a float's steps are 1/256, and
+    // 0.999 would round up to the next whole number.)
+    f.q[10] = Math.round(clamp01(howlRing) * 1000) + 0.984375 * clamp01(come) + 1001 * Math.round(wakeReach * 63);
     f.q[11] = pack(turns(leapDir), turns(leapFrom));
   });
 

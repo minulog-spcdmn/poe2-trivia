@@ -21,7 +21,7 @@
 //      lift 0..1); packed(frenzy 0..1, crimson 0..1); packed(vigor 0..1,
 //      torn 0..1).
 //   s: Lunar Assault slash (idx * 64 + lev * 8 + age; 0 = none);
-//      howlRing in 1000ths + 0.99 * come + 1001 * the wake's reach in 64ths;
+//      howlRing in 1000ths + 0.984375 * come + 1001 * the wake's reach in 64ths;
 //      packed(leapDir / TAU, leapFrom / TAU): the lunge's way across (the
 //      side it lands on) and the orbit angle it left from.
 
@@ -135,7 +135,7 @@ void ez_wolfPose(vec4 q, vec4 r, float big, vec3 leapP, vec3 leapT, out vec3 pos
   // ahead of its place, so the wolf turns into the leap before it goes, and
   // turns round (yaw) as a wolf turns, never through pointing up: by turn
   // (leapTurn in ezomyte.ts) from its orbit's, its slope the leap's, never
-  // steeper than the orbit's own (about 31 degrees).
+  // steeper than 35 degrees.
   float arc = sin(PI * leap);
   float hw = smoothstep(0.0, 0.26, u) * (1.0 - smoothstep(0.68, 1.0, u));
   float lfy = normalize(vec3(leapT.x, 0.45 * leapT.y, 0.2 * leapT.z)).y;
@@ -415,7 +415,7 @@ vec3 aura_ezomyte(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   float torn = vt.y;
   float reachN = floor(s.y / 1001.0);
   vec2 hc = ez_pair(s.y - 1001.0 * reachN);
-  hc.y = min(1.0, hc.y / 0.99);
+  hc.y = min(1.0, hc.y / 0.984375);
   float reach = reachN / 63.0;
   float howlRing = hc.x;
   float come = hc.y;
@@ -601,7 +601,7 @@ vec4 shade_ezomyte(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   float vigor = mix(0.45, 1.0, vt.x);
   float torn = vt.y;
   float reachN = floor(s.y / 1001.0);
-  float come = min(1.0, ez_pair(s.y - 1001.0 * reachN).y / 0.99);
+  float come = min(1.0, ez_pair(s.y - 1001.0 * reachN).y / 0.984375);
   float reach = reachN / 63.0;
   vec2 lf = ez_pair(s.z);
   vec3 lS, lC, lE;
