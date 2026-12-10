@@ -8,8 +8,9 @@
 // lib/fx/auras), shown large once so its craft can be seen, the hall lit in
 // its colour. Then it gathers and goes to the token it's won for, along an
 // arc, smaller as it goes, the item left as it was; at the token it lands
-// in a little of its light and takes hold there, its `arrive` and its
-// `score` played on the token. Nothing but the aura's own drawing and its
+// and takes hold there, its `arrive` and its `score` played on the token
+// (no light thrown at the token: the pill's see-through fill over it would
+// undo the backdrop's dither and band). Nothing but the aura's own drawing and its
 // light: no ring or burst from the effects' stock. Together, everyone standing who won it gets
 // one of its own, each a beat after the last.
 //
@@ -26,7 +27,7 @@
 //   1050          its score, the aura’s own surge;
 //   2350          the sound of its going begins (findReward's air: it gathers);
 //   2700 to 3400  it goes to the token along an arc, shrinking to it;
-//   3400          it lands: a little light, the token's own aura kindled
+//   3400          it lands: the token's own aura kindled
 //                 (its arrive, then its score at 3550).
 // Together a token's flight starts FLIGHT_STAGGER after the one before.
 // Pressed on (Next) before it's done, or the question gone, all of it ends
@@ -193,7 +194,6 @@ export function winAura(u: AuraWin): () => void {
       if (i === 0 && !flying) drop(first);
       letGo(w.name);
       if (!token) return;
-      light(token, { color: k3(pale, 0.5), radius: 90, intensity: 0.7, attack: 0.05, hold: 0.15, decay: 0.9 });
       // (Its own burn starts as the hold lets go, a frame on: then it's told.)
       requestAnimationFrame(() => {
         if (done) return;
