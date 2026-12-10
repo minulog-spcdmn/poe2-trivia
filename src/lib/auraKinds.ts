@@ -162,5 +162,5 @@ export const AURA_NAMES: Record<AuraKind, { name: string; about: string }> = {
   twilight: { name: 'Twilight Order', about: 'The Order’s lantern turning in incense, its stained glass casting violet and gold shafts into the dusk.' },
   slayer: { name: 'Slayer', about: 'The Duelist’s Slayer: a blade whirling in a rising wind of blood, every kill drawn in to feed its wearer.' },
   shadow: { name: 'Shadow', about: 'The Shadow’s living darkness: black smoke pouring off the wearer and round in front of them, thrown, drawn out and torn away, never the same twice; a right answer opens his Eclipse and one white cut of his blade, greater with each in a row.' },
-  karui: { name: 'Karui Sea', about: 'The Karui sea churning round the wearer: dark Ngamakanui swells coiling in a 3D maelstrom laced with seafoam, lit from within by volcanic amber and ancestral sea-jade; a right answer draws the tide back and breaks a surging crest round them.' },
+  karui: { name: 'Karui Sea', about: 'The Karui sea churning round the wearer: dark Ngamakanui swells coiling in a 3D maelstrom laced with seafoam, lit from within by jade and the bright blue of the ancestral spirits; a right answer draws the tide back and breaks a surging crest round them.' },
 };

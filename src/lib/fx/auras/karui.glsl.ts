@@ -5,8 +5,8 @@
 //
 // 1. A tilted 3D swirling ocean maelstrom round the token, with dual-life
 //    advected swells, true 3D surface normals, deep abyssal troughs
-//    (shade_karui), luminous pounamu sea-jade subsurface scattering, crisp
-//    wet specular glints, and lacy webbed seafoam riding the steep crests.
+//    (shade_karui), luminous pounamu jade subsurface scattering, crisp wet
+//    specular glints, and lacy webbed seafoam riding the steep crests.
 // 2. Submerged Karui koru-scroll ancestral currents (flowing spiral hooks
 //    and concentric carved tide-lines) projected in 3D perspective on the
 //    sea plane, refracted by the wave heightfield and partly eclipsed by
@@ -17,33 +17,41 @@
 //    translucency and lacy seafoam, the other sweeping boldly across the
 //    lower-front rim with a cast wet shadow on the face. Front-over-back
 //    depth compositing keeps crossings sculpted rather than blown out.
-// 4. Ngamakanui volcanic amber-gold reflections catching only the steep
+// 4. The ancestral spirits' bright blue-teal light catching only the steep
 //    wet inner undersides of the swells and waking the carved Karui koru
 //    scrolls from the depths (clean jewel contrast, no muddy wash).
 // 5. Crisp sparkling salt-spray flecks flung tightly along the swirl.
 //
+// Nothing in it jumps: the moments' numbers come eased (karui.ts), the
+// sea's two lives cross-fade on smooth weights about a steady mean, every
+// texture is keyed to what moves it, and two breakers can run at once.
+//
 // Parameters:
 //   q: R (face radius px); flow (tide clock s); packed (surge, coil);
 //      packed (tilt, roll).
-//   r: vigor (0.55..1); ember (volcanic glow 0..1); packed (churn, scorch);
-//      wave event (whole kind 0..6, fract progress 0..1).
+//   r: packed (vigor as 0.55..1 over 0.5..1, spirit light 0..1); breaker B;
+//      packed (churn, scorch); breaker A (each: whole kind 0..6, fract
+//      progress 0..1).
 //   s: ribbonSpin (rad); crestLift (-0.4..1); streak (0..1).
 
 const FIELD = `
 const float KR_TAU = 6.2831853;
 const float KR_LIFE = 2.6;
+const vec2 KR_MEAN = vec2(0.425, 0.5);
 
-// Palette: deep stormy Karui sea (abyssal navy-black, ocean cerulean-teal,
-// luminous pounamu sea-jade, crisp white-hot seafoam) paired with sharp
-// Ngamakanui volcanic amber-gold highlights.
+// Palette: deep stormy Karui sea (abyssal navy-black, ocean cerulean-teal at
+// its rim, its lit water pounamu jade from deep to luminous, crisp white-hot
+// seafoam) lit by the ancestral spirits' bright blue-teal, deep below and
+// pale at its hottest.
 const vec3 KR_ABYSS = vec3(0.001, 0.007, 0.014);
 const vec3 KR_DEEP = vec3(0.015, 0.19, 0.30);
 const vec3 KR_TEAL = vec3(0.04, 0.66, 0.78);
-const vec3 KR_JADE = vec3(0.14, 1.18, 1.04);
+const vec3 KR_SEA = vec3(0.04, 0.68, 0.44);
+const vec3 KR_JADE = vec3(0.12, 1.22, 0.74);
 const vec3 KR_FOAM = vec3(1.32, 1.66, 1.66);
 const vec3 KR_SPEC = vec3(1.50, 1.76, 1.88);
-const vec3 KR_EMBER = vec3(1.68, 0.56, 0.12);
-const vec3 KR_GOLD = vec3(2.15, 1.32, 0.44);
+const vec3 KR_SPIRIT = vec3(0.10, 0.88, 1.45);
+const vec3 KR_SPIRIT_HI = vec3(0.55, 1.68, 2.15);
 const vec3 KR_ASH = vec3(1.48, 0.22, 0.10);
 
 float kr_sq(float x) {
@@ -64,6 +72,10 @@ float kr_seaTap(float rho, float phi, float t, float seed, float coil) {
 }
 
 // Dual-life advected spiral ocean heightfield (x) and flow-warped foam phase (y).
+// The two lives cross-fade on (a(1 - a))² weights (flat where a life is
+// reborn, so no kink), and only their deviation from the noise's mean (KR_MEAN) is
+// rescaled, so neither the sea's mean height nor its contrast pulses as they
+// hand over. (Its mean is the one the plain blend averaged over a life.)
 vec2 kr_seaNoise(float rho, float phi, float t, float seed, float coil) {
   float lr = log(max(rho, 0.38));
   float uAng = (phi + (2.55 + 0.9 * coil) * lr) / KR_TAU;
@@ -73,16 +85,16 @@ vec2 kr_seaNoise(float rho, float phi, float t, float seed, float coil) {
     float c = t / KR_LIFE + 0.5 * float(i);
     float cyc = floor(c);
     float a = c - cyc;
-    float w = 1.0 - abs(2.0 * a - 1.0);
+    float w = kr_sq(a - a * a);
     float shA = uAng - a * 0.34 + cyc * 0.173;
     float shR = lr * 2.5 + a * 0.95 + cyc * 3.17 + seed;
     float n1 = pnoise(vec2(shA * 3.0 + seed * 1.7, shR * 1.25), 3.0);
     float n2 = pnoise(vec2(shA * 8.0 - a * 0.5 + seed * 3.1, shR * 2.4 + 4.3), 8.0);
     float h = 0.62 * n1 * sqrt(n1) + 0.38 * n2;
-    acc += w * vec2(h, n2);
+    acc += w * (vec2(h, n2) - KR_MEAN);
     w2 += w * w;
   }
-  return acc * inversesqrt(max(w2, 1e-4));
+  return KR_MEAN * 1.2465 + acc * inversesqrt(max(w2, 1e-4));
 }
 
 // Submerged Karui ancestral koru-scroll current on the tilted 3D sea plane:
@@ -98,7 +110,6 @@ float kr_koru(float rho, float phi, float h, float t, float seed, float tok) {
   float uBand = clamp((rr - 1.18) / 0.38, 0.0, 1.0);
   float a = phi - t * 0.24 + seed * 2.1;
   float x = (a / KR_TAU + 0.5) * 8.0;
-  float id = mod(floor(x), 8.0);
   float f = fract(x) - 0.5;
   float stem = 0.30 * sin(uBand * PI * 1.35 - 0.4) - 0.14 * (uBand - 0.5);
   float scroll = exp(-kr_sq((f - stem) / (0.040 + 0.85 * px)));
@@ -106,7 +117,7 @@ float kr_koru(float rho, float phi, float h, float t, float seed, float tok) {
   float bud = exp(-kr_sq((length(budD) - 0.14) / (0.034 + 0.65 * px))) * smoothstep(-0.3, 0.4, budD.x + budD.y);
   float notch = exp(-kr_sq((fract(x * 2.0) - 0.5) / 0.08)) * exp(-kr_sq((rr - 1.21) / 0.032)) * 0.55;
   float wake = 0.48 + 0.52 * sin(a * 2.0 - t * 0.55 + seed * 5.0);
-  float glint = 0.68 + 0.32 * sin(t * 1.4 + id * 1.15 + seed * 6.0);
+  float glint = 0.68 + 0.32 * sin(t * 1.4 + a * 3.0 + seed * 6.0);
   return (ringIn * 0.68 + ringOut * 0.55 + (scroll * 0.98 + bud * 0.88) * band + notch) * wake * glint;
 }
 
@@ -123,7 +134,7 @@ struct KrField {
   float ribFoam;
   float ribFront;
   float ribSpec;
-  float ribAmber;
+  float ribSpirit;
   float dark;
   float frontDark;
   float clear;
@@ -151,7 +162,7 @@ KrField kr_field(vec2 p, float seed, vec4 q, vec4 r, vec3 s) {
   vec2 tr = kr_pair(q.w);
   float tilt = 0.26 + 0.36 * tr.x;
   float roll = -0.36 + 0.72 * tr.y;
-  float vigor = r.x;
+  float vigor = 0.5 + 0.5 * kr_pair(r.x).x;
   float churn = kr_pair(r.z).x;
   float spin = s.x;
   float lift = s.y;
@@ -212,7 +223,7 @@ KrField kr_field(vec2 p, float seed, vec4 q, vec4 r, vec3 s) {
   float ribFoam = 0.0;
   float ribFront = 0.0;
   float ribSpec = 0.0;
-  float ribAmber = 0.0;
+  float ribSpirit = 0.0;
   float ribBestZ = -2.0;
 
   vec3 Hsky = normalize(normalize(vec3(-0.38, -0.76, 0.52)) + vec3(0.0, 0.0, 1.0));
@@ -237,17 +248,18 @@ KrField kr_field(vec2 p, float seed, vec4 q, vec4 r, vec3 s) {
     float uAlong = lag / arcLen;
     float inArc = step(-0.06, uAlong) * step(uAlong, 1.06);
     float uc = clamp(uAlong, 0.0, 1.0);
+    float ut = clamp(lag, 0.0, arcLen) / (i == 2 ? 2.15 : 2.50);
     float taper = pow(sin(PI * uc), 0.56) * (1.0 - 0.36 * uc) * smoothstep(-0.05, 0.05, uAlong) * (1.0 - smoothstep(0.90, 1.05, uAlong));
 
     // Smooth wave-like undulation along the crest (harmonic sum, 0 noise cost).
-    float wob = 0.075 * sin(uc * 8.5 + fi * 2.4 + t * 1.1 + seed * 7.0) + 0.035 * sin(uc * 16.0 - t * 1.4 + fi * 4.1);
+    float wob = 0.075 * sin(ut * 8.5 + fi * 2.4 + t * 1.1 + seed * 7.0) + 0.035 * sin(ut * 16.0 - t * 1.4 + fi * 4.1);
     float centerR = (i == 0 ? 1.24 : i == 1 ? 1.34 : 1.42) + 0.15 * uc + 0.13 * max(lift, 0.0) - 0.10 * coil + wob;
     float halfW = (0.22 + 0.05 * surge + 0.03 * (1.0 - big)) * (0.46 + 0.64 * taper) * (0.80 + 0.20 * vigor);
 
     float u = (rRho - centerR) / max(halfW, 0.03);
     // 1 single flow-combed vnoise per ribbon + analytic fibrous lace ridge!
-    float grain = vnoise(vec2(uc * 17.0 - t * 2.5 + fi * 5.0 + seed * 9.0, u * 2.8 + fi * 2.1));
-    float laceWave = 0.5 + 0.5 * sin(uc * 34.0 - t * 4.2 + grain * 6.5 + u * 5.5);
+    float grain = vnoise(vec2(ut * 17.0 - t * 2.5 + fi * 5.0 + seed * 9.0, u * 2.8 + fi * 2.1));
+    float laceWave = 0.5 + 0.5 * sin(ut * 34.0 - t * 4.2 + grain * 6.5 + u * 5.5);
     float lr1 = 1.0 - abs(2.0 * (0.55 * grain + 0.45 * laceWave) - 1.0);
     float lace = lr1 * lr1;
 
@@ -258,10 +270,10 @@ KrField kr_field(vec2 p, float seed, vec4 q, vec4 r, vec3 s) {
     float rVis = mix(clear, mix(rFace * 0.88, 1.0, clear), rNear);
     float b = body * rVis * (1.0 - 0.45 * churn * smoothstep(0.3, 0.8, grain));
 
-    // True 3D curled-wave normal (reuse cos/sin via rpl/rRho -> 0 extra trig!).
+    // True 3D curled-wave normal (outward from the ribbon's centre: rp turned back, no extra trig).
     float nx = clamp(uDist * 0.92, -0.97, 0.97);
     float nz = sqrt(max(1.0 - nx * nx, 0.04));
-    vec2 outv = normalize(rot2(vec2(rpl.x, rpl.y * rTilt), rRoll) + 1e-4);
+    vec2 outv = normalize(p - rOff + 1e-4);
     vec2 tang = vec2(-outv.y, outv.x);
     vec3 N = normalize(vec3(outv * nx + tang * ((laceWave - 0.5) * 0.48), nz));
 
@@ -271,7 +283,7 @@ KrField kr_field(vec2 p, float seed, vec4 q, vec4 r, vec3 s) {
     float s8 = s4 * s4;
     float spec = s8 * s8 * s4 * (0.50 + 0.50 * rNear);
     float inward = max(dot(N.xy, toCore), 0.0);
-    float amberBounce = kr_sq(inward) * smoothstep(0.18, -0.68, uDist) * exp(-max(lr - 1.0, 0.0) * 1.8);
+    float spiritBounce = kr_sq(inward) * smoothstep(0.18, -0.68, uDist) * exp(-max(lr - 1.0, 0.0) * 1.8);
 
     float belly = smoothstep(0.42, -0.28, uDist) * smoothstep(-1.14, -0.45, uDist) * b;
     float shoulder = smoothstep(0.02, 0.50, uDist) * (1.0 - smoothstep(0.66, 1.06, uDist)) * b * (0.52 + 0.82 * grain);
@@ -287,8 +299,8 @@ KrField kr_field(vec2 p, float seed, vec4 q, vec4 r, vec3 s) {
     ribFoam = max(ribFoam * occl, foamHere);
     ribFront = max(ribFront, b * rNear);
     ribSpec = max(ribSpec * occl, spec * b * (0.80 + 0.65 * lace));
-    ribAmber = max(ribAmber * occl, amberBounce * b);
-    ribBestZ = mix(ribBestZ, rDepth, step(0.15, b) * closer);
+    ribSpirit = max(ribSpirit * occl, spiritBounce * b);
+    ribBestZ = mix(ribBestZ, rDepth, smoothstep(0.08, 0.22, b) * closer);
   }
 
   float koru = kr_koru(rhoEff, phi, h0, t, seed, tok) * seaEnv * seaVis;
@@ -310,7 +322,7 @@ KrField kr_field(vec2 p, float seed, vec4 q, vec4 r, vec3 s) {
   fd.ribFoam = ribFoam;
   fd.ribFront = ribFront;
   fd.ribSpec = ribSpec;
-  fd.ribAmber = ribAmber;
+  fd.ribSpirit = ribSpirit;
   fd.dark = dark;
   fd.frontDark = frontDark;
   fd.clear = clear;
@@ -324,8 +336,9 @@ KrField kr_field(vec2 p, float seed, vec4 q, vec4 r, vec3 s) {
 `;
 
 const LIGHT = `
-// Crisp salt-spray flecks and tiny volcanic embers hugging the tidal swirl.
-vec3 kr_spray(float rho, float phi, float seaFront, float tok, float t, float seed, float surge, float ember, float big) {
+// Crisp salt-spray flecks and tiny spirit sparks hugging the tidal swirl,
+// each fading in or out as the surge lets more or fewer of them show.
+vec3 kr_spray(float rho, float phi, float seaFront, float tok, float t, float seed, float surge, float spirit, float big) {
   float inBand = step(1.04, rho) * step(rho, 2.12 + 0.32 * surge);
   float nAng = mix(22.0, 36.0, big);
   float nRad = 6.0;
@@ -335,7 +348,7 @@ vec3 kr_spray(float rho, float phi, float seaFront, float tok, float t, float se
   vec2 key = vec2(mod(cell.x, nAng), cell.y);
   float h = hash12(key + seed * 11.3);
   float thresh = 0.22 + 0.22 * surge;
-  float on = inBand * step(h, thresh);
+  float on = inBand * smoothstep(h - 0.025, h + 0.025, thresh);
   float h2 = hash12(key + vec2(3.7, 9.1) + seed);
   float h3 = hash12(key + vec2(7.3, 2.9) + seed);
   vec2 f = fract(g) - vec2(0.25 + 0.5 * h2, 0.25 + 0.5 * h3);
@@ -344,8 +357,8 @@ vec3 kr_spray(float rho, float phi, float seaFront, float tok, float t, float se
   float speck = exp(-(kr_sq(dpx.x) / (sz * sz * 3.0) + kr_sq(dpx.y) / (sz * sz)));
   float env = smoothstep(1.04, 1.24, rho) * (1.0 - smoothstep(1.68 + 0.35 * surge, 2.08 + 0.35 * surge, rho));
   float tw = 0.45 + 0.55 * sin(t * (5.5 + 6.5 * h2) + h * 50.0);
-  float isEmb = step(h, thresh * (0.18 + 0.14 * ember)) * step(rho, 1.56);
-  vec3 c = mix(mix(KR_JADE, KR_FOAM, 0.72 + 0.28 * h2), mix(KR_EMBER, KR_GOLD, 0.55 + 0.45 * h2) * (1.2 + 0.8 * ember), isEmb);
+  float isSpark = smoothstep(h - 0.01, h + 0.01, thresh * (0.18 + 0.14 * spirit)) * (1.0 - smoothstep(1.50, 1.62, rho));
+  vec3 c = mix(mix(KR_JADE, KR_FOAM, 0.72 + 0.28 * h2), mix(KR_SPIRIT, KR_SPIRIT_HI, 0.55 + 0.45 * h2) * (1.2 + 0.8 * spirit), isSpark);
   return c * speck * env * tw * (0.68 + 0.32 * seaFront) * (0.95 + 0.80 * surge) * on;
 }
 
@@ -360,19 +373,18 @@ vec3 aura_karui(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   vec2 sc = kr_pair(q.z);
   float surge = sc.x;
   float coil = sc.y;
-  float vigor = r.x;
-  float ember = r.y;
+  vec2 vs = kr_pair(r.x);
+  float vigor = 0.5 + 0.5 * vs.x;
+  float spirit = vs.y;
   vec2 cs = kr_pair(r.z);
   float churn = cs.x;
   float scorch = cs.y;
-  float wk = floor(r.w);
-  float wa = r.w - wk;
   float streak = s.z;
 
   float beyond = max(lr - 1.0, 0.0);
   float breathe = 0.88 + 0.12 * sin(time * 0.95 + seed * 6.28);
 
-  // --- 1. Crisp ocean-jade rimlight & volcanic heart behind the token ---
+  // --- 1. Crisp ocean rimlight & the ancestral spirits' glow behind the token ---
   float T = exp(-10.5 * max(fd.dark - 0.12, 0.0));
   float nearRim = exp(-beyond / (0.14 + 0.05 * surge)) * (1.0 - smoothstep(0.36, 0.68, beyond));
   float sideRim = exp(-beyond / (0.28 + 0.08 * surge)) * (1.0 - smoothstep(0.45, 0.86, beyond));
@@ -381,9 +393,9 @@ vec3 aura_karui(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   float rimTex = 0.72 + 0.48 * (0.5 + 0.5 * sin(fd.phi * 5.0 - t * 0.9 + seed * 6.0) * cos(beyond * 6.0 + t * 0.6));
 
   vec3 behind = (mix(KR_DEEP, KR_TEAL, nearRim) * nearRim * 0.85 + KR_DEEP * sideRim * 0.35) * rimTex * breathe * (0.78 + 0.22 * vigor + 0.45 * surge) * smallBoost;
-  float volcFlick = 0.85 + 0.15 * sin(time * 4.3 + seed * 9.0 + p.x / tok * 2.4);
-  float volcTight = exp(-beyond / (0.11 + 0.07 * coil + 0.05 * surge)) * (1.0 - smoothstep(0.28, 0.56, beyond));
-  behind += mix(KR_EMBER, KR_GOLD, nearRim * (0.50 + 0.40 * coil)) * volcTight * (0.30 + 0.70 * lower) * ember * volcFlick * (0.55 + 1.25 * coil + 0.50 * surge);
+  float spiritFlick = 0.85 + 0.15 * sin(time * 4.3 + seed * 9.0 + p.x / tok * 2.4);
+  float spiritTight = exp(-beyond / (0.11 + 0.07 * coil + 0.05 * surge)) * (1.0 - smoothstep(0.28, 0.56, beyond));
+  behind += mix(KR_SPIRIT, KR_SPIRIT_HI, nearRim * (0.50 + 0.40 * coil)) * spiritTight * (0.30 + 0.70 * lower) * spirit * spiritFlick * (0.55 + 1.25 * coil + 0.50 * surge);
 
   // --- 2. 3D lit ocean maelstrom surface ---
   vec3 Lsky = normalize(vec3(-0.38, -0.76, 0.52));
@@ -400,23 +412,23 @@ vec3 aura_karui(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   float specCore = kr_sq(kr_sq(spC4)) * exp(-beyond * 1.5);
 
   float sss = smoothstep(0.50, 0.88, fd.seaH) * fd.seaBody * (0.62 + 0.55 * exp(-beyond * 1.0));
-  vec3 seaCol = mix(KR_TEAL, KR_JADE, smoothstep(0.56, 0.86, fd.seaH)) * sss * (0.64 + 0.42 * surge + 0.28 * diffSky);
+  vec3 seaCol = mix(KR_SEA, KR_JADE, smoothstep(0.56, 0.86, fd.seaH)) * sss * (0.64 + 0.42 * surge + 0.28 * diffSky);
   seaCol += KR_SPEC * specSky * fd.seaBody * (1.15 + 0.55 * surge);
-  seaCol += KR_GOLD * specCore * fd.seaBody * ember * (0.55 + 0.85 * surge + 0.75 * coil);
+  seaCol += KR_SPIRIT_HI * specCore * fd.seaBody * spirit * (0.55 + 0.85 * surge + 0.75 * coil);
   seaCol += KR_FOAM * fd.seaFoam * (1.28 + 0.58 * surge + 0.30 * big);
 
-  // Submerged Karui ancestral koru-scroll currents: crisp glowing pounamu jade
-  // and warm Ngamakanui gold visible through the glassy wave troughs.
+  // Submerged Karui ancestral koru-scroll currents: crisp glowing pounamu jade,
+  // waking to the spirits' blue-teal, visible through the glassy wave troughs.
   float submerge = 0.30 + 0.70 * exp(-2.2 * fd.ribDark);
-  vec3 koruCol = mix(KR_JADE, KR_GOLD, 0.52 + 0.42 * clamp(ember + 0.45 * coil, 0.0, 1.0)) * fd.koru * submerge * (0.86 + 1.05 * streak + 0.95 * surge + 1.25 * coil);
+  vec3 koruCol = mix(KR_JADE, KR_SPIRIT_HI, 0.52 + 0.42 * clamp(spirit + 0.45 * coil, 0.0, 1.0)) * fd.koru * submerge * (0.86 + 1.05 * streak + 0.95 * surge + 1.25 * coil);
   seaCol += koruCol;
 
   // --- 3. Sculpted 3D helical curling wave-crests ---
   // Keep the near crest glossy and sculpted over the lower rim without over-brightening the avatar face.
   float faceCalm = mix(0.50, 1.0, clear);
-  vec3 ribCol = mix(KR_TEAL, KR_JADE, 0.68) * fd.ribTrans * (1.06 + 0.46 * surge) * smallBoost * faceCalm;
+  vec3 ribCol = mix(KR_SEA, KR_JADE, 0.68) * fd.ribTrans * (1.06 + 0.46 * surge) * smallBoost * faceCalm;
   ribCol += KR_SPEC * fd.ribSpec * (1.38 + 0.55 * surge) * faceCalm;
-  ribCol += KR_GOLD * fd.ribAmber * ember * (0.88 + 0.95 * surge + 0.95 * coil) * faceCalm;
+  ribCol += KR_SPIRIT_HI * fd.ribSpirit * spirit * (0.88 + 0.95 * surge + 0.95 * coil) * faceCalm;
   ribCol += KR_FOAM * fd.ribFoam * (1.54 + 0.52 * surge) * faceCalm;
 
   // --- 4. Crisp water caustics kissing the lower-front token rim ---
@@ -424,45 +436,62 @@ vec3 aura_karui(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
   float cN = 1.0 - abs(2.0 * vnoise(p / tok * 7.2 + vec2(t * 1.15 + seed * 3.0, -t * 0.8)) - 1.0);
   float caustic = kr_sq(kr_sq(cN));
   vec3 faceCol = mix(KR_JADE, KR_FOAM, 0.40) * caustic * faceEdge * smoothstep(-0.05, 0.78, p.y / tok) * (0.26 + 0.24 * surge);
-  faceCol += KR_GOLD * faceEdge * smoothstep(0.36, 0.96, p.y / tok) * ember * (0.08 + 0.18 * coil);
+  faceCol += KR_SPIRIT_HI * faceEdge * smoothstep(0.36, 0.96, p.y / tok) * spirit * (0.08 + 0.18 * coil);
 
-  // --- 5. Unified lean event breaker (touch=1, vote=2, arrive=3, score=4/5, win=6) ---
+  // --- 5. Breakers (touch=1, vote=2, arrive=3, score=4/5, win=6): two can run at once ---
+  // Each (r.w, r.y: whole kind, fract progress) runs a foaming front out from
+  // the rim with its web and spray, and flares the spirits' light in the koru
+  // and round the rim. Their parts are summed, each by its own fade (gone at
+  // the end of its run, so a slot can take a new one: karui.ts), and what they
+  // share (web, lobes, the spirit light's places) is applied once.
   vec3 evCol = vec3(0.0);
-  if (wk > 0.5) {
-    float isBig = step(3.5, wk);
-    float isMid = step(1.5, wk) * (1.0 - isBig);
-    float powK = wk > 5.5 ? 1.38 : wk > 4.5 ? 1.18 : isBig > 0.5 ? 1.0 : wk > 2.5 ? 1.05 : 0.85;
-    float easeOut = 1.0 - kr_sq(1.0 - wa);
-    float fade = smoothstep(0.0, 0.08, wa) * (1.0 - smoothstep(0.45, 1.0, wa));
+  if (max(r.w, r.y) > 0.5) {
     float angU = fd.phi / KR_TAU + 0.5;
     float wLobe = 0.72 + 0.34 * sin(fd.phi * 3.0 - t * 0.8 + seed * 5.0) + 0.22 * sin(fd.phi * 5.0 + t * 0.5);
-    float wNoise = pnoise(vec2(angU * 26.0 - wa * 2.0 + seed * 7.0, fd.rho * 3.2), 26.0);
+    float wNoise = pnoise(vec2(angU * 26.0 - t * 0.8 + seed * 7.0, fd.rho * 3.2), 26.0);
     float wR = 1.0 - abs(2.0 * wNoise - 1.0);
     float wWeb = wR * wR;
     float visW = mix(clear, mix(0.28 * smoothstep(0.66, 0.96, lr), 1.0, clear), fd.seaFront);
-
-    float rad = mix(1.00, 1.98 + 0.30 * isBig + 0.12 * isMid + 0.18 * max(powK - 1.0, 0.0), easeOut);
-    float rJagged = rad + ((wLobe - 0.72) * 0.18 + (wNoise - 0.5) * 0.11) * (0.45 + 0.55 * isBig);
-    float dist = fd.rho - rJagged;
-    float lipW = mix(0.005, 0.0045, isBig);
-    float frontLip = exp(-kr_sq(dist) / lipW) * (0.28 + 1.12 * wWeb) * wLobe;
-    float wakeWeb = smoothstep(-0.46, 0.0, dist) * step(dist, 0.05) * exp(dist * 4.2) * (0.22 + 1.08 * wWeb) * (0.35 + 0.65 * isBig);
-    float sprayRays = wNoise * wNoise * wNoise * smoothstep(rJagged - 0.18, rJagged + 0.02, fd.rho) * (1.0 - smoothstep(rJagged + 0.04, rJagged + 0.46, fd.rho)) * wLobe * isBig;
-    float koruBlaze = fd.koru * exp(-wa * 2.8) * (1.8 * isBig + 1.4 * isMid);
-    float tightRim = exp(-beyond / 0.14) * (1.0 - smoothstep(0.28, 0.54, beyond)) * exp(-wa * 4.5) * rimTex * (isBig + 0.7 * step(2.5, wk) * (1.0 - isBig));
-
-    vec3 breaker = KR_FOAM * (frontLip * 1.55 + sprayRays * 1.55)
-                 + KR_JADE * (wakeWeb * 1.15 + frontLip * 0.55)
-                 + mix(KR_EMBER, KR_GOLD, 0.62) * (tightRim * 1.65 + koruBlaze + wakeWeb * 0.42 * isBig);
-    evCol = breaker * fade * powK * visW;
+    float jag = (wLobe - 0.72) * 0.18 + (wNoise - 0.5) * 0.11;
+    float lipSum = 0.0;
+    float wakeSum = 0.0;
+    float wakeBig = 0.0;
+    float spraySum = 0.0;
+    float koruSum = 0.0;
+    float rimSum = 0.0;
+    for (int i = 0; i < 2; i++) {
+      float wv = i == 0 ? r.w : r.y;
+      float wk = floor(wv);
+      float wa = wv - wk;
+      float isBig = step(3.5, wk);
+      float isMid = step(1.5, wk) * (1.0 - isBig);
+      float powK = wk > 5.5 ? 1.38 : wk > 4.5 ? 1.18 : isBig > 0.5 ? 1.0 : wk > 2.5 ? 1.05 : 0.85;
+      float k = smoothstep(0.0, 0.08, wa) * (1.0 - smoothstep(0.45, 1.0, wa)) * powK * step(0.5, wk);
+      float rJagged = mix(1.00, 1.98 + 0.30 * isBig + 0.12 * isMid + 0.18 * max(powK - 1.0, 0.0), 1.0 - kr_sq(1.0 - wa)) + jag * (0.45 + 0.55 * isBig);
+      float dist = fd.rho - rJagged;
+      float wake = k * smoothstep(-0.46, 0.0, dist) * (1.0 - smoothstep(0.03, 0.07, dist)) * exp(dist * 4.2);
+      lipSum += k * exp(-kr_sq(dist) / mix(0.005, 0.0045, isBig));
+      wakeSum += wake * (0.35 + 0.65 * isBig);
+      wakeBig += wake * isBig;
+      spraySum += k * isBig * smoothstep(rJagged - 0.18, rJagged + 0.02, fd.rho) * (1.0 - smoothstep(rJagged + 0.04, rJagged + 0.46, fd.rho));
+      koruSum += k * exp(-wa * 2.8) * (1.8 * isBig + 1.4 * isMid);
+      rimSum += k * exp(-wa * 4.5) * (isBig + 0.7 * step(2.5, wk) * (1.0 - isBig));
+    }
+    float webK = 0.22 + 1.08 * wWeb;
+    float frontLip = lipSum * (0.28 + 1.12 * wWeb) * wLobe;
+    float sprayRays = spraySum * wNoise * wNoise * wNoise * wLobe;
+    float tightRim = rimSum * exp(-beyond / 0.14) * (1.0 - smoothstep(0.28, 0.54, beyond)) * rimTex;
+    evCol = (KR_FOAM * (frontLip + sprayRays) * 1.55
+           + KR_JADE * (wakeSum * webK * 1.15 + frontLip * 0.55)
+           + mix(KR_SPIRIT, KR_SPIRIT_HI, 0.62) * (tightRim * 1.65 + koruSum * fd.koru + wakeBig * webK * 0.42)) * visW;
   }
 
   // --- 6. Hurt: boiling crimson-ash steam ---
   float ashBand = exp(-beyond / 0.34) * (1.0 - smoothstep(0.42, 0.82, beyond)) * smoothstep(0.28, 0.78, fd.seaH + 0.25 * sin(fd.phi * 7.0 + time * 5.0));
   vec3 hurtCol = KR_ASH * ashBand * scorch * 1.35 * clear;
 
-  // --- 7. Crisp salt-spray flecks & volcanic embers ---
-  vec3 spray = kr_spray(fd.rho, fd.phi, fd.seaFront, tok, t, seed, surge + 0.35 * streak, ember, big) * clear * (1.0 - 0.5 * churn);
+  // --- 7. Crisp salt-spray flecks & spirit sparks ---
+  vec3 spray = kr_spray(fd.rho, fd.phi, fd.seaFront, tok, t, seed, surge + 0.35 * streak, spirit, big) * clear * (1.0 - 0.5 * churn);
 
   vec3 col = behind * T * clear + seaCol + ribCol + faceCol + evCol + hurtCol + spray;
 
