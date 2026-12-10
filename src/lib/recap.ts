@@ -6,10 +6,11 @@
 //
 // Sentences come as parts, so numbers can be set in Cinzel and names and
 // items in their own type: plain text, a number, a player (marked "(you)"
-// for the viewer), an item or a category.
+// for the viewer), an item, a category or an aura (its name in its ink).
 
 import { DELVE_LIVES, DELVE_RULESET, FLARE_MS, delveStandings, isGroupRun, missedFossils, runFossils, shownDepth, teamDepth, type FindKind } from './delve.ts';
 import { FOSSILS, type FossilId } from './fossils.ts';
+import { AURA_NAMES, type AuraKind } from './auraKinds.ts';
 import type { FossilStore } from './fossilStore.ts';
 import type { GameState, MissedFossil, RecapItem } from './game.ts';
 import { stratumName } from './descent.ts';
@@ -17,14 +18,24 @@ import { counts, isTogether, type DelveRun } from './delveRecord.ts';
 import type { Answer } from './codex.ts';
 import { cap, words } from './difficultyText.ts';
 
-export type Part = string | { n: string | number } | { who: string } | { item: string } | { cat: string };
+export type Part = string | { n: string | number } | { who: string } | { item: string } | { cat: string } | { aura: AuraKind };
 /**
  * The mark before a line, always one that means something there: a player,
  * an item, a find's item, the heart of a life given, a zone's emblem (at a
- * depth, as the game counts it) or a category's. (Never the gold diamond:
- * in the game it says "you are here".)
+ * depth, as the game counts it) or a category's, or an aura's sign (lost:
+ * in stone grey, as the aura picker shows one not found). (Never the gold
+ * diamond: in the game it says "you are here".)
  */
-export type Icon = { avatar: string } | { item: string } | { glyph: 'ward' | 'flare' | 'dynamite' } | { heart: true } | { zone: number } | { cat: string } | { fossil: FossilId } | { usual: true };
+export type Icon =
+  | { avatar: string }
+  | { item: string }
+  | { glyph: 'ward' | 'flare' | 'dynamite' }
+  | { heart: true }
+  | { zone: number }
+  | { cat: string }
+  | { fossil: FossilId }
+  | { usual: true }
+  | { aura: AuraKind; lost?: true };
 export interface Line {
   icon: Icon;
   parts: Part[];
@@ -52,10 +63,10 @@ function join(...parts: Part[]): Part[] {
   return out;
 }
 
-/** The text of parts, for a label or a test: numbers as they are, players and items by `nameOf`. */
+/** The text of parts, for a label or a test: numbers as they are, players and items by `nameOf`, auras by name. */
 export function plain(parts: Part[], nameOf: (id: string) => string = (id) => id): string {
   return parts
-    .map((p) => (typeof p === 'string' ? p : 'n' in p ? String(p.n) : 'who' in p ? nameOf(p.who) : 'item' in p ? nameOf(p.item) : p.cat))
+    .map((p) => (typeof p === 'string' ? p : 'n' in p ? String(p.n) : 'who' in p ? nameOf(p.who) : 'item' in p ? nameOf(p.item) : 'aura' in p ? AURA_NAMES[p.aura].name : p.cat))
     .join('');
 }
 

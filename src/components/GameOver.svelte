@@ -8,7 +8,10 @@
   import { engine, session } from '../lib/session.svelte';
   import { categoryGlyph, itemSrcset, itemThumb, playerColor } from '../lib/ui';
   import Avatar from './Avatar.svelte';
-  import { shownAura } from '../lib/auraKinds';
+  import { AURA_NAMES, shownAura, type AuraKind } from '../lib/auraKinds';
+  import { auraInk } from '../lib/auraInk';
+  import { listed, runAuraFacts, turnsAuraLines, type AuraFact } from '../lib/auraRecap';
+  import type { Stroke } from '../lib/cardEngraving';
   import PlayerName from './PlayerName.svelte';
   import You from './You.svelte';
   import { endCircle, endHollow } from './gameCircles.svelte';
@@ -77,8 +80,8 @@
     | { kind: 'found'; id: FossilId; depth: number; count: number; total: number }
     | { kind: 'missed'; depth: number; count: number; total: number }
     | { kind: 'held' | 'none' | 'all'; count: number; total: number };
-  /** A line among the run's facts: the engine's, or the fossil line. */
-  type Fact = Line | { fossil: FossilFact };
+  /** A line among the run's facts: the engine's, the fossil line, or an aura's (lib/auraRecap.ts). */
+  type Fact = Line | { fossil: FossilFact } | { aura: AuraFact };
 
   // The end of a game, as the lobby is laid out: on the left the result in
   // a rune circle, the eye or the monad, or after a Delve the moth (the
@@ -311,22 +314,51 @@
     if (missed) return { kind: 'missed', depth: shownDepth(missed.depth), ...at };
     return { kind: set.found ? 'held' : 'none', ...at };
   });
+  /** The auras the run gave and lost (lib/auraRecap.ts): alone this device's delver's, together the party's. */
+  const auraFacts = $derived(run ? runAuraFacts(s, self) : []);
   /** At most this many facts: as many as before every run had a fossil line, so the column is never taller. */
   const MAX_FACTS = 5;
   const facts = $derived.by((): Fact[] => {
     if (!run) return [];
     const out: Fact[] = runFacts(s, solo ? self : null);
     if (lifted !== null) out.splice(1, 0, { icon: { usual: true }, parts: ['Your usual is now ', { n: lifted }, '.'] });
-    if (!fossilLine) return out;
-    const kept = out.slice(0, MAX_FACTS - 1);
-    // Something the run did, under where it reached (and the usual); where the set stands, last.
-    if (fossilLine.kind === 'found' || fossilLine.kind === 'missed') kept.splice(lifted !== null ? 2 : 1, 0, { fossil: fossilLine });
-    else kept.push({ fossil: fossilLine });
-    return kept;
+    const head = lifted !== null ? 2 : 1;
+    const prize = fossilLine?.kind === 'found' || fossilLine?.kind === 'missed';
+    // In the order shown: where it reached (and the usual); the auras won, then a fossil kept or lost; what the
+    // finds did; an aura lost; where the set stands. Kept by worth where they're too many: the auras won first,
+    // then the fossil, an aura lost, the set, the finds.
+    const all: { f: Fact; worth: number }[] = [
+      ...out.slice(0, head).map((f) => ({ f, worth: 0 })),
+      ...auraFacts.filter((a) => a.kind !== 'lost').map((a) => ({ f: { aura: a }, worth: 1 })),
+      ...(fossilLine && prize ? [{ f: { fossil: fossilLine }, worth: 2 }] : []),
+      ...out.slice(head).map((f) => ({ f, worth: 5 })),
+      ...auraFacts.filter((a) => a.kind === 'lost').map((a) => ({ f: { aura: a }, worth: 3 })),
+      ...(fossilLine && !prize ? [{ f: { fossil: fossilLine }, worth: 4 }] : []),
+    ];
+    const kept = new Set([...all].sort((a, b) => a.worth - b.worth).slice(0, MAX_FACTS));
+    return all.filter((x) => kept.has(x)).map((x) => x.f);
   });
   /** The first run's facts besides its fossil line: none, and it says what can be found instead. */
   const runDid = $derived(facts.filter((f) => !('fossil' in f)).length);
-  const lines = $derived<Line[]>(!run ? highlights(s) : solo && self ? soloHighlights(s, self, first) : partyHighlights(s));
+  /** Online Take turns at Merciless or Eternal: the auras the game gave and lost lead its highlights. */
+  const lines = $derived<Line[]>(!run ? [...turnsAuraLines(s), ...highlights(s)] : solo && self ? soloHighlights(s, self, first) : partyHighlights(s));
+  /**
+   * The auras' signs (lib/auraEngraving.ts auraSign, as the aura picker draws them) for the lines that name one,
+   * engraved once the screen is up (their files come with it); a box kept for each meanwhile.
+   */
+  let signs = $state.raw<Partial<Record<AuraKind, Stroke[]>>>({});
+  const signed = $derived([...new Set([...auraFacts.flatMap((a) => (a.kind === 'won' ? [a.aura] : a.auras)), ...lines.flatMap((l) => ('aura' in l.icon ? [l.icon.aura] : []))])]);
+  $effect(() => {
+    const want = signed.filter((k) => !signs[k]);
+    if (!want.length) return;
+    let gone = false;
+    void import('../lib/auraEngraving').then(({ auraSign }) => {
+      if (!gone) signs = { ...signs, ...Object.fromEntries(want.map((k) => [k, auraSign(k)])) };
+    });
+    return () => {
+      gone = true;
+    };
+  });
 
   // ---- the start row ---------------------------------------------------------
   /** Spectators who take a seat in the next game (not those who just watch). */
@@ -867,8 +899,15 @@
   {#each parts as p, i (i)}
     {#if typeof p === 'string'}{p}{:else if 'n' in p}<b class="n">{p.n}</b>{:else if 'who' in p}<span class="who"
         ><PlayerName name={nameOf(p.who)} />{#if p.who === me}<em class="you"><You /></em>{/if}</span
-      >{:else if 'item' in p}<button class="it" onclick={() => inspect(p.item)} title="Open in the codex">{itemName(p.item)}</button>{:else}{p.cat}{/if}
+      >{:else if 'item' in p}<button class="it" onclick={() => inspect(p.item)} title="Open in the codex">{itemName(p.item)}</button>{:else if 'aura' in p}<span class="aura-name" style={auraInk(p.aura)}
+        >{AURA_NAMES[p.aura].name}</span
+      >{:else}{p.cat}{/if}
   {/each}
+{/snippet}
+
+<!-- An aura's sign (lib/auraEngraving.ts auraSign), as the aura picker draws it, in the colour its holder sets. -->
+{#snippet auraSign(k: AuraKind)}
+  <svg class="aura-sign" viewBox="0 0 26 26" aria-hidden="true">{#each signs[k] ?? [] as { cls, d }, i (i)}<path {d} class={cls} />{/each}</svg>
 {/snippet}
 
 <!-- The column in front of a line: a player's avatar, or a square box as an item's thumb is, holding the item or a sign (a
@@ -896,6 +935,8 @@
           <span class="cat-ic" style:--src="url('{categoryGlyph(ic.cat)}')"></span>
         {:else if 'fossil' in ic}
           <img class="fossil-ic" src={fossilArt(ic.fossil, 128)} alt="" title={fossilById(ic.fossil).name} />
+        {:else if 'aura' in ic}
+          <span class="aura-ic" class:lost={ic.lost} style={auraInk(ic.aura)}>{@render auraSign(ic.aura)}</span>
         {:else if 'usual' in ic}
           <!-- The chart's dotted level, raised. -->
           <svg class="usual-ic" viewBox="-11 -11 22 22"><path d="M-9 4H9" stroke-dasharray="2 2.4" /><path d="M0 1V-7M-3.5 -3.5 0 -7 3.5 -3.5" /></svg>
@@ -926,6 +967,8 @@
     {#each f.shown as l, i (i)}
       {#if 'fossil' in l}
         {@render fossilFact(l.fossil)}
+      {:else if 'aura' in l}
+        {@render auraFact(l.aura)}
       {:else}
         <li>{@render icon(l.icon)}<span class="txt">{@render say(l.parts)}</span></li>
       {/if}
@@ -963,6 +1006,42 @@
           {@render count(f, 'Fossils')} for your codex turn up on cards from depth <b class="n">{FOSSIL_FROM.common}</b>.
         {/if}
       </span>
+    </li>
+  {/if}
+{/snippet}
+
+<!-- An aura's line among a Delve run's facts (lib/auraRecap.ts). One won is a prize, as a fossil kept is: its sign larger
+     than the line's marks, in its card's ink and lit in its light, its name, where it was won and who wears it now (the
+     token wearing it is in the circle beside, and on every screen of the room's). One lost is a plain line, its sign in
+     stone grey. -->
+{#snippet auraFact(a: AuraFact)}
+  {#if a.kind === 'won'}
+    <li class="aura-line prize" data-aura-fact="won" style={auraInk(a.aura)}>
+      <span class="ic" aria-hidden="true"><span class="kept-sign">{@render auraSign(a.aura)}</span></span>
+      <span class="txt">
+        <span class="kept">Won the {@render say([{ aura: a.aura }])} aura</span>
+        <span class="kept-at"
+          >at depth <b class="n">{a.depth}</b>{#if a.to.length}; {@render say(listed(a.to, (id) => ({ who: id })))}
+            {a.to.length === 1 ? 'wears' : 'wear'} it now{:else if a.worn}; worn from now on{:else}; yours to wear{/if}.</span
+        >
+      </span>
+    </li>
+  {:else if a.kind === 'many'}
+    {@const last = a.auras.at(-1)!}
+    <li class="aura-line prize" data-aura-fact="many" style={auraInk(last)}>
+      <span class="ic" aria-hidden="true"><span class="kept-sign">{@render auraSign(last)}</span></span>
+      <span class="txt">
+        <span class="kept">Won <b class="n">{a.auras.length}</b> auras</span>
+        <span class="kept-at">{@render say(listed(a.auras, (k) => ({ aura: k })))}.</span>
+      </span>
+    </li>
+  {:else}
+    <li class="aura-line" data-aura-fact="lost">
+      {@render icon({ aura: a.auras[0], lost: true })}
+      <span class="txt"
+        >Lost the {@render say(listed(a.auras, (k) => ({ aura: k })))}
+        {a.auras.length === 1 ? 'aura' : 'auras'}{#if a.depth !== null}&#32;at depth <b class="n">{a.depth}</b>{/if}.</span
+      >
     </li>
   {/if}
 {/snippet}
@@ -2299,6 +2378,76 @@
     /* (Of the line's 15px at its smallest, a short screen's Delve; 17px wider.) */
     font-size: 0.9em;
     color: var(--muted);
+  }
+
+  /*
+   * An aura (lib/auraRecap.ts): its sign, engraved as the aura picker's (lib/auraEngraving.ts auraSign), in its card's
+   * colours (auraInk, set on the line or the mark), kept light as its note under the cards is, so a deep one reads.
+   * Its name likewise. One lost, in stone grey, as the picker shows one not found.
+   */
+  .aura-ic {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: var(--a-note);
+    filter: drop-shadow(0 0 3px var(--f-glow));
+  }
+  .aura-ic.lost {
+    color: var(--muted);
+    filter: none;
+  }
+  .aura-sign {
+    width: 84%;
+    height: 84%;
+  }
+  .aura-sign path {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: butt;
+    stroke-linejoin: miter;
+    stroke-miterlimit: 12;
+  }
+  .aura-sign :global(.main) {
+    stroke-width: 0.8;
+  }
+  .aura-sign :global(.thin) {
+    stroke-width: 0.6;
+  }
+  .aura-sign :global(.hair) {
+    stroke-width: 0.4;
+  }
+  .aura-sign :global(.hatch) {
+    stroke-width: 0.35;
+    stroke-linecap: round;
+  }
+  .aura-sign :global(.sign) {
+    stroke-width: 0.6;
+    stroke-linejoin: round;
+  }
+  .aura-sign :global(.fill) {
+    fill: currentColor;
+    stroke: none;
+  }
+  .aura-name {
+    color: var(--a-lead);
+  }
+  /* One won: its sign as large as a fossil kept, out of the marks' column, lit in its aura's light (small enough not to band). */
+  .kept-sign {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    translate: -50% -50%;
+    color: var(--a-lead);
+    filter: drop-shadow(0 0 2px var(--f-pulse)) drop-shadow(0 0 10px var(--e-glow));
+  }
+  .kept-sign .aura-sign {
+    width: 100%;
+    height: 100%;
   }
   /* The usual depth raised: the chart's dotted level, an arrow up from it, in its gold. */
   .usual-ic {

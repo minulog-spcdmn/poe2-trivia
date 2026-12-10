@@ -16,6 +16,7 @@ import type { PlateName } from '../../lib/plates/index.ts';
 import type { SizeKey } from '../sizes.ts';
 import type { Standing } from '../../lib/presence.ts';
 import { FOSSILS, type FossilId } from '../../lib/fossils.ts';
+import type { AuraKind } from '../../lib/auraKinds.ts';
 import { serializeFossils, type FossilStore } from '../../lib/fossilStore.ts';
 
 export { pid };
@@ -642,7 +643,79 @@ export function endScenes(): EndScene[] {
       runs: runs([17, 32, 15], 27, true, doryani),
     },
     { key: 'd-team6-spec', label: 'Together: watched by one who joins next', short: 'Together: six, watched by one who joins next', boards: { desktop: 'd-team6-spec' }, view: D, mode: 'client', me: pid('Watcher'), state: watched(teamRun(TEAM6)) },
+    // The auras a run gave and lost (lib/auraRecap.ts): one won, its prize line under where it reached; two won
+    // beside a fossil kept and an aura lost, the most the column holds (one fact gives way); more than two, one line;
+    // a card answered wrong; together, who kept it.
+    { key: 'd-aura', label: 'Alone: the Breach aura won', short: 'Alone: an aura won', view: D, mode: 'local', me: null, state: soloAuras({ won: [['breach', 15]] }), ...solo23(), ...heldFossils(6) },
+    {
+      key: 'd-auras',
+      label: 'Alone: two auras won, a fossil kept, an aura lost',
+      short: 'Alone: two auras, a fossil, one lost',
+      view: D,
+      mode: 'local',
+      me: null,
+      state: soloAuras({ won: [['breach', 9], ['runeseal', 12]], lost: [['delirium', 18]], fossil: 'bloodstained' }),
+      ...solo23(),
+      ...heldFossils(7, 'bloodstained'),
+    },
+    {
+      key: 'd-auras-many',
+      label: 'Alone: three auras won',
+      short: 'Alone: three auras won',
+      view: D,
+      mode: 'local',
+      me: null,
+      state: soloAuras({ won: [['breach', 6], ['runeseal', 9], ['chronomancer', 20]] }),
+      ...solo23(),
+      ...heldFossils(6),
+    },
+    { key: 'd-aura-lost', label: 'Alone: an aura’s card answered wrong', short: 'Alone: an aura lost', view: D, mode: 'local', me: null, state: soloAuras({ lost: [['ice', 22]] }), ...solo23(), ...heldFossils(6) },
+    {
+      key: 'd-aura-team',
+      label: 'Together: Azmeri Spirits won by you and Una, Breach lost',
+      short: 'Together: an aura won, one lost',
+      view: D,
+      mode: 'host',
+      me: K,
+      state: (() => {
+        const s = teamRun(TEAM3);
+        const una = pid('Una of the Vaal');
+        s.delve!.auras = [{ kind: 'azmeri', depth: 14, at: RUN + 14, to: [K, una] }];
+        s.delve!.aurasMissed = [{ kind: 'breach', depth: 24, to: [K, pid('Doryani'), una] }];
+        for (const p of s.players) if (p.id === K || p.id === una) p.aura = 'azmeri';
+        return s;
+      })(),
+      ...host6(),
+      ...heldFossils(10),
+    },
+    // Online Take turns at Merciless: the auras the game gave and lost lead its highlights.
+    {
+      key: 'n-auras',
+      label: 'Take turns: Doryani won the Breach aura, you lost Divinity’s',
+      short: 'Take turns: an aura won, one lost',
+      view: D,
+      mode: 'host',
+      me: K,
+      state: (() => {
+        const s = won();
+        s.settings = { ...s.settings, difficulty: 'merciless' };
+        s.turnAuras = { streak: Object.fromEntries(s.players.map((p) => [p.id, 0])), given: [{ kind: 'breach', at: GAME + 60_000, to: [doryani] }], missed: [{ kind: 'divine', to: [K] }] };
+        for (const p of s.players) if (p.id === doryani) p.aura = 'breach';
+        return s;
+      })(),
+    },
   ];
+}
+
+/** A run alone that met aura cards (lib/auraDeal.ts): those won (each at its engine depth, the last worn) and lost, and a fossil kept beside them. */
+function soloAuras(o: { won?: [AuraKind, number][]; lost?: [AuraKind, number][]; fossil?: FossilId }): GameState {
+  const s = soloFossil({ found: o.fossil });
+  if (o.won?.length) {
+    s.delve!.auras = o.won.map(([kind, depth]) => ({ kind, depth, at: RUN + depth, to: [K] }));
+    s.players[0].aura = o.won.at(-1)![0];
+  }
+  if (o.lost?.length) s.delve!.aurasMissed = o.lost.map(([kind, depth]) => ({ kind, depth, to: [K] }));
+  return s;
 }
 
 /** The end screen page's windows, as the desk's sizes. */
