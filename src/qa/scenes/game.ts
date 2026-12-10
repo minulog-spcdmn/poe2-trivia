@@ -20,7 +20,7 @@ import { Table } from '../build/play.ts';
 import type { Built, Scene, Seat, Step } from '../scene.ts';
 import { FOSSILS, fossilMask, type FossilId, type FossilTier } from '../../lib/fossils.ts';
 import { serializeFossils, type FossilStore } from '../../lib/fossilStore.ts';
-import { AURA_NAMES, WORN, type AuraKind } from '../../lib/auraKinds.ts';
+import { AURA_NAMES, WORN, auraMask, type AuraKind } from '../../lib/auraKinds.ts';
 import { AURA_DROPS, TABLETS, TURNS_AURA_DROPS } from '../../lib/auraDeal.ts';
 import backdrops from '../../data/backdrops.json' with { type: 'json' };
 
@@ -165,6 +165,36 @@ function fossilPicked(t: Table, v: Values, tier: FossilTier) {
 const pressedEarly = (v: Values): Step[] => (v.early ? [{ wait: v.tier === 'rare' ? 3700 : 3450 }, { click: '[data-cursor="next"]' }] : []);
 /** How long a scene played on from a question shows it before it moves on (ms). */
 const BLOW_AFTER = 1200;
+/**
+ * An aura on a run's cards as the deal puts it there (lib/auraDeal.ts): the
+ * middle card's, or for Precursor Engine the tablets' (swapped with the card
+ * that held it, if it was dealt).
+ */
+function aurad(t: Table, kind: AuraKind) {
+  const tablets = t.engine.items.find((it) => it.group === TABLETS)!.category;
+  if (kind === 'tower') t.s.offered = t.s.offered.map((c, i) => (i === 1 ? tablets : c === tablets ? t.s.offered[1] : c));
+  t.s.delve!.finds = [];
+  t.s.delve!.aura = { category: t.s.offered[1], kind };
+}
+/**
+ * An aura's question, from a table at its cards: its card picked. Asked by
+ * pictures (`art`): until a pick comes as pictures, that depth is played on
+ * without it (answered right) and the next one's cards tried.
+ */
+function auraPicked(t: Table, kind: AuraKind, art: boolean) {
+  for (let i = 0; i < 60; i++) {
+    const at = t.s;
+    aurad(t, kind);
+    t.pick(1);
+    if ((t.q.mode === 'art') === art) break;
+    t.s = at;
+    delete t.s.delve!.aura;
+    t.pick().answer(null, true).wait(1000).next();
+  }
+  return t;
+}
+/** Delve Deeper, pressed as the aura goes to its token (lib/auraWin.ts, AURA_WIN: 2.7 to 3.4 s). */
+const auraEarly = (v: Values): Step[] => (v.early ? [{ wait: 3000 }, { click: '[data-cursor="next"]' }] : []);
 /** How long a scene played on through an answer shows it before Next (ms). */
 const REVEAL_FOR = 2400;
 const BLOWS: Control = {
@@ -714,6 +744,7 @@ export function gameScenes(): Scene[] {
       },
     }),
     togetherFossilScene(),
+    togetherAuraScene(),
     togetherRushScene(),
     // A game starting, from the lobby or Play again on an end screen: the
     // header's line changes with the screen it is for, the old one fading as
@@ -1042,16 +1073,24 @@ export function gameScenes(): Scene[] {
    * (the run's state, not the try-out above): on the middle card, or for
    * Precursor Engine on the tablets' card. Its question is the depth's own,
    * but Delirium's picture mirrored, Shadow's art grey and Precursor
-   * Engine's a tablet (auraForcing), asked by picking the card here.
+   * Engine's a tablet (auraForcing), asked by picking the card here. Answered
+   * as it happens (lib/auraWin.ts): right, the aura kindles round the item,
+   * plays out large, and goes to Kalguur's token, which wears it from then;
+   * wrong, it is lost. Asked by pictures, it burns round the right one.
    */
   function delveAuraScene(): Scene {
+    const answered = { at: ['right', 'wrong'] };
     return scene('delve-aura', 'Delve alone', 'An aura on a card', [ALONE], delveAlone, {
       controls: [
         moment([
           ['cards', 'The cards'],
           ['question', 'Its question'],
+          ['right', 'Answered right'],
+          ['wrong', 'Answered wrong'],
         ]),
         { kind: 'choice', key: 'kind', label: 'Its aura', default: 'breach', options: AURA_DROPS.map((d) => ({ value: d.kind, label: AURA_NAMES[d.kind].name })) },
+        { kind: 'choice', key: 'asked', label: 'Asked by', default: 'name', when: { at: ['question', 'right', 'wrong'] }, options: [{ value: 'name', label: 'Names' }, { value: 'art', label: 'Pictures' }] },
+        { kind: 'toggle', key: 'early', label: 'Delve Deeper mid-flight', default: false, when: answered },
         RIM,
       ],
       states: [
@@ -1060,17 +1099,69 @@ export function gameScenes(): Scene[] {
         { label: 'Delirium’s question, mirrored', values: { kind: 'delirium', at: 'question' } },
         { label: 'Shadow’s question, grey', values: { kind: 'shadow', at: 'question' } },
         { label: 'Precursor Engine’s question, a tablet', values: { kind: 'tower', at: 'question' } },
+        { label: 'Answered right: the aura kindles round the item and goes to the token', values: { kind: 'breach', at: 'right' }, key: 'game/delve-aura-won' },
+        { label: 'The Mirror of Kalandra won', values: { kind: 'mirror', at: 'right' } },
+        { label: 'Asked by pictures, won', values: { kind: 'ritual', at: 'right', asked: 'art' } },
+        { label: 'Delve Deeper mid-flight: worn at once', values: { kind: 'breach', at: 'right', early: true } },
+        { label: 'Answered wrong: the aura lost', values: { kind: 'breach', at: 'wrong' }, key: 'game/delve-aura-lost' },
       ],
       build: (v = {}) => {
         const t = delveAlone();
         const kind = (AURA_DROPS.some((d) => d.kind === v.kind) ? v.kind : 'breach') as AuraKind;
-        const tablets = t.engine.items.find((it) => it.group === TABLETS)!.category;
-        // Its card the middle one, or the tablets' there (swapped with the card that held it, if it was dealt).
-        if (kind === 'tower') t.s.offered = t.s.offered.map((c, i) => (i === 1 ? tablets : c === tablets ? t.s.offered[1] : c));
+        const at = String(v.at ?? 'cards');
+        if (at === 'cards') {
+          aurad(t, kind);
+          return shown(t, v);
+        }
+        auraPicked(t, kind, v.asked === 'art');
+        if (at === 'question') return shown(t, v);
+        const before = t.s;
+        const when = t.clock.now + INTO;
+        const after = t.answer(null, at === 'right', INTO + BLOW_AFTER).s;
+        return { state: before, act: t.room, at: when, steps: [{ wait: BLOW_AFTER }, { then: after, at: t.clock.now }, ...auraEarly(v)] } satisfies Built;
+      },
+    });
+  }
+
+  /**
+   * An aura on the team's cards, and its question cleared as it happens: it
+   * kindles round the item and goes to every token standing that lacked it,
+   * each a beat after the last (Doryani's none if he has it already); or
+   * answered wrong, lost.
+   */
+  function togetherAuraScene(): Scene {
+    const answered = { at: ['right', 'wrong'] };
+    return scene('delve-together-aura', 'Delve together', 'An aura, together', roomSeats, delveTogether, {
+      controls: [
+        moment([
+          ['cards', 'Among the cards'],
+          ['right', 'Answered right'],
+          ['wrong', 'Answered wrong'],
+        ]),
+        players(2, 3),
+        { kind: 'choice', key: 'kind', label: 'Its aura', default: 'azmeri', options: AURA_DROPS.map((d) => ({ value: d.kind, label: AURA_NAMES[d.kind].name })) },
+        { kind: 'toggle', key: 'owned', label: 'Doryani has it already', default: false, when: answered },
+      ],
+      states: [
+        { label: 'Azmeri Spirits among the cards', values: {} },
+        { label: 'Answered right: everyone standing wins it, each token in turn', values: { at: 'right' }, key: 'game/delve-together-aura-won' },
+        { label: 'Five players, Doryani has it already', values: { at: 'right', players: 5, owned: true } },
+        { label: 'Answered wrong: the aura lost', values: { at: 'wrong' } },
+      ],
+      build: (v = {}) => {
+        const kind = (AURA_DROPS.some((d) => d.kind === v.kind) ? v.kind : 'azmeri') as AuraKind;
+        const t = delveTogether(v);
+        const doryani = pid('Doryani');
+        const at = String(v.at ?? 'cards');
+        if (v.owned) t.engine.setAurasHeld((ids) => ids.map((id) => ({ owned: id === doryani ? auraMask([kind]) : 0 })));
         t.s.delve!.finds = [];
-        t.s.delve!.aura = { category: t.s.offered[1], kind };
-        if (v.at === 'question') t.pick(1);
-        return shown(t, v);
+        t.s.delve!.aura = { category: t.s.offered[0], kind };
+        if (at === 'cards') return shown(t, v);
+        voted(t);
+        const before = t.s;
+        const when = t.clock.now + INTO;
+        const after = t.answer('Doryani', at === 'right', INTO + BLOW_AFTER).s;
+        return { state: before, act: t.room, at: when, steps: [{ wait: BLOW_AFTER }, { then: after, at: t.clock.now }] } satisfies Built;
       },
     });
   }
@@ -1081,8 +1172,9 @@ export function gameScenes(): Scene[] {
    * seat), the middle card, or for Precursor Engine the tablets'. The game at
    * Merciless, or Eternal for Shadow's and Delirium's (only there dealt). Its
    * question is the room's own, but Delirium's picture mirrored, Shadow's art
-   * grey and Precursor Engine's a tablet; answered right, the aura is worn on
-   * his token at once, on every screen.
+   * grey and Precursor Engine's a tablet; answered right (as it happens), it
+   * kindles round the item and goes to his token, on every screen
+   * (lib/auraWin.ts); wrong, it is lost.
    */
   function turnsAuraScene(): Scene {
     const dealt = (v: Values) => {
@@ -1102,6 +1194,7 @@ export function gameScenes(): Scene[] {
           ['cards', 'The cards'],
           ['question', 'Its question'],
           ['right', 'Answered right'],
+          ['wrong', 'Answered wrong'],
         ]),
         { kind: 'choice', key: 'kind', label: 'Its aura', default: 'breach', options: TURNS_AURA_DROPS.map((d) => ({ value: d.kind, label: AURA_NAMES[d.kind].name })) },
       ],
@@ -1110,13 +1203,20 @@ export function gameScenes(): Scene[] {
         { label: 'Delirium’s question, mirrored', values: { kind: 'delirium', at: 'question' } },
         { label: 'Shadow’s question, grey', values: { kind: 'shadow', at: 'question' } },
         { label: 'Precursor Engine’s question, a tablet', values: { kind: 'tower', at: 'question' } },
-        { label: 'Won: worn on his token at once', values: { kind: 'breach', at: 'right' } },
+        { label: 'Won: it kindles round the item and goes to his token, on every screen', values: { kind: 'breach', at: 'right' }, key: 'game/turns-aura-won' },
+        { label: 'Answered wrong: the aura lost', values: { kind: 'breach', at: 'wrong' }, key: 'game/turns-aura-lost' },
       ],
       build: (v = {}) => {
         const t = dealt(v);
-        if (v.at === 'question' || v.at === 'right') t.pick(1);
-        if (v.at === 'right') t.answer(t.turn, true);
-        return shown(t, v);
+        const at = String(v.at ?? 'cards');
+        if (at === 'cards') return shown(t, v);
+        t.pick(1);
+        if (at === 'question') return shown(t, v);
+        // Answered as it happens, a moment after the question shows.
+        const before = t.s;
+        const when = t.clock.now + INTO;
+        const after = t.answer(t.turn, at === 'right', INTO + BLOW_AFTER).s;
+        return { state: before, act: t.room, at: when, steps: [{ wait: BLOW_AFTER }, { then: after, at: t.clock.now }] } satisfies Built;
       },
     });
   }

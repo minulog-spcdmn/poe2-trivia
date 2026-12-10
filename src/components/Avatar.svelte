@@ -12,6 +12,7 @@
   import { sigilTrial } from '../lib/sigilTrial.svelte';
   import { playerAura } from '../lib/fx/playerAura';
   import { trialAura } from '../lib/auraTrial.svelte';
+  import { heldBack } from '../lib/auraHold.svelte';
   import type { AuraKind } from '../lib/auraKinds';
 
   /**
@@ -56,8 +57,9 @@
   // Face down, her ring gives way to the wrong verdict's sign.
   const crowned = $derived(creator && !wrong);
   // An aura burns while they're here (not offline, not greyed out), and not
-  // on her: she wears her own. (On the QA desk, everyone can wear one.)
-  const glow = $derived(creator || dim ? null : (aura ?? trialAura(name)));
+  // on her: she wears her own. (On the QA desk, everyone can wear one.) One
+  // just won shows once its moment brings it (lib/auraHold.svelte.ts).
+  const glow = $derived(creator || dim ? null : (heldBack(name, aura) ?? trialAura(name)));
 
   /** How long the token takes to turn over (or back up): edge on halfway, where its faces swap. */
   const TURN_MS = 500;
