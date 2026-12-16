@@ -22,6 +22,7 @@
   import { circleOf, warmCircle } from './circles';
   import { calm } from '../lib/motion.svelte';
   import { codeInHash, codeLink, readCode, shownCode } from '../lib/sync/code';
+  import { holdReload } from '../lib/staleRows';
   import { offerCode, sync, syncLine, useCode } from '../lib/sync/link.svelte';
   import { qrShape } from '../lib/sync/qr';
   import { SYNC_HERE } from '../lib/sync/store';
@@ -221,6 +222,8 @@
   let panel = $state<HTMLDivElement>();
   // (Focus in the dialog, not on the button behind it that opened it.)
   onMount(() => panel?.focus({ preventScroll: true }));
+  // (A pairing under way isn't lost to the tab loading again by itself: lib/staleRows.ts.)
+  onMount(holdReload);
 
   // Opened at the first view.
   if (first === 'show' || first === 'joined') show();

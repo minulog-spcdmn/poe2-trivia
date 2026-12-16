@@ -17,6 +17,12 @@ import type { Place } from './prepArt.ts';
 /**
  * Bumped whenever a host and a guest on different versions would misread
  * each other. What each version changed, newest first:
+ * - 37: joins 35 (release/1.0's) and 36 (main's): both read.
+ * - 36: PoE2 1.0's items (new, four renamed), which the games lean to
+ *   (releases.ts newBoost), and 20 older lineage gems the refresh had missed,
+ *   one item gone: a page from before can't name the new ones. (35 skipped:
+ *   the branch release/1.0 has it for its fossils, so two builds never send
+ *   one number meaning two things; that branch takes one above this.)
  * - 35: Delve's fossils (fossils.ts): an offer may hold one of a tier on
  *   a card (Delve fossil), its question carries the tier (Question fossil)
  *   and a right answer gives each taker one drawn then (Reveal fossil,
@@ -82,7 +88,7 @@ import type { Place } from './prepArt.ts';
  * - 14: dynamite lit at 0 (Question.fuse); 13: a question blasted away (the
  *   blast action); 12: the frozen Delve rules; 11: the co-op vote and revive.
  */
-export const PROTOCOL_VERSION = 35;
+export const PROTOCOL_VERSION = 37;
 
 /** What hosts before version 10 tell a guest on another version, whichever side is out of date. */
 export const LEGACY_VERSION_TEXT = 'Your game version is out of date. Please reload the page.';

@@ -2,12 +2,13 @@
 // and how long until then: the hourglass at the top of the start page and in
 // the header (LaunchCountdown.svelte). GGG gave the day in Pacific time
 // ("December 11 (PST)", in their forum post and on Steam), December 12 in
-// Japan's (their Japanese post), and no hour yet. The days go by the
-// player's own calendar: until the hour is named, to the first day the launch
-// can fall on there (by those two posts), never a guessed hour; once it is,
-// `LAUNCH_AT` takes it, and the last two days count down in hours, the last
-// two hours in minutes, the last two minutes in seconds. A week after the
-// launch it goes.
+// Japan's (their Japanese post), and the hour later, in their release FAQ
+// (pathofexile2.com/community/post/93, December 2026): 11:00 Pacific time.
+// The days go by the player's own calendar: with no hour named, to the first
+// day the launch can fall on there (by those two posts), never a guessed
+// hour; with `LAUNCH_AT`, to its day, and the last two days count down in
+// hours, the last two hours in minutes, the last two minutes in seconds. A
+// week after the launch it goes.
 
 /** The day, Pacific time. */
 export const LAUNCH_DAY = '2026-12-11';
@@ -17,8 +18,13 @@ export const LAUNCH_DAY = '2026-12-11';
  * that day in Pacific time (Japan's midnight) to its end.
  */
 export const LAUNCH_WINDOW = { from: Date.parse('2026-12-12T00:00:00+09:00'), to: Date.parse('2026-12-12T00:00:00-08:00') };
-/** The moment (ms since 1970), once GGG names the hour; null until they do. Write it with its zone, December's Pacific being -08:00: `Date.parse('2026-12-11T12:00:00-08:00')` (tests/launch.test.ts holds it inside `LAUNCH_WINDOW`). */
-export const LAUNCH_AT: number | null = null;
+/**
+ * The moment (ms since 1970), as GGG's release FAQ names it: 11:00 on
+ * December 11, Pacific time (19:00 UTC); null would mean no hour named. Its
+ * zone written with it, December's Pacific being -08:00 (tests/launch.test.ts
+ * holds it inside `LAUNCH_WINDOW`).
+ */
+export const LAUNCH_AT: number | null = Date.parse('2026-12-11T11:00:00-08:00');
 /** The day GGG announced it (their forum post of August 25, 2026): the hourglass's sand runs from here to the launch. */
 export const ANNOUNCED_DAY = '2026-08-25';
 /** GGG's page for the full release, which a click on the counter opens. */
