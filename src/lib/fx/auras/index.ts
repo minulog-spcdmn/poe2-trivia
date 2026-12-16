@@ -21,8 +21,9 @@ import { burn as runeseal } from './runeseal';
 import { burn as twilight } from './twilight';
 import { burn as slayer } from './slayer';
 import { burn as shadow } from './shadow';
+import { burn as karui } from './karui';
 
 // A benched aura whose look isn't on this branch yet: burns nothing (never worn: auraKinds.ts BENCHED).
 const unlit = (): Burning => ({ step() {}, stop() {} });
 
-export const BURNS: Record<AuraKind, (ctx: AuraContext) => Burning> = { breach, delirium, ritual, expedition, abyss, azmeri, tower, chronomancer, chayula, lich, divine, corrupted, mirror, ice, blacksun, runeseal, twilight, slayer, shadow, karui: unlit, ezomyte: unlit, sanguar: unlit, maraketh: unlit };
+export const BURNS: Record<AuraKind, (ctx: AuraContext) => Burning> = { breach, delirium, ritual, expedition, abyss, azmeri, tower, chronomancer, chayula, lich, divine, corrupted, mirror, ice, blacksun, runeseal, twilight, slayer, shadow, karui, ezomyte: unlit, sanguar: unlit, maraketh: unlit };
