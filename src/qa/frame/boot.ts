@@ -90,6 +90,8 @@ export async function boot(asked: URLSearchParams) {
     if (want === 'each' || (AURAS as readonly string[]).includes(want)) auraTrial.kind = want as typeof auraTrial.kind;
     // (With a shuffle, everyone's are dealt by its roll.)
     if (Number(given.looks) > 0) auraTrial.seed = Number(given.looks);
+    // (&aurawho=<name>: that player's alone, as the auras bench's places show one, ./auraMoments.ts.)
+    auraTrial.only = asked.get('aurawho') ?? '';
   } else if (Number(given.looks) > 0) {
     // Or a shuffle's: about half, by the roll and their names.
     const { auraTrial } = await import('../../lib/auraTrial.svelte.ts');
@@ -233,6 +235,8 @@ export async function boot(asked: URLSearchParams) {
   mount(Root, { target: document.getElementById('app')!, props: { qaInside: Crash } });
   // The pointers bench's seats: this one's pointer to the bench, or another's from it (./pointerRelay.ts).
   if (asked.has('pointers')) await (await import('./pointerRelay.ts')).relayPointers(asked, { session });
+  // The auras bench's places: what its buttons play, felt by the aura worn here (./auraMoments.ts).
+  if (asked.has('auramoments')) (await import('./auraMoments.ts')).hearAuraMoments();
 
   // A question's pictures, made as the host makes them and taken in as each
   // device takes them in, sealed or not (lib/media.svelte.ts).
