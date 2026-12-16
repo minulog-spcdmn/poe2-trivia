@@ -8,11 +8,11 @@
   // (lib/auraEngraving.ts auraSign) in its card's ink (lib/auraInk.ts); not
   // found, in stone grey.
   // The token showing it is SigilPicker's, with the sigil worn: `worn` says
-  // which to show there. `strip`: the seventeen in one row, named on hover
+  // which to show there. `strip`: all of them in one row, named on hover
   // (the settings page, as its sigils are); `head` then stands beside the
   // line, where the sigils' token stands over it, rather than in a row of its
   // own; an empty one leaves that place to the token itself (a short window's
-  // settings, where the seventeen take the twelve's row on a switch).
+  // settings, where the auras take the sigils' row on a switch).
   import { onMount, type Snippet } from 'svelte';
   import { AURA_HINTS, AURA_NAMES, WORN, type AuraKind } from '../lib/auraKinds';
   import { AURAS_KEY, loadAuras, owns, wearAura, wornAura } from '../lib/auraStore';
@@ -71,7 +71,7 @@
     </p>
   </div>
 
-  <ul class="kinds">
+  <ul class="kinds" style:--n={WORN.length}>
     {#each WORN as k (k)}
       {@const have = owns(auras, k)}
       {@const on = worn === k}
@@ -216,7 +216,7 @@
 
   /* In a row: the head and the line beside it on the left, in the columns of
      the sigils' token and its line over them (the token's width, 64px, and
-     their gap), the seventeen beside them, named on hover. The line keeps
+     their gap), the auras beside them, named on hover. The line keeps
      three lines' room, as it did for the longest it once held, so the row
      stays where it was. */
   .strip {
@@ -245,7 +245,7 @@
   }
   .strip .kinds {
     flex: 1;
-    grid-template-columns: repeat(17, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     gap: 0.3rem;
   }
   .strip .kind {

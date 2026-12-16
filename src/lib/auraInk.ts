@@ -20,36 +20,36 @@ import type { AuraKind } from './auraKinds';
 
 /** Each aura's card ink: OKLCH lightness, chroma, hue (degrees). */
 export const AURA_INK: Record<AuraKind, readonly [number, number, number]> = {
-  // Reds (their lights alike): the Ritual's blood, the Vaal's dark crimson, the Slayer's pale rust, the Sanguar's wine-ruby.
+  // Reds (their lights alike): the Ritual's blood, the Vaal's dark crimson, the Slayer's pale rust, the Sanguar's pale rose.
   ritual: [0.66, 0.085, 28],
   corrupted: [0.52, 0.075, 12],
   slayer: [0.8, 0.06, 50],
-  sanguar: [0.58, 0.085, 6],
+  sanguar: [0.82, 0.07, 3],
   // Violets: the Breach's magenta, the Lich's violet, Chayula's deep dusk, the Twilight Order's pale glass.
   breach: [0.7, 0.1, 330],
   lich: [0.73, 0.09, 296],
   chayula: [0.55, 0.06, 285],
   twilight: [0.86, 0.045, 300],
-  // Greens: the Abyss's sick green, the Shadow's jade, the Azmeri spirits' teal.
+  // Greens: the Abyss's sick green, the Shadow's pale jade, the Azmeri spirits' teal, the Karui's pounamu jade.
   abyss: [0.72, 0.075, 128],
   shadow: [0.79, 0.09, 160],
   azmeri: [0.68, 0.08, 182],
-  karui: [0.58, 0.095, 192],
-  // Blues (the first two lights alike): the Remnants' deep cyan, the herald's pale ice, the Chronomancer's blue.
+  karui: [0.64, 0.1, 144],
+  // Blues (the first two lights alike): the Remnants' deep cyan, the herald's pale ice, the Chronomancer's blue, Ezomyr's midnight steel.
   expedition: [0.62, 0.08, 200],
   ice: [0.88, 0.055, 232],
   chronomancer: [0.67, 0.1, 264],
+  ezomyte: [0.55, 0.08, 264],
   // Golds: Precursor copper, the black sun's old gold, the djinn's pale sand, the Arbiter's lightning.
   tower: [0.6, 0.08, 45],
   blacksun: [0.6, 0.08, 80],
   runeseal: [0.86, 0.045, 75],
   divine: [0.9, 0.095, 108],
-  // Near white: the Delirium's grey fog, the Mirror's silver, Ezomyr's moonlit steel.
+  // Near white: the Delirium's grey fog, the Mirror's silver.
   delirium: [0.66, 0.012, 250],
   mirror: [0.89, 0.03, 255],
-  ezomyte: [0.76, 0.05, 245],
-  // Vastiri terracotta and sun-baked gold: the Maraketh's banners and desert sand.
-  maraketh: [0.71, 0.095, 58],
+  // Vastiri sun-baked amber-gold: mid-bright between Precursor copper/Delve gold and the djinn's pale sand.
+  maraketh: [0.76, 0.1, 68],
 };
 
 /** sRGB (0 to 1 each) from OKLCH, clipped to the screen's colours. */

@@ -5,8 +5,8 @@
 // Each aura turns up only while something the run did, or the depth, calls
 // for it (auraHolds), at its own chance; each offer rolls for them rarest
 // tier first, within a tier in AURA_DROPS' order, and the first hit is the
-// card. An aura on the bench (auraKinds.ts BENCHED) is never dealt, though
-// its line stands here: it starts turning up the day it leaves the bench.
+// card. An aura on the bench (auraKinds.ts BENCHED) is never dealt, even
+// with a line here: it starts turning up the day it leaves the bench.
 // The rolls come from a random source of their own (the engine's
 // auraRng), so no deal of the rest of the game draws differently for them.
 //
@@ -30,12 +30,11 @@ export interface AuraDrop {
 /**
  * Every aura Delve deals, in the order an offer rolls them: rarest tier
  * first, within a tier as the owner listed them. Delve (blacksun) has no
- * line; Karui, Ezomyte, Maraketh, Sanguar and the Lich have theirs but stay
- * undealt while benched (lib/auraKinds.ts BENCHED; dealAura). The chances
- * of the auras before those five were retuned for the Sulphite rush, so
- * each takes as many runs to find as it did before the rush (the drop
- * simulation's results4); Breach, Runic Seals and Azmeri Spirits kept
- * theirs, and the five keep results3's.
+ * line, and stays benched (lib/auraKinds.ts BENCHED). The chances of the
+ * auras older than Karui, Ezomyte, Maraketh, Sanguar and the Lich were
+ * retuned for the Sulphite rush, so each takes as many runs to find as it
+ * did before the rush (the drop simulation's results4); Breach, Runic
+ * Seals and Azmeri Spirits kept theirs, and those five keep results3's.
  */
 export const AURA_DROPS: readonly AuraDrop[] = [
   { kind: 'mirror', tier: 'mirror', chance: 0.00008443 },

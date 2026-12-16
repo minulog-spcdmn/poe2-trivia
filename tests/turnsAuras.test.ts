@@ -551,7 +551,7 @@ test('older states without the field read as none; damaged ones too', () => {
   assert.equal(h.s.turnAuras, undefined);
   const d = game();
   d.edit((c) => {
-    c.turnAuras!.card = { category: c.offered[0], kind: 'lich' };
+    c.turnAuras!.card = { category: c.offered[0], kind: 'blacksun' };
     (c.turnAuras as { given?: unknown }).given = [{ kind: 'nope', at: 1, to: ['p0'] }, { kind: 'ice', at: 1, to: 'p0' }];
     (c.turnAuras!.streak as Record<string, unknown>).p0 = 'x';
   });
@@ -613,7 +613,7 @@ test('Delve: an aura won is worn on the winner’s token at once, alone and toge
 });
 
 
-// ---- Sanguar (benched: dealt only once off the bench) ---------------------------------
+// ---- Sanguar put back on the bench: dealt only off it ---------------------------------
 
 /** Runs `fn` with BENCHED as `to` makes it of what it is (dealTurnsAura reads BENCHED as it deals), put back after. */
 function benchAs<T>(to: (was: AuraKind[]) => AuraKind[], fn: () => T): T {
