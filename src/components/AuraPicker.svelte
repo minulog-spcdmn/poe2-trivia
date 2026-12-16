@@ -20,14 +20,14 @@
   import { onStoredElsewhere } from '../lib/storage';
   import { session } from '../lib/session.svelte';
 
-  /** worn: the aura worn, for the token beside it. found: how many of WORN are owned, for a count beside it. */
-  let { strip = false, head, worn = $bindable(null), found = $bindable(0) }: { strip?: boolean; head?: Snippet; worn?: AuraKind | null; found?: number } = $props();
+  /** worn: the aura worn, for the token beside it. found: how many of `kinds` are owned, for a count beside it. kinds: the auras listed (WORN in play; the picker bench passes AURAS to show benched ones too). */
+  let { strip = false, head, kinds = WORN, worn = $bindable(null), found = $bindable(0) }: { strip?: boolean; head?: Snippet; kinds?: readonly AuraKind[]; worn?: AuraKind | null; found?: number } = $props();
 
   let auras = $state.raw(loadAuras());
   onMount(() => onStoredElsewhere({ [AURAS_KEY]: () => (auras = loadAuras()) }));
   $effect.pre(() => {
     worn = wornAura(auras);
-    found = WORN.filter((k) => owns(auras, k)).length;
+    found = kinds.filter((k) => owns(auras, k)).length;
   });
 
   /** Each one's sign, engraved once the page is up (their files come with it), in a box kept for it meanwhile. */
@@ -38,7 +38,7 @@
     void import('../lib/auraEngraving').then(({ auraSign, SIGN_BOX }) => {
       if (gone) return;
       box = 2 * SIGN_BOX;
-      signs = Object.fromEntries(WORN.map((k) => [k, auraSign(k)]));
+      signs = Object.fromEntries(kinds.map((k) => [k, auraSign(k)]));
     });
     return () => {
       gone = true;
@@ -50,6 +50,7 @@
   // (One found meanwhile, in another tab, isn't asked about.)
   const ask = $derived(asked && !owns(auras, asked) ? asked : null);
   const name = (k: AuraKind) => AURA_NAMES[k].name;
+  const hint = (k: AuraKind) => AURA_HINTS[k] ?? 'Set aside for now.';
 
   function pick(k: AuraKind) {
     if (owns(auras, k)) {
@@ -65,12 +66,12 @@
     {#if strip && head}{@render head()}{/if}
     <p class="line">
       {#if ask}
-        {name(ask)}, not found yet. {AURA_HINTS[ask]}
+        {name(ask)}, not found yet. {hint(ask)}
       {:else if !found}
         None found yet: each turns up as a rare card in play, and is worn as it’s found. Pick one to see how.
       {:else if worn}
         Wearing {name(worn)}. Pick it again to take it off.
-      {:else if found === WORN.length}
+      {:else if found === kinds.length}
         Every aura found: pick one to wear it.
       {:else}
         {found === 1 ? 'One' : found} found: pick one to wear it.
@@ -78,8 +79,8 @@
     </p>
   </div>
 
-  <ul class="kinds">
-    {#each WORN as k (k)}
+  <ul class="kinds" style:--n={kinds.length}>
+    {#each kinds as k (k)}
       {@const have = owns(auras, k)}
       {@const on = worn === k}
       <li>
@@ -90,7 +91,7 @@
           class:asked={ask === k}
           style={auraInk(k)}
           aria-pressed={have ? on : ask === k}
-          title="{strip || !have ? `${name(k)}: ` : ''}{have ? (on ? 'Worn: click to take it off' : 'Click to wear it') : AURA_HINTS[k]}"
+          title="{strip || !have ? `${name(k)}: ` : ''}{have ? (on ? 'Worn: click to take it off' : 'Click to wear it') : hint(k)}"
           onclick={() => pick(k)}
         >
           <svg class="art" viewBox="0 0 {box} {box}" aria-hidden="true">
@@ -246,7 +247,7 @@
   }
   .strip .kinds {
     flex: 1;
-    grid-template-columns: repeat(17, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--n, 17), minmax(0, 1fr));
     gap: 0.3rem;
   }
   .strip .kind {
