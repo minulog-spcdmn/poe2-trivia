@@ -700,16 +700,15 @@ dropped, changed and left out.
 Each item new in a run is stamped with the run's UTC day, `added` in
 `items.json` (`firstSeen` in `scripts/refresh-plan.mjs`), and keeps it
 through every later refresh, a rename too (it keeps its id). The items
-listed before the stamps began (every item before 1.0) have none. The start page
-counts the items of the newest release in `src/lib/releases.ts` by it:
-those first listed on the release's day or after, while any is still to
-meet ("New in 1.0: 39", `docs/gameplay.md`, "Codex"). So:
+listed before the stamps began (every item before 1.0) have none. The
+newest release's items in `src/lib/releases.ts` are those first listed on
+the release's day or after. So:
 
 - run 1.0's refresh on or after its day, 2026-12-11 (a run before stamps
   its items with a day before 1.0's, and they never count as its);
 - a new league's refresh adds the league's row to `RELEASES` first (its
   name as players call it, its first day); without it the league's items
-  would count as 1.0's. The 1.0 line then gives way to the league's.
+  would count as 1.0's.
 
 An item left out for want of a tooltip is stamped on the run that lists
 it, and counts as new from its release's first stamp all the same

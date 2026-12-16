@@ -138,14 +138,3 @@ export function newestLean<T extends { id: string; added?: string }>(
   };
   return { isNew: (it) => came.ids.has(it.id), strength: () => newStrength(today() - came.first), ...(firstDelve && { delve }) };
 }
-
-/**
- * What the start page's Codex line says of the newest release: its name and
- * how many items came with it, while any of them is still to meet (`met`:
- * the codex's items, by id). Null when none came with it, or all are met.
- */
-export function releaseNote(items: readonly { id: string; added?: string }[], met: Readonly<Record<string, unknown>>, releases: readonly Release[] = RELEASES): { name: string; count: number } | null {
-  const came = newestItems(items, releases);
-  if (!came.length || came.every((it) => met[it.id])) return null;
-  return { name: releases.at(-1)!.name, count: came.length };
-}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DELVE_FULL_DAYS, NEW_FADE_DAYS, NEW_HALF_DAYS, NEW_MAX_BOOST, RELEASES, dayNumber, delveLean, newBoost, newShare, newStrength, newestCame, newestLean, newestItems, newestRelease, releaseNote } from '../src/lib/releases.ts';
+import { DELVE_FULL_DAYS, NEW_FADE_DAYS, NEW_HALF_DAYS, NEW_MAX_BOOST, RELEASES, dayNumber, delveLean, newBoost, newShare, newStrength, newestCame, newestLean, newestItems, newestRelease } from '../src/lib/releases.ts';
 import itemData from '../src/data/items.json' with { type: 'json' };
 
 // Which items came with the newest release: those a refresh first listed on its day or after (scripts/refresh-plan.mjs firstSeen).
@@ -16,18 +16,14 @@ test('the newest release’s items are those first listed on its day or after', 
   assert.deepEqual(newestItems(items, []), []);
 });
 
-test('the note counts every item that came with it, while any is still to meet', () => {
-  assert.deepEqual(releaseNote(items, {}, ONE), { name: '1.0', count: 3 });
-  assert.deepEqual(releaseNote(items, { a: {}, b: {} }, ONE), { name: '1.0', count: 3 });
-  assert.equal(releaseNote(items, { a: {}, b: {}, c: {} }, ONE), null);
-  assert.equal(releaseNote([{ id: 'old' }, { id: 'nov', added: '2026-11-05' }], {}, ONE), null);
-});
-
 test('the next league’s row takes the items first listed from its day on', () => {
   const next = [...ONE, { name: 'Next', from: '2027-03-06' }];
   const more = [...items, { id: 'd', added: '2027-03-06' }];
-  assert.deepEqual(releaseNote(more, {}, next), { name: 'Next', count: 1 });
-  assert.equal(releaseNote(more, { d: {} }, next), null);
+  assert.deepEqual(
+    newestItems(more, next).map((it) => it.id),
+    ['d'],
+  );
+  assert.equal(newestRelease(more, next), 'Next');
 });
 
 test('the releases are days, oldest first', () => {
