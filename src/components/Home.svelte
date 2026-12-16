@@ -24,7 +24,7 @@
   import { ENTRIES, codexLine, codexLines, cursorKey, lastEntry, rememberEntry, type Entry, type NewItems } from '../lib/startMenu';
   import { releaseNote } from '../lib/releases';
   import { clock } from '../lib/clock';
-  import { countdown } from '../lib/launch';
+  import { countdown, LAUNCH_ON_PAGE } from '../lib/launch';
   import GameTitle from './GameTitle.svelte';
   import Connecting from './Connecting.svelte';
   import DailyUnique from './DailyUnique.svelte';
@@ -186,7 +186,7 @@
    * onend): its room beside the title's lines is held only while it does, and
    * while its chunk can be had (none offline, or after a deploy, its file gone).
    */
-  let launchShown = $state(countdown(clock.exact()) !== null);
+  let launchShown = $state(LAUNCH_ON_PAGE && countdown(clock.exact()) !== null);
   /** Where it is in one column (.beside): beside the title on a phone on its side, else under the title's end; none in two columns. */
   const besideAt = $derived(!launchShown || !oneColumn.current ? null : compact.current && launchByTitle.current ? 'title' : 'lines');
   /** Its own chunk, with its engraving, loaded only once it's on the page. */

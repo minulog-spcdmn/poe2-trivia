@@ -1,6 +1,7 @@
 <script lang="ts">
   import { accentAt, dealtDeeper, plunge, setDescent, type Dealt } from './lib/descent';
   import { zoneAt } from './lib/zoneSigils';
+  import { LAUNCH_ON_PAGE } from './lib/launch';
   import { pageScroll } from './lib/pageScroll';
   import { dealIn, isGroupRun, rushEnded, rushOf, shownDepth, zoneEntered } from './lib/delve';
   import { RUSH_HALT_S, RUSH_LAND_S, RUSH_LAST_PLUNGE, RUSH_PLUNGE, rushIgnite, rushLand, rushRide, rushStep, rushZonePlunge } from './lib/rushScene';
@@ -892,7 +893,7 @@
       </div>
       <div class="tools">
         <!-- PoE2's 1.0 countdown, drawn, where the header has room for it beside the buttons (as on the start page, Home.svelte); with the line, it comes and goes. -->
-        {#if launchRoom.current || launchBare}
+        {#if LAUNCH_ON_PAGE && (launchRoom.current || launchBare)}
           <div class="launch" class:bare={launchBare} transition:fade={calm({ duration: META_MS })}>
             {#await loadLaunch() then { default: LaunchCountdown }}<LaunchCountdown quiet />{/await}
           </div>
