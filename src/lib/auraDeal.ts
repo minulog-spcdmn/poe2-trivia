@@ -30,12 +30,11 @@ export interface AuraDrop {
 /**
  * Every aura Delve deals, in the order an offer rolls them: rarest tier
  * first, within a tier as the owner listed them. Delve (blacksun) has no
- * line; Karui, Ezomyte, Maraketh, Sanguar and the Lich have theirs but stay
- * undealt while benched (lib/auraKinds.ts BENCHED; dealAura). The chances
- * of the auras before those five were retuned for the Sulphite rush, so
- * each takes as many runs to find as it did before the rush (the drop
- * simulation's results4); Breach, Runic Seals and Azmeri Spirits kept
- * theirs, and the five keep results3's.
+ * line, and stays benched (lib/auraKinds.ts BENCHED). The chances of the
+ * auras older than Karui, Ezomyte, Maraketh, Sanguar and the Lich were
+ * retuned for the Sulphite rush, so each takes as many runs to find as it
+ * did before the rush (the drop simulation's results4); Breach, Runic
+ * Seals and Azmeri Spirits kept theirs, and those five keep results3's.
  */
 export const AURA_DROPS: readonly AuraDrop[] = [
   { kind: 'mirror', tier: 'mirror', chance: 0.00008443 },

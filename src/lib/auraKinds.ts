@@ -34,7 +34,7 @@ export const AURAS = [
 export type AuraKind = (typeof AURAS)[number];
 
 /** Set aside to be reworked later: still on the bench's own list, but no one wears them (the desk's rooms, its every-aura view). */
-export const BENCHED: readonly AuraKind[] = ['lich', 'blacksun', 'karui', 'ezomyte', 'sanguar', 'maraketh'];
+export const BENCHED: readonly AuraKind[] = ['blacksun'];
 /** The auras that can be worn now. */
 export const WORN = AURAS.filter((a) => !BENCHED.includes(a));
 

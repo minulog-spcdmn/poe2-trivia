@@ -53,7 +53,7 @@ const holds = (kind: AuraKind, g: Partial<AuraSigns> = {}, t: Partial<AuraTaker>
 
 // ---- the table ----------------------------------------------------------------------
 
-test('the table: every aura but Delve (blacksun) dealt once, the benched with their lines; rarest tier first; the chances as settled', () => {
+test('the table: every aura but Delve (blacksun) dealt once; rarest tier first; the chances as settled', () => {
   const kinds = AURA_DROPS.map((d) => d.kind);
   assert.equal(new Set(kinds).size, kinds.length);
   assert.deepEqual([...kinds].sort(), AURAS.filter((a) => a !== 'blacksun').sort());
@@ -149,7 +149,7 @@ test('each condition, at its edges (shown depths)', () => {
   assert.ok(holds('azmeri', { players: 3 }));
   assert.ok(!holds('azmeri', { players: 2 }));
   assert.ok(!holds('blacksun', { depth: 60, streak: 20, quick: 5, close: true, ritual: true, players: 4, tablets: true, dug: true, rushed: true }, { bled: true, warded: true }), 'no line');
-  // The five benched with a line.
+  // The five that waited on the bench, each with its line.
   assert.ok(holds('karui', { dug: true }));
   assert.ok(!holds('karui'));
   for (const [streak, depth, ok] of [[5, 25, true], [5, 24, false], [4, 40, false], [6, 40, false]] as const) assert.equal(holds('ezomyte', { streak, depth }), ok, `ezomyte ${streak} at ${depth}`);
@@ -748,7 +748,7 @@ test('older states without the fields read as none', () => {
   assert.deepEqual(missedAuras(h.s), []);
   // Damaged ones too: an aura this build doesn't know, or benched, on a card or in the run.
   h.edit((c) => {
-    c.delve!.aura = { category: c.offered[0], kind: 'lich' };
+    c.delve!.aura = { category: c.offered[0], kind: 'blacksun' };
     (c.delve as { auras?: unknown }).auras = [{ kind: 'nope', depth: 3, at: 1, to: ['p0'] }, { kind: 'ice', depth: 3, at: 1, to: 'p0' }];
   });
   assert.equal(auraOffer(h.s), null);
@@ -793,7 +793,7 @@ test('kept on this device: owned with its mode and depth and worn at once; a sec
   assert.equal(loadAuras().worn, 'breach');
 });
 
-// ---- the five on the bench: Karui, Ezomyte, Maraketh, Sanguar, the Lich ---------------------
+// ---- the bench: Karui, Ezomyte, Maraketh, Sanguar and the Lich waited there, so each is put back on it here ----
 
 /** Runs `fn` with BENCHED as `to` makes it of what it is (dealAura reads BENCHED as it deals), put back after. */
 function benchAs<T>(to: (was: AuraKind[]) => AuraKind[], fn: () => T): T {

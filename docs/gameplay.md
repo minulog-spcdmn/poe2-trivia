@@ -398,25 +398,24 @@ the same thing for everyone.
     | Rare | Corruption | depths 40 to 49 | 0.634% |
     | Rare | Twilight Order | on the last life, past depth 30, at least 5 depths after coming onto it | 0.1451% |
     | Rare | Shadow (Assassin) | from depth 40; its question's art grey | 0.1204% |
-    | Rare | Sanguar (benched) | right after a question that cost you a life (not one a ward took), from depth 30 | 3.6% |
+    | Rare | Sanguar | right after a question that cost you a life (not one a ward took), from depth 30 | 3.6% |
     | Uncommon | Breach | after 2 right answers in a row, each within 2 s | 100% |
     | Uncommon | Expedition | after you pressed Detonate this run | 1.258% |
     | Uncommon | Herald of Ice | depths 20 to 29 | 0.6879% |
     | Uncommon | Delirium | from depth 14; its question's picture mirrored | 1.068% |
     | Uncommon | Chronomancer (Sorceress) | right after a right answer with under 1 s left | 14.53% |
     | Uncommon | Slayer (Gladiator) | at the depth of the best of your last 10 runs, so the next right answer beats it | 25.88% |
-    | Uncommon | Karui (benched) | the first offer after an Azurite Vein dug to its third strike, all three right | 87% |
-    | Uncommon | Ezomyte (benched) | as the streak reaches exactly 5, from depth 25, once a streak | 13.5% |
-    | Uncommon | Maraketh (benched) | the first offer after a Sulphite rush answered all seven right | 20% |
-    | Uncommon | Lich (Witch; benched) | the first offer after an Azurite Ward took a loss in place of a life | 8.2% |
+    | Uncommon | Karui | the first offer after an Azurite Vein dug to its third strike, all three right | 87% |
+    | Uncommon | Ezomyte | as the streak reaches exactly 5, from depth 25, once a streak | 13.5% |
+    | Uncommon | Maraketh | the first offer after a Sulphite rush answered all seven right | 20% |
+    | Uncommon | Lich (Witch) | the first offer after an Azurite Ward took a loss in place of a life | 8.2% |
     | Common | Runic Seals (Bound Djinn) | as the streak reaches exactly 3, once a streak | 30% |
     | Common | Precursor Engine | a card on offer is the tablets' (Flasks, Charms, Jewels, Relics & Tablets); the aura sits on it and its question is a tablet | 37.05% |
     | Common | Azmeri Spirits | a run together of 3 or more players | 0.7321% |
 
-    Delve (the black sun) has no line. Karui, Ezomyte, Maraketh, Sanguar
-    and the Lich are on the bench (`BENCHED` in `src/lib/auraKinds.ts`):
-    their lines stand, but `dealAura` passes each over, unrolled, until it
-    leaves the bench, so they start turning up that day. The chances of the
+    Delve (the black sun) has no line, and stays on the bench (`BENCHED`
+    in `src/lib/auraKinds.ts`): never dealt (`dealAura` passes a benched
+    aura over, unrolled) nor worn. The chances of the
     others but Breach, Runic Seals and Azmeri Spirits were retuned for the
     Sulphite rush, so each takes as many runs to find as it did before the
     rush (the drop simulation's results4).
@@ -473,7 +472,7 @@ the same thing for everyone.
     |---|---|---|---|
     | Mirror | Mirror of Kalandra | any offer | 0.004242% |
     | Rare | Shadow (Assassin) | Eternal only; its question's art grey | 0.06139% |
-    | Rare | Sanguar (benched) | your next offer after your right answer broke a tie at the top (1 or more) to put you first alone | 0.45% |
+    | Rare | Sanguar | your next offer after your right answer broke a tie at the top (1 or more) to put you first alone | 0.45% |
     | Rare | Divinity | 10 right in a row, the streak carried across counted games | 0.57% |
     | Uncommon | Breach | after 2 right answers in a row, each within 2 s | 100% |
     | Uncommon | Delirium | Eternal only; its question's picture mirrored | 0.5391% |
@@ -485,7 +484,7 @@ the same thing for everyone.
 
     Expedition, Herald of Ice, Ritual, Corruption, Twilight Order, Abyss,
     Acolyte of Chayula, Karui, Ezomyte, Maraketh and the Lich are Delve's
-    only; Sanguar, benched, is dealt in neither until it leaves the bench. Divinity's streak is carried
+    only; Sanguar is dealt in both. Divinity's streak is carried
     by each device in a key of its own (`aura-streak`, `src/lib/auraStore.ts`
     loadAuraStreak; never synced, since a run of one device's answers
     can't be joined to another's): a right answer in a counted game adds
@@ -922,7 +921,7 @@ with their join and changes in the lobby, as a sigil does; mid-game the one
 worn as it began stays, but for one the game itself gives, worn at once). The class auras are found only while their
 class's sigil is worn (Chronomancer with the Sorceress, Slayer with the
 Gladiator, Shadow with the Assassin, Acolyte of Chayula with the Monk, the
-Lich, still benched, with the Witch;
+Lich with the Witch;
 `findableWith` in `src/lib/auraKinds.ts`), but once owned show with any
 sigil, as the others do; `shownAura` there decides what is shown, for
 everything sent and drawn. Erasing the codex keeps them, as it keeps the sigils. Paired
