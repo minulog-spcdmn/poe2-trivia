@@ -428,10 +428,12 @@ the same thing for everyone.
     begins with the loss that left one, a teammate bringing you back, or a
     life you gave one. Together a wrong answer on a question then blasted
     away is a miss of the zone's too. Karui's third strike is the vein's
-    last (a miss on any strike caves it in). Maraketh counts every question
+    last (alone a miss on any strike caves it in; together every strike
+    must be cleared with nobody missing). Maraketh counts every question
     of the rush (its length, seven), each answered right. Sanguar's
     question is the one just before the offer: after a rush, only the
-    rush's last. The Lich's ward may be any loss's, a vein's cave-in too;
+    rush's last; together a life lost on a question then blasted away
+    counts, as it does for Ritual. The Lich's ward may be any loss's, a vein's cave-in too;
     if the loss came in a rush, the first offer after the rush. "The first
     offer after" is that offer alone, a card free for the aura or not.
   - **Together:** a card is offered if anyone standing meets its condition

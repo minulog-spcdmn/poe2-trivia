@@ -678,7 +678,8 @@ export interface MissedAura {
  * last offer dealt; `detonated`, who set off dynamite (Detonate);
  * `ezomyte`, Ezomyte rolled at this streak of 5. Each of the rest is for
  * the first offer after it, which uses it up: `dug`, an Azurite Vein dug to
- * its KARUI_STRIKE (Karui); `rushed`, a Sulphite rush with every question
+ * its KARUI_STRIKE, every strike right, together cleared with nobody
+ * missing (Karui), `digMissed` noting a miss in the dig under way; `rushed`, a Sulphite rush with every question
  * right, together cleared with nobody missing (Maraketh), `rushMissed`
  * noting a miss in the rush under way; `warded`, whose Azurite Ward took a
  * loss in place of a life (the Lich); `bled`, who lost a life on the
@@ -694,6 +695,7 @@ export interface AuraFacts {
   detonated?: string[];
   ezomyte?: true;
   dug?: true;
+  digMissed?: true;
   rushed?: true;
   rushMissed?: true;
   warded?: string[];
@@ -2020,8 +2022,13 @@ export class Engine {
     if (facts.hurt?.length) facts.bled = facts.hurt;
     else delete facts.bled;
     delete facts.hurt;
-    // Karui: the vein's last strike right (any miss before it caved the vein in).
-    if (r.correct && r.strike === KARUI_STRIKE) facts.dug = true;
+    // Karui: the vein's last strike right, every strike before it too (alone a miss caves the vein in; together, with nobody missing).
+    if (r.strike !== undefined) {
+      const missed = !r.correct || !!r.hits?.length || (r.strike > 1 && !!facts.digMissed);
+      if (!missed && r.strike === KARUI_STRIKE) facts.dug = true;
+      if (missed && digOf(s)) facts.digMissed = true;
+      else delete facts.digMissed;
+    }
     // Maraketh: a rush's question answered right (together, with nobody missing), and at its end whether every one was.
     if (q.rush) {
       if (!r.correct || r.hits?.length) facts.rushMissed = true;

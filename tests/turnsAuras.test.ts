@@ -615,24 +615,27 @@ test('Delve: an aura won is worn on the winner’s token at once, alone and toge
 
 // ---- Sanguar (benched: dealt only once off the bench) ---------------------------------
 
-/** Runs `fn` with `kinds` off the bench, as the day they leave it (dealTurnsAura reads BENCHED as it deals). */
-function offBench<T>(kinds: AuraKind[], fn: () => T): T {
+/** Runs `fn` with BENCHED as `to` makes it of what it is (dealTurnsAura reads BENCHED as it deals), put back after. */
+function benchAs<T>(to: (was: AuraKind[]) => AuraKind[], fn: () => T): T {
   const bench = BENCHED as AuraKind[];
   const was = [...bench];
-  bench.splice(0, bench.length, ...was.filter((k) => !kinds.includes(k)));
+  bench.splice(0, bench.length, ...to(was));
   try {
     return fn();
   } finally {
     bench.splice(0, bench.length, ...was);
   }
 }
+/** `fn` with `kinds` off the bench, as the day they leave it. */
+const offBench = <T>(kinds: AuraKind[], fn: () => T) => benchAs((was) => was.filter((k) => !kinds.includes(k)), fn);
 
 test('Sanguar benched: never dealt, though the lead is taken', () => {
-  assert.ok(BENCHED.includes('sanguar'));
   const g = { ...SIGNS, lead: true };
-  assert.equal(dealTurnsAura(g, { owned: onlyLacks('sanguar'), sigil: null }, () => 0).kind, null);
-  assert.ok(!dealTurnsAura(g, { owned: onlyLacks('sanguar'), sigil: null }, () => 0).rolled.includes('sanguar'));
-  assert.equal(dealTurnsAura(g, { owned: onlyLacks('sanguar'), sigil: null }, () => 0, []).kind, 'sanguar');
+  const t = { owned: onlyLacks('sanguar'), sigil: null };
+  assert.equal(dealTurnsAura(g, t, () => 0, ['sanguar']).kind, null);
+  assert.ok(!dealTurnsAura(g, t, () => 0, ['sanguar']).rolled.includes('sanguar'), 'not rolled, so no draw of the deal moves');
+  assert.equal(dealTurnsAura(g, t, () => 0, []).kind, 'sanguar');
+  assert.equal(benchAs((was) => [...was, 'sanguar'], () => dealTurnsAura(g, t, () => 0).kind), null, 'BENCHED read as it deals');
 });
 
 test('Sanguar: the next offer of a player whose right answer broke a tie at the top (1 or more) to put them first alone', () => {

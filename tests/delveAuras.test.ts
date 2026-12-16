@@ -794,17 +794,21 @@ test('kept on this device: owned with its mode and depth and worn at once; a sec
 
 // ---- the five on the bench: Karui, Ezomyte, Maraketh, Sanguar, the Lich ---------------------
 
-/** Runs `fn` with `kinds` off the bench, as the day they leave it (dealAura reads BENCHED as it deals). */
-function offBench<T>(kinds: AuraKind[], fn: () => T): T {
+/** Runs `fn` with BENCHED as `to` makes it of what it is (dealAura reads BENCHED as it deals), put back after. */
+function benchAs<T>(to: (was: AuraKind[]) => AuraKind[], fn: () => T): T {
   const bench = BENCHED as AuraKind[];
   const was = [...bench];
-  bench.splice(0, bench.length, ...was.filter((k) => !kinds.includes(k)));
+  bench.splice(0, bench.length, ...to(was));
   try {
     return fn();
   } finally {
     bench.splice(0, bench.length, ...was);
   }
 }
+/** `fn` with `kinds` off the bench, as the day they leave it. */
+const offBench = <T>(kinds: AuraKind[], fn: () => T) => benchAs((was) => was.filter((k) => !kinds.includes(k)), fn);
+/** `fn` with `kinds` on the bench, as they are till they leave it. */
+const onBench = <T>(kinds: AuraKind[], fn: () => T) => benchAs((was) => [...new Set([...was, ...kinds])], fn);
 
 const FIVE = ['karui', 'ezomyte', 'maraketh', 'sanguar', 'lich'] as const;
 
@@ -812,31 +816,33 @@ test('benched, never dealt: each of the five passed over unrolled though its sig
   const g: AuraSigns = { ...SIGNS, depth: 40, streak: 5, dug: true, rushed: true };
   const t: AuraTaker = { ...TAKER, sigil: 'witch', bled: true, warded: true };
   for (const kind of FIVE) {
-    assert.ok(BENCHED.includes(kind), kind);
     assert.ok(holds(kind, g, t), `${kind}: its sign is there`);
     const lacking = { ...t, owned: onlyLacks(kind) };
-    const r = dealAura(g, [lacking], () => 0);
+    const r = dealAura(g, [lacking], () => 0, [kind]);
     assert.equal(r.kind, null, kind);
     assert.ok(!r.rolled.includes(kind), `${kind}: not rolled, so no draw of the deal moves`);
     assert.equal(dealAura(g, [lacking], () => 0, []).kind, kind, `${kind}: off the bench`);
-    assert.equal(offBench([kind], () => dealAura(g, [lacking], () => 0).kind), kind, `${kind}: BENCHED read as it deals`);
+    assert.equal(onBench([kind], () => dealAura(g, [lacking], () => 0).kind), null, `${kind}: BENCHED read as it deals`);
+    assert.equal(offBench([kind], () => dealAura(g, [lacking], () => 0).kind), kind, `${kind}: and off it`);
   }
 });
 
 test('in play, benched: the five are never dealt, their signs or not', () => {
-  const h = run({ owned: () => onlyLacks(...FIVE), sigil: 'witch', depth: 40 });
-  h.edit((c) => (c.delve!.inventory = { p0: { wards: 1, flares: 0, dynamite: 0 } }));
-  h.step(false); // the ward takes it (the Lich's sign)
-  assert.equal(h.nothing(), null);
-  h.step(false); // a life (Sanguar's)
-  assert.equal(h.nothing(), null);
-  for (let i = 0; i < 5; i++) h.step(); // 5 in a row from 40 (Ezomyte's)
-  assert.equal(h.s.players[0].streak, 5);
-  assert.equal(h.nothing(), null);
+  onBench([...FIVE], () => {
+    const h = run({ owned: () => onlyLacks(...FIVE), sigil: 'witch', depth: 40 });
+    h.edit((c) => (c.delve!.inventory = { p0: { wards: 1, flares: 0, dynamite: 0 } }));
+    h.step(false); // the ward takes it (the Lich's sign)
+    assert.equal(h.nothing(), null);
+    h.step(false); // a life (Sanguar's)
+    assert.equal(h.nothing(), null);
+    for (let i = 0; i < 5; i++) h.step(); // 5 in a row from 40 (Ezomyte's)
+    assert.equal(h.s.players[0].streak, 5);
+    assert.equal(h.nothing(), null);
+  });
 });
 
-/** A vein on a plain card of this offer, dug `strikes` strikes right (then the way out, if it runs on), and on to the next offer. */
-function dig(h: ReturnType<typeof run>, strikes: number) {
+/** A vein on a plain card of this offer, dug `strikes` strikes right (then the way out, if it runs on), and on to the next offer; together p1 missing first on strike `miss`. */
+function dig(h: ReturnType<typeof run>, strikes: number, miss?: number) {
   h.edit((c) => {
     const cat = c.offered.find((k) => !isWayOut(k))!;
     c.delve!.finds = [{ category: cat, kind: 'azurite' }];
@@ -845,6 +851,7 @@ function dig(h: ReturnType<typeof run>, strikes: number) {
   });
   h.pick(h.s.offered.find((c) => findOn(h.s, c) === 'azurite')!);
   for (let n = 1; ; n++) {
+    if (n === miss) h.answer(false, 'p1');
     h.answer(true);
     assert.equal(h.s.reveal!.strike, n);
     h.act({ type: 'next' });
@@ -898,8 +905,8 @@ test('Ezomyte: the streak at exactly 5, from shown depth 25, rolled once a strea
   });
 });
 
-/** The sulphite card put on this offer and taken, its questions answered as `plan` says (each right or not), to the first offer after it. */
-function rush(h: ReturnType<typeof run>, plan: boolean[]) {
+/** The sulphite card put on this offer and taken, its questions answered as `plan` says (each right or not; 'mixed', together p1 wrong, then p0 right), to the first offer after it. */
+function rush(h: ReturnType<typeof run>, plan: (boolean | 'mixed')[]) {
   h.edit((c) => {
     c.delve!.finds = [];
     delete c.delve!.fossil;
@@ -914,7 +921,8 @@ function rush(h: ReturnType<typeof run>, plan: boolean[]) {
     const at = h.s.delve!.dealAt;
     if (at !== undefined && at > h.clock.now) h.clock.now = at;
     h.act({ type: 'clock', askedAt: h.s.question!.askedAt });
-    h.answer(ok);
+    if (ok === 'mixed') h.answer(false, 'p1');
+    h.answer(ok !== false);
     h.act({ type: 'next' });
   }
   assert.equal(h.s.phase, 'choosing');
@@ -1022,4 +1030,46 @@ test('a run saved before the five had signs reads none of them, and deals on', (
   h.step();
   assert.equal(h.dealt(), 'runeseal');
   for (const k of ['dug', 'rushed', 'bled', 'warded', 'ezomyte'] as const) assert.equal(h.s.delve!.auraFacts?.[k], undefined, k);
+});
+
+test('together: Karui and Maraketh want every strike, every rush question, cleared with nobody missing', () => {
+  offBench(['karui', 'maraketh'], () => {
+    const two = { players: ['Ash', 'Brea'], owned: () => onlyLacks('karui', 'maraketh') };
+    const clean = run({ ...two, depth: 30 });
+    dig(clean, 3);
+    assert.equal(clean.dealt(), 'karui');
+    const missed = run({ ...two, depth: 30 });
+    dig(missed, 3, 2);
+    assert.equal(missed.nothing(), null, 'a teammate missed strike 2');
+    const rushed = run({ ...two, depth: 40, rush: true });
+    rush(rushed, Array(7).fill(true));
+    assert.equal(rushed.dealt(), 'maraketh');
+    const mixed = run({ ...two, depth: 40, rush: true });
+    rush(mixed, [true, true, true, 'mixed', true, true, true]);
+    assert.equal(mixed.nothing(), null, 'a teammate missed one');
+  });
+});
+
+test('together: the Lich for a Witch whose own ward took the loss; on the right answer every Witch standing who lacks it keeps it', () => {
+  offBench(['lich'], () => {
+    const at = (sigils: Record<string, PlayerClass>) => {
+      const h = run({ players: ['Ash', 'Brea'], depth: 12, owned: () => onlyLacks('lich') });
+      h.edit((c) => {
+        c.players.forEach((p) => (p.sigil = sigils[p.id]));
+        c.delve!.inventory = { p1: { wards: 1, flares: 0, dynamite: 0 } };
+      });
+      h.pick(h.plain());
+      h.answer(false, 'p1');
+      h.answer(true, 'p0');
+      assert.equal(livesOf(h.s, 'p1'), 3, 'the ward took it');
+      h.act({ type: 'next' });
+      return h;
+    };
+    assert.equal(at({ p0: 'witch', p1: 'monk' }).nothing(), null, 'the Witch’s ward took nothing');
+    const h = at({ p0: 'witch', p1: 'witch' });
+    assert.equal(h.dealt(), 'lich');
+    h.pick(auraOffer(h.s)!.category);
+    h.answer(true, 'p0');
+    assert.deepEqual([...h.s.reveal!.aura!.to].sort(), ['p0', 'p1']);
+  });
 });

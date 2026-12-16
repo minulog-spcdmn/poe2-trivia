@@ -10,7 +10,7 @@ import { className } from '../src/lib/classSigils.ts';
 import { SIGN_BOX, auraSign } from '../src/lib/auraEngraving.ts';
 
 test('every aura that can be worn has a line on how it is found, and so does each benched one with a deal (auraDeal.ts AURA_DROPS)', () => {
-  assert.deepEqual(Object.keys(AURA_HINTS).sort(), [...WORN, 'karui', 'ezomyte', 'maraketh', 'sanguar', 'lich'].sort());
+  assert.deepEqual(Object.keys(AURA_HINTS).sort(), [...new Set([...WORN, 'karui', 'ezomyte', 'maraketh', 'sanguar', 'lich'])].sort());
   for (const k of Object.keys(AURA_HINTS) as (keyof typeof AURA_HINTS)[]) {
     const h = AURA_HINTS[k]!;
     assert.match(h, /^Found .+\.$/, `${k}: a line of its own`);

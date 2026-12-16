@@ -31,7 +31,8 @@ import type { Place } from './prepArt.ts';
  *   mask) and their Slayer best (slayer), for the host's deal. Take turns'
  *   auras (auraDeal.ts, online at Merciless or Eternal): its card (GameState
  *   turnAuras), and the hello says Divinity's streak the guest's device
- *   carries across those games (divine). All
+ *   carries across those games (divine). What the deal goes by (Delve
+ *   auraFacts, Take turns' turnAuras lead) is the host's alone. All
  *   optional: a build without them reads none.
  * - 34: the owner (seated under the held name, GameState owner) can close
  *   the room (close), everyone told so (closed's owner); the owner comes in
