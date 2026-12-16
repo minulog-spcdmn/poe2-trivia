@@ -71,9 +71,10 @@ export function shownAura(aura: unknown, _sigil: unknown): AuraKind | undefined 
 }
 
 /**
- * How each aura is found, in the player's words, shown on one not found
- * yet (components/AuraPicker.svelte, which shows only those that can be
- * worn; a benched one's line waits for it): each a line that reads alone. What decides a find is the game's, so a change there changes its
+ * How each aura is found, in the player's words, in the title of one not
+ * found yet (components/AuraPicker.svelte, which shows only those that can
+ * be worn; a benched one's line waits for it): each a line that reads
+ * alone. What decides a find is the game's, so a change there changes its
  * line here. A class aura's names its sigil (CLASS_AURAS).
  */
 export const AURA_HINTS: Partial<Record<AuraKind, string>> = {
