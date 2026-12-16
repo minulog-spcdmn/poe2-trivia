@@ -81,7 +81,7 @@ test('together: each aura names who kept it, the party’s, whoever views it', (
 test('older or damaged saves, and games not Delve, tell none', () => {
   assert.deepEqual(runAuraFacts(delve({}), 'p0'), []);
   assert.deepEqual(runAuraFacts(delve({ auras: 'nope', missed: [{ kind: 'nope', depth: 3, to: ['p0'] }] }), 'p0'), []);
-  assert.deepEqual(runAuraFacts(delve({ auras: [{ kind: 'lich', depth: 3, at: 1, to: ['p0'] }] }), 'p0'), [], 'a benched aura');
+  assert.deepEqual(runAuraFacts(delve({ auras: [{ kind: 'blacksun', depth: 3, at: 1, to: ['p0'] }] }), 'p0'), [], 'a benched aura');
   assert.deepEqual(runAuraFacts({ players: [] } as unknown as GameState, null), []);
 });
 
