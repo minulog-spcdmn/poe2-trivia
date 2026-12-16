@@ -1056,7 +1056,7 @@
     <li class="aura-line" data-aura-fact="lost">
       {@render icon({ aura: a.auras[0], lost: true })}
       <span class="txt"
-        >Lost the {@render say(listed(a.auras, (k) => ({ aura: k })))}
+        >Missed the {@render say(listed(a.auras, (k) => ({ aura: k })))}
         {a.auras.length === 1 ? 'aura' : 'auras'}{#if a.depth !== null}&#32;at depth <b class="n">{a.depth}</b>{/if}.</span
       >
     </li>

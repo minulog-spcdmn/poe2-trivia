@@ -61,7 +61,7 @@ export function runAuraFacts(s: GameState, self: string | null): AuraFact[] {
 export function turnsAuraLines(s: GameState): Line[] {
   const out: Line[] = [];
   for (const a of turnsGiven(s)) for (const id of a.to) out.push({ icon: { aura: a.kind }, parts: [{ who: id }, ' won the ', { aura: a.kind }, ' aura.'] });
-  for (const a of turnsMissed(s)) for (const id of a.to) out.push({ icon: { aura: a.kind, lost: true }, parts: [{ who: id }, ' lost the ', { aura: a.kind }, ' aura.'] });
+  for (const a of turnsMissed(s)) for (const id of a.to) out.push({ icon: { aura: a.kind, lost: true }, parts: [{ who: id }, ' missed the ', { aura: a.kind }, ' aura.'] });
   return out;
 }
 

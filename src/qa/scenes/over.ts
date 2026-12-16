@@ -649,7 +649,7 @@ export function endScenes(): EndScene[] {
     { key: 'd-aura', label: 'Alone: the Breach aura won', short: 'Alone: an aura won', view: D, mode: 'local', me: null, state: soloAuras({ won: [['breach', 15]] }), ...solo23(), ...heldFossils(6) },
     {
       key: 'd-auras',
-      label: 'Alone: two auras won, a fossil kept, an aura lost',
+      label: 'Alone: two auras won, a fossil kept, an aura missed',
       short: 'Alone: two auras, a fossil, one lost',
       view: D,
       mode: 'local',
@@ -669,7 +669,7 @@ export function endScenes(): EndScene[] {
       ...solo23(),
       ...heldFossils(6),
     },
-    { key: 'd-aura-lost', label: 'Alone: an aura’s card answered wrong', short: 'Alone: an aura lost', view: D, mode: 'local', me: null, state: soloAuras({ lost: [['ice', 22]] }), ...solo23(), ...heldFossils(6) },
+    { key: 'd-aura-lost', label: 'Alone: an aura’s card answered wrong', short: 'Alone: an aura missed', view: D, mode: 'local', me: null, state: soloAuras({ lost: [['ice', 22]] }), ...solo23(), ...heldFossils(6) },
     {
       key: 'd-aura-team',
       label: 'Together: Azmeri Spirits won by you and Una, Breach lost',

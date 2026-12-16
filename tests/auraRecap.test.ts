@@ -98,7 +98,7 @@ test('Take turns: a line for each aura won, then each lost, the player named', (
   });
   assert.deepEqual(turnsAuraLines(s), [
     { icon: { aura: 'breach' }, parts: [{ who: 'a' }, ' won the ', { aura: 'breach' }, ' aura.'] },
-    { icon: { aura: 'divine', lost: true }, parts: [{ who: 'b' }, ' lost the ', { aura: 'divine' }, ' aura.'] },
+    { icon: { aura: 'divine', lost: true }, parts: [{ who: 'b' }, ' missed the ', { aura: 'divine' }, ' aura.'] },
   ]);
 });
 

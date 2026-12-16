@@ -1113,7 +1113,7 @@ export function gameScenes(): Scene[] {
         { label: 'The Mirror of Kalandra won', values: { kind: 'mirror', at: 'right' } },
         { label: 'Asked by pictures, won', values: { kind: 'ritual', at: 'right', asked: 'art' } },
         { label: 'Delve Deeper mid-flight: worn at once', values: { kind: 'breach', at: 'right', early: true } },
-        { label: 'Answered wrong: the aura lost', values: { kind: 'breach', at: 'wrong' }, key: 'game/delve-aura-lost' },
+        { label: 'Answered wrong: the aura missed', values: { kind: 'breach', at: 'wrong' }, key: 'game/delve-aura-lost' },
       ],
       build: (v = {}) => {
         const t = delveAlone();
@@ -1157,7 +1157,7 @@ export function gameScenes(): Scene[] {
         { label: 'Azmeri Spirits among the cards', values: {} },
         { label: 'Answered right: everyone standing wins it, each token in turn', values: { at: 'right' }, key: 'game/delve-together-aura-won' },
         { label: 'Five players, Doryani has it already', values: { at: 'right', players: 5, owned: true } },
-        { label: 'Answered wrong: the aura lost', values: { at: 'wrong' } },
+        { label: 'Answered wrong: the aura missed', values: { at: 'wrong' } },
       ],
       build: (v = {}) => {
         const kind = (AURA_DROPS.some((d) => d.kind === v.kind) ? v.kind : 'azmeri') as AuraKind;
@@ -1215,7 +1215,7 @@ export function gameScenes(): Scene[] {
         { label: 'Shadow’s question, grey', values: { kind: 'shadow', at: 'question' } },
         { label: 'Precursor Engine’s question, a tablet', values: { kind: 'tower', at: 'question' } },
         { label: 'Won: its light streams to his token, where the aura fades in, on every screen', values: { kind: 'breach', at: 'right' }, key: 'game/turns-aura-won' },
-        { label: 'Answered wrong: the aura lost', values: { kind: 'breach', at: 'wrong' }, key: 'game/turns-aura-lost' },
+        { label: 'Answered wrong: the aura missed', values: { kind: 'breach', at: 'wrong' }, key: 'game/turns-aura-lost' },
       ],
       build: (v = {}) => {
         const t = dealt(v);

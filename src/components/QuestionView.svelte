@@ -1247,9 +1247,9 @@
   <span class="won-aura" style={auraInk(a.kind)}>{a.who} {a.verb} the <span class="aura-name">{AURA_NAMES[a.kind].name}</span> aura.</span>
 {/snippet}
 
-<!-- An aura's card answered wrong or out of time: the aura is lost. -->
+<!-- An aura's card answered wrong or out of time: the aura is missed (never one worn: that card's chance gone). -->
 {#snippet auraLost()}
-  {#if q.aura && (s.delve || s.turnAuras)}<span class="muted aura-lost">The aura is lost.</span>{/if}
+  {#if q.aura && (s.delve || s.turnAuras)}<span class="muted aura-lost">The aura is missed.</span>{/if}
 {/snippet}
 
 
