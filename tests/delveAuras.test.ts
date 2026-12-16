@@ -4,6 +4,7 @@ import { ALL_AURAS, AURAS, BENCHED, CLASS_AURAS, auraMask, cleanAuraMask, holdsA
 import {
   AURA_DROPS,
   BREACH_MS,
+  KARUI_STRIKE,
   TABLETS,
   auraForcing,
   auraHolds,
@@ -13,7 +14,24 @@ import {
   type AuraTaker,
 } from '../src/lib/auraDeal.ts';
 import { FAST_MS } from '../src/lib/achievements.ts';
-import { auraOffer, auraOn, aurasOf, findOn, fossilOffer, isWayOut, livesOf, missedAuras, runAuras, shownDepth, sulphiteCard } from '../src/lib/delve.ts';
+import {
+  RUSH_DEFAULTS,
+  VEIN_MAX_STRIKES,
+  WAY_OUT,
+  auraOffer,
+  auraOn,
+  aurasOf,
+  digOf,
+  findOn,
+  fossilOffer,
+  isWayOut,
+  livesOf,
+  missedAuras,
+  runAuras,
+  rushOf,
+  shownDepth,
+  sulphiteCard,
+} from '../src/lib/delve.ts';
 import { RECENT_RUNS, emptyRecords, recentBest, type DelveRun } from '../src/lib/delveRecord.ts';
 import { DELVE_RULESET } from '../src/lib/delve.ts';
 import type { AuraHeld, GameState } from '../src/lib/game.ts';
@@ -29,16 +47,16 @@ const store = new Map<string, string>();
 /** Every aura owned but `kind`: only it can be dealt. */
 const onlyLacks = (...kinds: AuraKind[]) => ALL_AURAS & ~auraMask(kinds);
 
-const SIGNS: AuraSigns = { depth: 5, streak: 0, quick: 0, close: false, sealsRolled: false, ritual: false, players: 1, tablets: false };
+const SIGNS: AuraSigns = { depth: 5, streak: 0, quick: 0, close: false, sealsRolled: false, ritual: false, players: 1, tablets: false, dug: false, ezomyteRolled: false, rushed: false };
 const TAKER: AuraTaker = { owned: 0, sigil: null, detonated: false, lives: 3 };
 const holds = (kind: AuraKind, g: Partial<AuraSigns> = {}, t: Partial<AuraTaker> = {}) => auraHolds(kind, { ...SIGNS, ...g }, { ...TAKER, ...t });
 
 // ---- the table ----------------------------------------------------------------------
 
-test('the table: every aura worn now dealt once, the benched not; rarest tier first; the chances as settled', () => {
+test('the table: every aura but Delve (blacksun) dealt once; rarest tier first; the chances as settled', () => {
   const kinds = AURA_DROPS.map((d) => d.kind);
   assert.equal(new Set(kinds).size, kinds.length);
-  assert.deepEqual([...kinds].sort(), AURAS.filter((a) => !BENCHED.includes(a)).sort());
+  assert.deepEqual([...kinds].sort(), AURAS.filter((a) => a !== 'blacksun').sort());
   const tiers = ['mirror', 'deep', 'rare', 'uncommon', 'common'];
   const order = AURA_DROPS.map((d) => tiers.indexOf(d.tier));
   assert.deepEqual(order, [...order].sort((a, b) => a - b), 'rarest tier first');
@@ -51,34 +69,44 @@ test('the table: every aura worn now dealt once, the benched not; rarest tier fi
     'corrupted',
     'twilight',
     'shadow',
+    'sanguar',
     'breach',
     'expedition',
     'ice',
     'delirium',
     'chronomancer',
     'slayer',
+    'karui',
+    'ezomyte',
+    'maraketh',
+    'lich',
     'runeseal',
     'tower',
     'azmeri',
   ]);
   const chance = Object.fromEntries(AURA_DROPS.map((d) => [d.kind, d.chance]));
   assert.deepEqual(chance, {
-    mirror: 0.00004242,
-    abyss: 0.002924,
-    chayula: 0.001502,
-    ritual: 0.005494,
-    divine: 0.002917,
-    corrupted: 0.002009,
-    twilight: 0.0007586,
-    shadow: 0.0006139,
+    mirror: 0.00008443,
+    abyss: 0.01113,
+    chayula: 0.002427,
+    ritual: 0.005908,
+    divine: 0.007036,
+    corrupted: 0.00634,
+    twilight: 0.001451,
+    shadow: 0.001204,
+    sanguar: 0.036,
     breach: 1,
-    expedition: 0.002556,
-    ice: 0.004236,
-    delirium: 0.005391,
-    chronomancer: 0.08853,
-    slayer: 0.1677,
+    expedition: 0.01258,
+    ice: 0.006879,
+    delirium: 0.01068,
+    chronomancer: 0.1453,
+    slayer: 0.2588,
+    karui: 0.87,
+    ezomyte: 0.135,
+    maraketh: 0.2,
+    lich: 0.082,
     runeseal: 0.3,
-    tower: 0.1994,
+    tower: 0.3705,
     azmeri: 0.007321,
   });
   assert.equal(BREACH_MS, FAST_MS, 'Breach’s 2 s is the achievements’ fast answer');
@@ -120,12 +148,25 @@ test('each condition, at its edges (shown depths)', () => {
   assert.ok(!holds('tower'));
   assert.ok(holds('azmeri', { players: 3 }));
   assert.ok(!holds('azmeri', { players: 2 }));
-  for (const b of BENCHED) assert.ok(!holds(b, { depth: 60, streak: 20, quick: 5, close: true, ritual: true, players: 4, tablets: true }));
+  assert.ok(!holds('blacksun', { depth: 60, streak: 20, quick: 5, close: true, ritual: true, players: 4, tablets: true, dug: true, rushed: true }, { bled: true, warded: true }), 'no line');
+  // The five that waited on the bench, each with its line.
+  assert.ok(holds('karui', { dug: true }));
+  assert.ok(!holds('karui'));
+  for (const [streak, depth, ok] of [[5, 25, true], [5, 24, false], [4, 40, false], [6, 40, false]] as const) assert.equal(holds('ezomyte', { streak, depth }), ok, `ezomyte ${streak} at ${depth}`);
+  assert.ok(!holds('ezomyte', { streak: 5, depth: 30, ezomyteRolled: true }), 'once a streak');
+  assert.ok(holds('maraketh', { rushed: true }));
+  assert.ok(!holds('maraketh'));
+  assert.ok(holds('lich', {}, { warded: true }));
+  assert.ok(!holds('lich'));
+  assert.ok(holds('sanguar', { depth: 30 }, { bled: true }));
+  assert.ok(!holds('sanguar', { depth: 29 }, { bled: true }));
+  assert.ok(!holds('sanguar', { depth: 50 }), 'no life lost');
+  assert.equal(KARUI_STRIKE, VEIN_MAX_STRIKES, 'the vein’s last strike');
 });
 
 test('the deal: rolled rarest first, within a tier in order, one draw each; the first hit is the card', () => {
   // Everything holds at once (depth 55 with a long fast streak, all a taker could have).
-  const g: AuraSigns = { depth: 55, streak: 3, quick: 3, close: true, sealsRolled: false, ritual: true, players: 3, tablets: true };
+  const g: AuraSigns = { depth: 55, streak: 3, quick: 3, close: true, sealsRolled: false, ritual: true, players: 3, tablets: true, dug: false, ezomyteRolled: false, rushed: false };
   const t: AuraTaker = { owned: 0, sigil: 'monk', detonated: true, best: 55, lives: 1, lastLife: 40 };
   const none = dealAura(g, [t], () => 0.999999);
   // Breach's 100% always hits: nothing past it is rolled.
@@ -142,7 +183,7 @@ test('the deal: rolled rarest first, within a tier in order, one draw each; the 
   assert.deepEqual(slow.rolled, ['mirror', 'abyss', 'ritual', 'twilight', 'expedition', 'delirium', 'slayer', 'runeseal', 'tower', 'azmeri']);
   assert.equal(slow.kind, null);
   // A roll at exactly its chance misses.
-  assert.equal(dealAura({ ...SIGNS, depth: 5 }, [TAKER], () => 0.00004242).kind, null);
+  assert.equal(dealAura({ ...SIGNS, depth: 5 }, [TAKER], () => 0.00008443).kind, null);
 });
 
 test('only auras the taker lacks are dealt, and a class aura only with its sigil', () => {
@@ -214,6 +255,8 @@ interface RunOpts {
   sigil?: PlayerClass;
   aura?: () => number;
   seed?: number;
+  /** The Sulphite rush tuned (RUSH_DEFAULTS), as the session does. */
+  rush?: true;
 }
 
 /** A run with the aura deal on (the session's hook), its rolls from `aura` (0: the first rolled hits). */
@@ -224,6 +267,7 @@ function run(o: RunOpts = {}) {
     return { owned: o.owned?.(id) ?? 0, ...(best !== undefined ? { best } : {}) };
   }));
   if (o.sigil) h.edit((c) => c.players.forEach((p) => (p.sigil = o.sigil)));
+  if (o.rush) h.engine.setRush(RUSH_DEFAULTS);
   h.act({ type: 'start' }, 'p0');
   if (o.depth) h.edit((c) => (c.round = o.depth!));
   const x = Object.assign(h, {
@@ -667,7 +711,8 @@ test('together: a card nobody standing could take isn’t dealt; a miss by all i
 
 test('its own random source: the same seed deals and asks exactly the same with the aura deal on or off', () => {
   const play = (on: boolean) => {
-    const h = room({ players: ['Ash'], seed: 9, start: false, auraRng: seeded(5) });
+    // (A seed whose run never meets an aura on the card it picks: one there moves the pick, so the two runs part.)
+    const h = room({ players: ['Ash'], seed: 3, start: false, auraRng: seeded(5) });
     if (on) h.engine.setAurasHeld((ids) => ids.map(() => ({ owned: 0 })));
     h.act({ type: 'start' }, 'p0');
     const seen: string[] = [];
@@ -703,7 +748,7 @@ test('older states without the fields read as none', () => {
   assert.deepEqual(missedAuras(h.s), []);
   // Damaged ones too: an aura this build doesn't know, or benched, on a card or in the run.
   h.edit((c) => {
-    c.delve!.aura = { category: c.offered[0], kind: 'lich' };
+    c.delve!.aura = { category: c.offered[0], kind: 'blacksun' };
     (c.delve as { auras?: unknown }).auras = [{ kind: 'nope', depth: 3, at: 1, to: ['p0'] }, { kind: 'ice', depth: 3, at: 1, to: 'p0' }];
   });
   assert.equal(auraOffer(h.s), null);
@@ -746,4 +791,286 @@ test('kept on this device: owned with its mode and depth and worn at once; a sec
   store.clear();
   assert.deepEqual(keepRunAuras([{ kind: 'breach', depth: 5, at: 1_700_000_000_000, to: ['p0'] }], null, true), ['breach']);
   assert.equal(loadAuras().worn, 'breach');
+});
+
+// ---- the bench: Karui, Ezomyte, Maraketh, Sanguar and the Lich waited there, so each is put back on it here ----
+
+/** Runs `fn` with BENCHED as `to` makes it of what it is (dealAura reads BENCHED as it deals), put back after. */
+function benchAs<T>(to: (was: AuraKind[]) => AuraKind[], fn: () => T): T {
+  const bench = BENCHED as AuraKind[];
+  const was = [...bench];
+  bench.splice(0, bench.length, ...to(was));
+  try {
+    return fn();
+  } finally {
+    bench.splice(0, bench.length, ...was);
+  }
+}
+/** `fn` with `kinds` off the bench, as the day they leave it. */
+const offBench = <T>(kinds: AuraKind[], fn: () => T) => benchAs((was) => was.filter((k) => !kinds.includes(k)), fn);
+/** `fn` with `kinds` on the bench, as they are till they leave it. */
+const onBench = <T>(kinds: AuraKind[], fn: () => T) => benchAs((was) => [...new Set([...was, ...kinds])], fn);
+
+const FIVE = ['karui', 'ezomyte', 'maraketh', 'sanguar', 'lich'] as const;
+
+test('benched, never dealt: each of the five passed over unrolled though its sign is there, and dealt once off the bench', () => {
+  const g: AuraSigns = { ...SIGNS, depth: 40, streak: 5, dug: true, rushed: true };
+  const t: AuraTaker = { ...TAKER, sigil: 'witch', bled: true, warded: true };
+  for (const kind of FIVE) {
+    assert.ok(holds(kind, g, t), `${kind}: its sign is there`);
+    const lacking = { ...t, owned: onlyLacks(kind) };
+    const r = dealAura(g, [lacking], () => 0, [kind]);
+    assert.equal(r.kind, null, kind);
+    assert.ok(!r.rolled.includes(kind), `${kind}: not rolled, so no draw of the deal moves`);
+    assert.equal(dealAura(g, [lacking], () => 0, []).kind, kind, `${kind}: off the bench`);
+    assert.equal(onBench([kind], () => dealAura(g, [lacking], () => 0).kind), null, `${kind}: BENCHED read as it deals`);
+    assert.equal(offBench([kind], () => dealAura(g, [lacking], () => 0).kind), kind, `${kind}: and off it`);
+  }
+});
+
+test('in play, benched: the five are never dealt, their signs or not', () => {
+  onBench([...FIVE], () => {
+    const h = run({ owned: () => onlyLacks(...FIVE), sigil: 'witch', depth: 40 });
+    h.edit((c) => (c.delve!.inventory = { p0: { wards: 1, flares: 0, dynamite: 0 } }));
+    h.step(false); // the ward takes it (the Lich's sign)
+    assert.equal(h.nothing(), null);
+    h.step(false); // a life (Sanguar's)
+    assert.equal(h.nothing(), null);
+    for (let i = 0; i < 5; i++) h.step(); // 5 in a row from 40 (Ezomyte's)
+    assert.equal(h.s.players[0].streak, 5);
+    assert.equal(h.nothing(), null);
+  });
+});
+
+/** A vein on a plain card of this offer, dug `strikes` strikes right (then the way out, if it runs on), and on to the next offer; together p1 missing first on strike `miss`. */
+function dig(h: ReturnType<typeof run>, strikes: number, miss?: number) {
+  h.edit((c) => {
+    const cat = c.offered.find((k) => !isWayOut(k))!;
+    c.delve!.finds = [{ category: cat, kind: 'azurite' }];
+    delete c.delve!.fossil;
+    delete c.delve!.aura;
+  });
+  h.pick(h.s.offered.find((c) => findOn(h.s, c) === 'azurite')!);
+  for (let n = 1; ; n++) {
+    if (n === miss) h.answer(false, 'p1');
+    h.answer(true);
+    assert.equal(h.s.reveal!.strike, n);
+    h.act({ type: 'next' });
+    if (!digOf(h.s)) return;
+    if (n === strikes) {
+      h.act({ type: 'pick', category: WAY_OUT });
+      return;
+    }
+    h.pick(h.s.offered.find((c) => c !== WAY_OUT)!);
+  }
+}
+
+test('Karui: the first offer after an Azurite Vein dug to its third strike, all three right; not after two', () => {
+  offBench(['karui'], () => {
+    const h = run({ owned: () => onlyLacks('karui'), depth: 30 });
+    dig(h, 3);
+    assert.equal(h.s.phase, 'choosing');
+    assert.equal(h.dealt(), 'karui');
+    assert.equal(h.s.delve!.auraFacts?.dug, undefined, 'used up by this offer');
+    const two = run({ owned: () => onlyLacks('karui'), depth: 30 });
+    dig(two, 2);
+    assert.equal(two.s.phase, 'choosing', 'out of the vein by the way out');
+    assert.equal(two.nothing(), null);
+    // Only the first offer after it: missed by a 0.99 roll, the next has none.
+    const once = run({ owned: () => onlyLacks('karui'), depth: 30, aura: () => 0.99 });
+    dig(once, 3);
+    assert.equal(once.dealt(), null);
+    once.step();
+    assert.equal(once.s.delve!.auraFacts?.dug, undefined);
+  });
+});
+
+test('Ezomyte: the streak at exactly 5, from shown depth 25, rolled once a streak', () => {
+  offBench(['ezomyte'], () => {
+    const h = run({ owned: () => onlyLacks('ezomyte'), depth: 25, aura: () => 0.5 });
+    for (let i = 0; i < 5; i++) h.step();
+    assert.equal(h.s.players[0].streak, 5);
+    assert.ok(shownDepth(h.s.round) >= 25);
+    assert.equal(h.s.delve!.auraFacts?.ezomyte, true, 'rolled (and missed at 0.5)');
+    h.step();
+    assert.equal(h.s.delve!.auraFacts?.ezomyte, undefined);
+    const hit = run({ owned: () => onlyLacks('ezomyte'), depth: 25 });
+    for (let i = 0; i < 4; i++) hit.step();
+    assert.equal(hit.nothing(), null, '4 in a row');
+    hit.step();
+    assert.equal(hit.dealt(), 'ezomyte');
+    const shallow = run({ owned: () => onlyLacks('ezomyte'), depth: 10 });
+    for (let i = 0; i < 5; i++) shallow.step();
+    assert.ok(shownDepth(shallow.s.round) < 25);
+    assert.equal(shallow.nothing(), null, 'above depth 25');
+  });
+});
+
+/** The sulphite card put on this offer and taken, its questions answered as `plan` says (each right or not; 'mixed', together p1 wrong, then p0 right), to the first offer after it. */
+function rush(h: ReturnType<typeof run>, plan: (boolean | 'mixed')[]) {
+  h.edit((c) => {
+    c.delve!.finds = [];
+    delete c.delve!.fossil;
+    delete c.delve!.aura;
+    c.delve!.rush!.card = c.offered[0];
+  });
+  const card = h.s.offered[0];
+  assert.equal(sulphiteCard(h.s), card);
+  h.act({ type: 'pick', category: card });
+  for (const ok of plan) {
+    assert.equal(h.s.question!.rush, true);
+    const at = h.s.delve!.dealAt;
+    if (at !== undefined && at > h.clock.now) h.clock.now = at;
+    h.act({ type: 'clock', askedAt: h.s.question!.askedAt });
+    if (ok === 'mixed') h.answer(false, 'p1');
+    h.answer(ok !== false);
+    h.act({ type: 'next' });
+  }
+  assert.equal(h.s.phase, 'choosing');
+  assert.equal(rushOf(h.s)!.on, undefined, 'the rush over');
+}
+
+test('Maraketh: the first offer after a Sulphite rush answered all seven right; one miss, and none', () => {
+  assert.equal(RUSH_DEFAULTS.length, 7);
+  offBench(['maraketh'], () => {
+    // (Deep, past every find's first depth: no find a rush passed is owed to the offer after it.)
+    const h = run({ owned: () => onlyLacks('maraketh'), depth: 40, rush: true });
+    rush(h, Array(7).fill(true));
+    assert.equal(h.dealt(), 'maraketh');
+    assert.equal(h.s.delve!.auraFacts?.rushed, undefined, 'used up by this offer');
+    const missed = run({ owned: () => onlyLacks('maraketh'), depth: 40, rush: true });
+    rush(missed, [true, true, true, true, true, true, false]);
+    assert.equal(missed.nothing(), null);
+    const first = run({ owned: () => onlyLacks('maraketh'), depth: 40, rush: true });
+    rush(first, [false, true, true, true, true, true, true]);
+    assert.equal(first.nothing(), null, 'a miss early on counts too');
+    assert.equal(first.s.delve!.auraFacts?.rushMissed, undefined, 'forgotten with the rush');
+  });
+});
+
+test('Sanguar: the offer right after a question that cost a life, from shown depth 30; a ward taking it doesn’t count', () => {
+  offBench(['sanguar'], () => {
+    const h = run({ owned: () => onlyLacks('sanguar'), depth: 31 });
+    h.step(false);
+    assert.equal(livesOf(h.s, 'p0'), 2);
+    assert.equal(h.dealt(), 'sanguar');
+    // Only right after it: a right answer between, and it is gone.
+    const later = run({ owned: () => onlyLacks('sanguar'), depth: 31, aura: () => 0.99 });
+    later.step(false);
+    assert.equal(later.dealt(), null);
+    later.step();
+    assert.equal(later.s.delve!.auraFacts?.bled, undefined);
+    const warded = run({ owned: () => onlyLacks('sanguar'), depth: 31 });
+    warded.edit((c) => (c.delve!.inventory = { p0: { wards: 1, flares: 0, dynamite: 0 } }));
+    warded.step(false);
+    assert.equal(livesOf(warded.s, 'p0'), 3);
+    assert.equal(warded.nothing(), null, 'the ward took it');
+    const shallow = run({ owned: () => onlyLacks('sanguar'), depth: 30 });
+    shallow.step(false);
+    assert.equal(shownDepth(shallow.s.round), 29);
+    assert.equal(shallow.nothing(), null, 'above depth 30');
+  });
+});
+
+test('Sanguar after a rush: only its last question counts as the one before', () => {
+  offBench(['sanguar'], () => {
+    const late = run({ owned: () => onlyLacks('sanguar'), depth: 31, rush: true });
+    rush(late, [true, true, true, true, true, true, false]);
+    assert.equal(late.dealt(), 'sanguar');
+    const early = run({ owned: () => onlyLacks('sanguar'), depth: 31, rush: true });
+    rush(early, [false, true, true, true, true, true, true]);
+    assert.equal(early.nothing(), null);
+  });
+});
+
+test('the Lich: the first offer after an Azurite Ward took a loss in place of a life, with the Witch sigil', () => {
+  offBench(['lich'], () => {
+    const at = (sigil: PlayerClass) => {
+      const h = run({ owned: () => onlyLacks('lich'), sigil, depth: 12 });
+      h.edit((c) => (c.delve!.inventory = { p0: { wards: 1, flares: 0, dynamite: 0 } }));
+      h.step(false);
+      assert.equal(livesOf(h.s, 'p0'), 3);
+      return h.dealt();
+    };
+    assert.equal(at('witch'), 'lich');
+    assert.equal(at('monk'), null, 'only with the Witch sigil');
+    // No ward, a life lost: none.
+    const bare = run({ owned: () => onlyLacks('lich'), sigil: 'witch', depth: 12 });
+    bare.step(false);
+    assert.equal(bare.nothing(), null);
+  });
+});
+
+test('together: Sanguar shown if anyone standing who lost a life lacks it; on the right answer everyone standing who lacks it keeps it', () => {
+  offBench(['sanguar'], () => {
+    const at = (owned: (id: string) => number) => {
+      const h = run({ players: ['Ash', 'Brea'], depth: 31, owned });
+      h.pick(h.plain());
+      h.answer(false, 'p1');
+      h.answer(true, 'p0');
+      assert.equal(livesOf(h.s, 'p1'), 2);
+      h.act({ type: 'next' });
+      return h;
+    };
+    // p1 lost the life but owns it; p0 lacks it but lost nothing.
+    assert.equal(at((id) => (id === 'p1' ? ALL_AURAS : onlyLacks('sanguar'))).nothing(), null);
+    const h = at(() => onlyLacks('sanguar'));
+    assert.equal(h.dealt(), 'sanguar');
+    h.pick(auraOffer(h.s)!.category);
+    h.answer(true, 'p0');
+    assert.equal(h.s.reveal!.aura?.kind, 'sanguar');
+    assert.deepEqual([...h.s.reveal!.aura!.to].sort(), ['p0', 'p1']);
+  });
+});
+
+test('a run saved before the five had signs reads none of them, and deals on', () => {
+  const h = run({ owned: () => onlyLacks('runeseal'), depth: 31 });
+  h.edit((c) => (c.delve!.auraFacts = { quick: 1, zone: 3 }));
+  h.step();
+  h.step();
+  h.step();
+  assert.equal(h.dealt(), 'runeseal');
+  for (const k of ['dug', 'rushed', 'bled', 'warded', 'ezomyte'] as const) assert.equal(h.s.delve!.auraFacts?.[k], undefined, k);
+});
+
+test('together: Karui and Maraketh want every strike, every rush question, cleared with nobody missing', () => {
+  offBench(['karui', 'maraketh'], () => {
+    const two = { players: ['Ash', 'Brea'], owned: () => onlyLacks('karui', 'maraketh') };
+    const clean = run({ ...two, depth: 30 });
+    dig(clean, 3);
+    assert.equal(clean.dealt(), 'karui');
+    const missed = run({ ...two, depth: 30 });
+    dig(missed, 3, 2);
+    assert.equal(missed.nothing(), null, 'a teammate missed strike 2');
+    const rushed = run({ ...two, depth: 40, rush: true });
+    rush(rushed, Array(7).fill(true));
+    assert.equal(rushed.dealt(), 'maraketh');
+    const mixed = run({ ...two, depth: 40, rush: true });
+    rush(mixed, [true, true, true, 'mixed', true, true, true]);
+    assert.equal(mixed.nothing(), null, 'a teammate missed one');
+  });
+});
+
+test('together: the Lich for a Witch whose own ward took the loss; on the right answer every Witch standing who lacks it keeps it', () => {
+  offBench(['lich'], () => {
+    const at = (sigils: Record<string, PlayerClass>) => {
+      const h = run({ players: ['Ash', 'Brea'], depth: 12, owned: () => onlyLacks('lich') });
+      h.edit((c) => {
+        c.players.forEach((p) => (p.sigil = sigils[p.id]));
+        c.delve!.inventory = { p1: { wards: 1, flares: 0, dynamite: 0 } };
+      });
+      h.pick(h.plain());
+      h.answer(false, 'p1');
+      h.answer(true, 'p0');
+      assert.equal(livesOf(h.s, 'p1'), 3, 'the ward took it');
+      h.act({ type: 'next' });
+      return h;
+    };
+    assert.equal(at({ p0: 'witch', p1: 'monk' }).nothing(), null, 'the Witch’s ward took nothing');
+    const h = at({ p0: 'witch', p1: 'witch' });
+    assert.equal(h.dealt(), 'lich');
+    h.pick(auraOffer(h.s)!.category);
+    h.answer(true, 'p0');
+    assert.deepEqual([...h.s.reveal!.aura!.to].sort(), ['p0', 'p1']);
+  });
 });

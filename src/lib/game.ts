@@ -8,7 +8,10 @@ import { auraMask, isAuraKind, isWornAura, type AuraKind } from './auraKinds.ts'
 import {
   BREACH_MS,
   CLOSE_MS,
+  EZOMYTE_STREAK,
+  KARUI_STRIKE,
   RITUAL_FROM_ZONE,
+  SANGUAR_TIED_FROM,
   SEALS_STREAK,
   TABLETS,
   auraForcing,
@@ -103,6 +106,7 @@ import {
 } from './delve.ts';
 import { pickLine, START_LINES } from './delveStart.ts';
 import { dealFossil, drawFossil, fossilMask, lackedBy, type CardFossil, type FossilId, type FossilTaker, type FossilTier } from './fossils.ts';
+import { newBoost, type Lean } from './releases.ts';
 
 export interface Item {
   id: string;
@@ -370,12 +374,14 @@ const SINGULAR: Record<string, string> = {
   Bows: 'Bow',
   Charms: 'Charm',
   Crossbows: 'Crossbow',
+  Daggers: 'Dagger',
   Flasks: 'Flask',
   Foci: 'Focus',
   Gloves: 'Gloves',
   Helmets: 'Helmet',
   Jewels: 'Jewel',
   'One-Handed Maces': 'One-Handed Mace',
+  'One-Handed Swords': 'One-Handed Sword',
   Quarterstaves: 'Quarterstaff',
   Quivers: 'Quiver',
   Relics: 'Relic',
@@ -386,7 +392,9 @@ const SINGULAR: Record<string, string> = {
   Staves: 'Staff',
   Tablets: 'Tablet',
   Talismans: 'Talisman',
+  Traps: 'Trap',
   'Two-Handed Maces': 'Two-Handed Mace',
+  'Two-Handed Swords': 'Two-Handed Sword',
   Wands: 'Wand',
 };
 
@@ -672,7 +680,16 @@ export interface MissedAura {
  * with under CLOSE_MS on its clock; `seals`, Runic Seals rolled at this
  * streak of 3; `missed`, the zones (delve.ts zoneOf) with a miss in them (a
  * wrong answer or a time-out, a ward's taken too); `zone`, the zone of the
- * last offer dealt; `detonated`, who set off dynamite (Detonate).
+ * last offer dealt; `detonated`, who set off dynamite (Detonate);
+ * `ezomyte`, Ezomyte rolled at this streak of 5. Each of the rest is for
+ * the first offer after it, which uses it up: `dug`, an Azurite Vein dug to
+ * its KARUI_STRIKE, every strike right, together cleared with nobody
+ * missing (Karui), `digMissed` noting a miss in the dig under way; `rushed`, a Sulphite rush with every question
+ * right, together cleared with nobody missing (Maraketh), `rushMissed`
+ * noting a miss in the rush under way; `warded`, whose Azurite Ward took a
+ * loss in place of a life (the Lich); `bled`, who lost a life on the
+ * question just before (Sanguar: each question's reveal sets it anew from
+ * `hurt`, who lost one on the question in play).
  */
 export interface AuraFacts {
   quick?: number;
@@ -681,6 +698,14 @@ export interface AuraFacts {
   missed?: number[];
   zone?: number;
   detonated?: string[];
+  ezomyte?: true;
+  dug?: true;
+  digMissed?: true;
+  rushed?: true;
+  rushMissed?: true;
+  warded?: string[];
+  hurt?: string[];
+  bled?: string[];
 }
 
 /** What the aura deal knows of a player's device (Engine.setAurasHeld): the auras it owns, as a mask (auraKinds.ts auraMask), and the deepest of its last Delve runs (delveRecord.ts recentBest, the engine's depth), if any. */
@@ -718,6 +743,8 @@ export interface TurnsAuras {
   quick?: Record<string, number>;
   close?: string[];
   seals?: string[];
+  /** Sanguar: those whose last answer, right, broke a tie at the top to put them first alone; for their next offer. */
+  lead?: string[];
 }
 
 /** A fossil card a Delve run picked and missed: at which depth, its tier, and who could have taken one (alone the answerer; together everyone in it who could). */
@@ -935,8 +962,8 @@ export interface Question {
    * Says nothing about the answer. Missing from older hosts (two rows).
    * Kept in Delve's copy before the clock runs (publicView), unlike the
    * groups: the pictures' layout must not change as they arrive, and all it
-   * tells is that every option is a staff, spear, wand, flask, bow, crossbow
-   * or two-handed mace.
+   * tells is that every option is a staff, spear, wand, dagger, flask, bow,
+   * crossbow or two-handed mace or sword.
    */
   tall?: boolean;
   mode: QuestionMode;
@@ -1656,6 +1683,10 @@ export class Engine {
   private readonly autoClock: boolean;
   /** Which items may be an answer (see the constructor). */
   private readonly mayAsk: (id: string) => boolean;
+  /** Which items the answers lean to, and how hard (see the constructor). */
+  private readonly lean: Lean<Item> | undefined;
+  /** The lean for the question being made (makeQuestion): Delve's own in a Delve run. */
+  private leaning: { strength: number; twice: boolean } | null = null;
   /** What each player's device has shown of Delve's start lines (see setStartLines). */
   private seenLines: ((ids: string[]) => number[][]) | null = null;
   /** The fossils each player's device holds, as masks (see setFossilsHeld). */
@@ -1680,10 +1711,28 @@ export class Engine {
    * category's fit, one that doesn't is asked all the same.
    * `auraRng`: the aura deal's own random source (auraDeal.ts), so the
    * rest of every deal draws as it would without auras.
+   * `lean`: the items the answers lean to, and how hard (releases.ts
+   * newBoost: at its strongest, half of a card's answers one of them, as
+   * near as its share of them lets), the wrong options too, less (the
+   * look-alikes, a few names closest to the answer's, only a little: a name
+   * nobody knows yet is likelier the answer); none by default, so a seeded
+   * game deals the same any day. The site's games lean to the newest
+   * release's items (releases.ts newestLean), Delve and Today's unique each
+   * their own way (its `delve`, daily.ts).
    */
   constructor(
     items: Item[],
-    opts: { rng?: Rng; auraRng?: Rng; now?: () => number; fakes?: Record<string, string[]>; looks?: Looks | null; twins?: boolean; autoClock?: boolean; mayAsk?: (id: string) => boolean } = {},
+    opts: {
+      rng?: Rng;
+      auraRng?: Rng;
+      now?: () => number;
+      fakes?: Record<string, string[]>;
+      looks?: Looks | null;
+      twins?: boolean;
+      autoClock?: boolean;
+      mayAsk?: (id: string) => boolean;
+      lean?: Lean<Item>;
+    } = {},
   ) {
     this.items = items;
     this.byId = new Map(items.map((it) => [it.id, it]));
@@ -1702,6 +1751,7 @@ export class Engine {
     this.looks = opts.looks ?? null;
     this.autoClock = !!opts.autoClock;
     this.mayAsk = opts.mayAsk ?? (() => true);
+    this.lean = opts.lean;
     const byName = new Map(items.map((it) => [it.name, it]));
     this.twins = opts.twins === false ? [] : TWINS.map(({ names, ...when }) => ({ items: names.flatMap((n) => byName.get(n) ?? []), ...when })).filter((t) => t.items.length > 1);
   }
@@ -1796,9 +1846,16 @@ export class Engine {
     const zone = zoneOf(s.round);
     const watched = facts.zone;
     facts.zone = zone;
+    // What only the first offer after it goes by (Karui, Maraketh, the Lich, Sanguar): this one, free card or not.
+    const { dug, rushed, warded, bled } = facts;
+    delete facts.dug;
+    delete facts.rushed;
+    delete facts.warded;
+    delete facts.bled;
     const coop = isGroupRun(s);
     const streak = coop ? (dm.teamStreak ?? 0) : (s.players[s.turn]?.streak ?? 0);
     if (streak !== SEALS_STREAK) delete facts.seals;
+    if (streak !== EZOMYTE_STREAK) delete facts.ezomyte;
     const sulphite = sulphiteCard(s);
     const taken = new Set([...(dm.finds ?? []).map((f) => f.category), ...(dm.fossil ? [dm.fossil.category] : []), ...(sulphite ? [sulphite] : [])]);
     const free = s.offered.filter((c) => !taken.has(c) && !isWayOut(c));
@@ -1815,9 +1872,14 @@ export class Engine {
       ritual,
       players: coop ? s.players.length : 1,
       tablets: !!this.tablets && free.includes(this.tablets),
+      dug: !!dug,
+      ezomyteRolled: !!facts.ezomyte,
+      rushed: !!rushed,
     };
-    const { kind, rolled } = dealAura(signs, this.auraTakers(s, takers), this.auraRng);
+    const ts = this.auraTakers(s, takers).map((t, i) => ({ ...t, bled: !!bled?.includes(takers[i]), warded: !!warded?.includes(takers[i]) }));
+    const { kind, rolled } = dealAura(signs, ts, this.auraRng);
     if (rolled.includes('runeseal')) facts.seals = true;
+    if (rolled.includes('ezomyte')) facts.ezomyte = true;
     if (!kind) return undefined;
     const category = kind === 'tower' ? this.tablets! : free[Math.min(free.length - 1, Math.floor(this.auraRng() * free.length))];
     return { category, kind };
@@ -1893,6 +1955,12 @@ export class Engine {
       if (!t.seals.length) delete t.seals;
     }
     const [taker] = this.auraTakers(s, [p.id]);
+    // Sanguar: the lead taken goes with this offer, the first after it.
+    const lead = !!t.lead?.includes(p.id);
+    if (lead) {
+      t.lead = t.lead!.filter((id) => id !== p.id);
+      if (!t.lead.length) delete t.lead;
+    }
     const signs = {
       eternal: s.settings.difficulty === 'eternal',
       streak,
@@ -1905,6 +1973,7 @@ export class Engine {
       target: s.settings.targetScore,
       players: s.players.length,
       tablets: !!this.tablets && s.offered.includes(this.tablets),
+      lead,
     };
     const { kind, rolled } = dealTurnsAura(signs, taker, this.auraRng);
     if (rolled.includes('runeseal') && !t.seals?.includes(p.id)) (t.seals ??= []).push(p.id);
@@ -1917,7 +1986,9 @@ export class Engine {
    * After a reveal in a counted Take turns game, for the player who
    * answered (if it deals to them): Divinity's carried streak (one more
    * right, or none on a miss), their right answers in a row within
-   * BREACH_MS, and whether it was right with under CLOSE_MS left.
+   * BREACH_MS, whether it was right with under CLOSE_MS left, and whether
+   * it broke a tie at the top (Sanguar: SANGUAR_TIED_FROM or more, the
+   * others' best) to put them first alone.
    */
   private noteTurnsAura(s: GameState, r: Reveal, sent: number | undefined) {
     const t = turnsAuras(s);
@@ -1936,15 +2007,27 @@ export class Engine {
     if (r.correct && q.deadline !== null && q.deadline - now < CLOSE_MS) close.push(id);
     if (close.length) t.close = close;
     else delete t.close;
+    // (A deathmatch scores nothing: no lead is taken in one.)
+    const lead = (t.lead ?? []).filter((l) => l !== id);
+    const p = s.players[s.turn];
+    if (r.correct && !s.deathmatch && p) {
+      const was = p.score - 1;
+      const top = Math.max(...s.players.filter((o) => o.id !== id).map((o) => o.score));
+      if (was >= SANGUAR_TIED_FROM && was === top) lead.push(id);
+    }
+    if (lead.length) t.lead = lead;
+    else delete t.lead;
   }
 
   /**
    * After a reveal in Delve, what the aura deal goes by (AuraFacts): the
    * right answers in a row within BREACH_MS (the answer's time as the recap
    * holds it: Engine.note), whether it was right with under CLOSE_MS left,
-   * and a miss in this zone. Together, the team's: a question cleared with
-   * nobody missing on its offer keeps it going, as the team's streak does.
-   * Only where auras are dealt (setAurasHeld).
+   * a miss in this zone, who lost a life on it (Sanguar), an Azurite Vein
+   * dug to its KARUI_STRIKE, and a Sulphite rush ending with every question
+   * right. Together, the team's: a question cleared with nobody missing on
+   * its offer keeps it going, as the team's streak does. Only where auras
+   * are dealt (setAurasHeld).
    */
   private noteAuraFacts(s: GameState, r: Reveal, sent: number | undefined) {
     const dm = s.delve;
@@ -1962,6 +2045,25 @@ export class Engine {
     if (!r.correct || r.hits?.length || dm.missedHere) {
       const zone = zoneOf(s.round);
       if (!facts.missed?.includes(zone)) (facts.missed ??= []).push(zone);
+    }
+    // Sanguar: those who lost a life on this question (loseLife), for the offer next; none, and it is gone.
+    if (facts.hurt?.length) facts.bled = facts.hurt;
+    else delete facts.bled;
+    delete facts.hurt;
+    // Karui: the vein's last strike right, every strike before it too (alone a miss caves the vein in; together, with nobody missing).
+    if (r.strike !== undefined) {
+      const missed = !r.correct || !!r.hits?.length || (r.strike > 1 && !!facts.digMissed);
+      if (!missed && r.strike === KARUI_STRIKE) facts.dug = true;
+      if (missed && digOf(s)) facts.digMissed = true;
+      else delete facts.digMissed;
+    }
+    // Maraketh: a rush's question answered right (together, with nobody missing), and at its end whether every one was.
+    if (q.rush) {
+      if (!r.correct || r.hits?.length) facts.rushMissed = true;
+      if (!rushOf(s)?.on) {
+        if (!facts.rushMissed) facts.rushed = true;
+        delete facts.rushMissed;
+      }
     }
   }
 
@@ -2913,7 +3015,16 @@ export class Engine {
     if (livesOf(s, id) <= 0) return null;
     const p = s.players.find((p) => p.id === id);
     if (p) p.streak = 0;
-    if (this.spend(s, id, 'wards', 'ward')) return 'ward';
+    // What the aura deal goes by (only where auras are dealt): a ward's save for the Lich, a life lost for Sanguar.
+    const facts = this.heldAuras ? (s.delve!.auraFacts ??= {}) : null;
+    const note = (key: 'warded' | 'hurt') => {
+      if (facts && !facts[key]?.includes(id)) (facts[key] ??= []).push(id);
+    };
+    if (this.spend(s, id, 'wards', 'ward')) {
+      note('warded');
+      return 'ward';
+    }
+    note('hurt');
     (s.delve!.losses[id] ??= []).push(s.round);
     if (livesOf(s, id) === 0 && s.delve!.inventory?.[id]) s.delve!.inventory[id] = { wards: 0, flares: 0, dynamite: 0 };
     return 'life';
@@ -3849,11 +3960,11 @@ export class Engine {
         .slice(0, Math.max(count + 2, Math.ceil(count * 1.5)))
         .map((r) => r.it);
     const others = (it: Item) => pool.filter((o) => o !== it);
-    // The cluster has count + 1 places, counting the answer's.
+    // The cluster has count + 1 places, counting the answer's. (Each pick leans as the answers do: leanSample.)
     const role = this.rng() * options;
     if (role < 1) {
       // The answer is the anchor.
-      return sample(near(answer, pool), count, this.rng);
+      return this.leanSample(near(answer, pool), count);
     }
     if (role < count + 1) {
       // The answer is a member: anchor on an item that has the answer among its look-alikes.
@@ -3864,13 +3975,13 @@ export class Engine {
       // An odd picture may be among nobody's closest, and a cluster around any
       // item at all would leave it the odd one out: then the anchor is one of
       // the items it looks most like instead.
-      const anchor = sample(anchors.length ? anchors : looks ? near(answer, pool) : pool, 1, this.rng)[0];
+      const anchor = this.leanSample(anchors.length ? anchors : looks ? near(answer, pool) : pool, 1)[0];
       const mates = near(anchor, [answer, ...others(anchor)]).filter((it) => it !== answer);
-      return [anchor, ...sample(mates, count - 1, this.rng)];
+      return [anchor, ...this.leanSample(mates, count - 1)];
     }
     // The answer is a filler: the cluster forms around some other item.
-    const anchor = sample(pool, 1, this.rng)[0];
-    return [anchor, ...sample(near(anchor, others(anchor)), count, this.rng)];
+    const anchor = this.leanSample(pool, 1)[0];
+    return [anchor, ...this.leanSample(near(anchor, others(anchor)), count)];
   }
 
   /**
@@ -3963,12 +4074,45 @@ export class Engine {
     return v;
   }
 
+  /** How hard the lean is for a question of `s`, worked out once a question (makeQuestion): Delve's own in a Delve run. */
+  private leanFor(s: GameState | null): { strength: number; twice: boolean } | null {
+    const lean = this.lean;
+    if (!lean) return null;
+    return s?.delve && lean.delve ? lean.delve() : { strength: lean.strength(), twice: !!lean.twice };
+  }
+
+  /** How many times an old item's weight a new one's is among `list` (releases.ts newBoost over its items): one without a lean. */
+  private boostIn(list: readonly Item[]): number {
+    const lean = this.leaning ?? this.leanFor(null);
+    if (!lean || lean.strength <= 0) return 1;
+    let fresh = 0;
+    for (const it of list) if (this.lean!.isNew(it)) fresh++;
+    return newBoost(fresh, list.length - fresh, lean.strength, lean.twice);
+  }
+
+  /** The weights to draw from `list` by: `weight`'s, a new item's times the lean's boost among them (the same weights without one). */
+  weightsOf(list: readonly Item[], weight: (it: Item) => number = weightOf): number[] {
+    const boost = this.boostIn(list);
+    return boost === 1 ? list.map(weight) : list.map((it) => weight(it) * (this.lean!.isNew(it) ? boost : 1));
+  }
+
+  /** `n` of `list` at random, a new item as much likelier as the lean says among them (as `sample` without one). */
+  private leanSample(list: Item[], n: number): Item[] {
+    const boost = this.boostIn(list);
+    if (boost === 1) return sample(list, n, this.rng);
+    // Each drawn by a key of its weight (Efraimidis and Spirakis): the heaviest keys win, none twice.
+    const keyed = list.map((it) => ({ it, key: this.rng() ** (1 / (this.lean!.isNew(it) ? boost : 1)) }));
+    return keyed.sort((a, b) => b.key - a.key).slice(0, n).map((k) => k.it);
+  }
+
   private weightedPick(list: Item[]): Item {
-    const total = list.reduce((sum, it) => sum + weightOf(it), 0);
+    // A rare group's share, and the lean's.
+    const weights = this.weightsOf(list);
+    const total = weights.reduce((sum, w) => sum + w, 0);
     let r = this.rng() * total;
-    for (const it of list) {
-      r -= weightOf(it);
-      if (r < 0) return it;
+    for (let i = 0; i < list.length; i++) {
+      r -= weights[i];
+      if (r < 0) return list[i];
     }
     return list[list.length - 1];
   }
@@ -4052,6 +4196,21 @@ export class Engine {
     category: string,
     kind: Pick<Question, 'find' | 'strike' | 'light' | 'rushDeeper'> = {},
     force: { mirror?: true; gray?: true; group?: string } = {},
+  ): Question {
+    // Every draw of it leans alike (boostIn).
+    this.leaning = this.leanFor(s);
+    try {
+      return this.build(s, category, kind, force);
+    } finally {
+      this.leaning = null;
+    }
+  }
+
+  private build(
+    s: GameState,
+    category: string,
+    kind: Pick<Question, 'find' | 'strike' | 'light' | 'rushDeeper'>,
+    force: { mirror?: true; gray?: true; group?: string },
   ): Question {
     const special: Pick<Question, 'find' | 'strike' | 'light' | 'rushDeeper'> =
       s.delve && kind.find
@@ -4186,7 +4345,7 @@ export class Engine {
     for (const source of [pool, unused, inCat, this.items]) {
       if (decoys.length >= need) break;
       const taken = new Set([answer.id, ...decoys.map((it) => it.id)]);
-      decoys.push(...sample(source.filter((it) => !taken.has(it.id) && fits(it)), need - decoys.length, this.rng));
+      decoys.push(...this.leanSample(source.filter((it) => !taken.has(it.id) && fits(it)), need - decoys.length));
     }
     if (pool !== sameGroup) this.evenOut(answer, decoys, pool, fakes);
 
@@ -4235,8 +4394,11 @@ export class Engine {
  * pictures (height over width): spears, staves and quarterstaves 3.9, wands
  * 2.9, flasks 2.0, bows, crossbows and two-handed maces 2.0. (Body armours,
  * quivers, sceptres and one-handed maces are 1.5; talismans are square.)
+ * 1.0's, measured before its art: daggers 2.9 (poe2db's base art) and
+ * two-handed swords 2.0 (GGG's announcement art); one-handed swords are 1.5
+ * and traps square. tests/tallArt.test.ts holds the list to the art.
  */
-export const TALL_ART_GROUPS = new Set(['Spears', 'Staves', 'Quarterstaves', 'Wands', 'Flasks', 'Bows', 'Crossbows', 'Two-Handed Maces']);
+export const TALL_ART_GROUPS = new Set(['Spears', 'Staves', 'Quarterstaves', 'Wands', 'Daggers', 'Flasks', 'Bows', 'Crossbows', 'Two-Handed Maces', 'Two-Handed Swords']);
 
 /** Whose art lean a question counts toward: the player answering it, or the whole room in a race or a co-op run. */
 function artKey(s: GameState): string {

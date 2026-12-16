@@ -26,11 +26,15 @@ export const AURAS = [
   'twilight',
   'slayer',
   'shadow',
+  'karui',
+  'ezomyte',
+  'sanguar',
+  'maraketh',
 ] as const;
 export type AuraKind = (typeof AURAS)[number];
 
 /** Set aside to be reworked later: still on the bench's own list, but no one wears them (the desk's rooms, its every-aura view). */
-export const BENCHED: readonly AuraKind[] = ['lich', 'blacksun'];
+export const BENCHED: readonly AuraKind[] = ['blacksun'];
 /** The auras that can be worn now. */
 export const WORN = AURAS.filter((a) => !BENCHED.includes(a));
 
@@ -45,6 +49,7 @@ export const CLASS_AURAS: Partial<Record<AuraKind, PlayerClass>> = {
   slayer: 'gladiator',
   shadow: 'assassin',
   chayula: 'monk',
+  lich: 'witch',
 };
 
 /** Whether a player wearing the class sigil `sigil` (none: undefined or null) can find `aura`: any aura but a class one, and that only with its own sigil. */
@@ -66,8 +71,9 @@ export function shownAura(aura: unknown, _sigil: unknown): AuraKind | undefined 
 }
 
 /**
- * How each aura that can be worn is found, in the player's words, shown on
- * one not found yet (components/AuraPicker.svelte): each a line that reads
+ * How each aura is found, in the player's words, in the title of one not
+ * found yet (components/AuraPicker.svelte, which shows only those that can
+ * be worn; a benched one needs none): each a line that reads
  * alone. What decides a find is the game's, so a change there changes its
  * line here. A class aura's names its sigil (CLASS_AURAS).
  */
@@ -89,6 +95,11 @@ export const AURA_HINTS: Partial<Record<AuraKind, string>> = {
   abyss: 'Found in the Abyssal Depths or the Abyssal City.',
   chayula: 'Found past depth 50, wearing the Monk sigil.',
   mirror: 'Found on any card, very rarely.',
+  karui: 'Found by digging an Azurite Vein to its third strike.',
+  ezomyte: 'Found by getting 5 right in a row, from depth 25 in Delve.',
+  maraketh: 'Found by answering all seven of a Sulphite rush right.',
+  sanguar: 'Found deep in Delve just after losing a life, or by taking the lead in an online game.',
+  lich: 'Found when an Azurite Ward saves a life, wearing the Witch sigil.',
 };
 
 /** Its number in the effects shader: 1 for the first. */
@@ -127,7 +138,7 @@ export const AURA_GLOW: Record<AuraKind, { main: [number, number, number]; pale:
   tower: { main: [2.8, 1.6, 0.6], pale: [3.1, 2.4, 1.6] },
   chronomancer: { main: [0.9, 1.6, 3.1], pale: [2.0, 2.5, 3.2] },
   chayula: { main: [1.6, 0.6, 2.8], pale: [2.4, 1.7, 3.1] },
-  lich: { main: [2.2, 0.6, 3.0], pale: [2.8, 1.8, 3.2] },
+  lich: { main: [2.0, 0.55, 3.0], pale: [1.5, 2.8, 3.0] },
   divine: { main: [3.1, 2.6, 0.7], pale: [3.2, 3.0, 2.0] },
   corrupted: { main: [3.0, 0.3, 0.35], pale: [3.1, 1.2, 1.2] },
   mirror: { main: [2.4, 2.5, 2.8], pale: [3.1, 3.1, 3.2] },
@@ -137,6 +148,10 @@ export const AURA_GLOW: Record<AuraKind, { main: [number, number, number]; pale:
   twilight: { main: [2.0, 0.9, 2.9], pale: [3.1, 2.4, 1.6] },
   slayer: { main: [3.0, 0.4, 0.35], pale: [3.1, 1.4, 1.2] },
   shadow: { main: [0.5, 2.8, 1.8], pale: [1.7, 3.1, 2.5] },
+  karui: { main: [0.35, 2.35, 2.25], pale: [1.85, 2.95, 2.75] },
+  ezomyte: { main: [1.35, 1.95, 3.0], pale: [2.45, 2.75, 3.15] },
+  sanguar: { main: [2.7, 0.25, 0.45], pale: [3.1, 1.85, 2.05] },
+  maraketh: { main: [3.0, 1.35, 0.35], pale: [3.2, 2.5, 1.3] },
 };
 
 /** Each aura's name, and a line on what it is. */
@@ -150,7 +165,7 @@ export const AURA_NAMES: Record<AuraKind, { name: string; about: string }> = {
   tower: { name: 'Precursor Engine', about: 'Three tiers of Precursor bronze turn round the token step by step, its light pouring through their gaps; a score lines them up and sends a tower’s reveal over the land.' },
   chronomancer: { name: 'Chronomancer', about: 'A tilted clock dial turning round the token, its after-images stepping out and rewinding into it.' },
   chayula: { name: 'Acolyte of Chayula', about: 'A well of darkness drinking the light round it, Chayula’s remnants burning round it as little flames.' },
-  lich: { name: 'Lich', about: 'The Lich’s Unholy Might crackling out of the wearer in braided threads of violet, blue and magenta power that wrap round the token, behind it and across its face, and run out to the sides; a right answer surges through them, and a streak keeps more of them out.' },
+  lich: { name: 'Lich', about: 'A faceted obsidian Phylactery holding a captive soul orbits the wearer in a cradle of curved bone ribs, lighting them as it passes through Unholy Might smoke; a right answer ruptures the soul and wakes more shards.' },
   divine: { name: 'Divinity', about: 'An Origin Core’s Spark held in the token, its charge breaking out sideways as the Arbiter’s yellow divine lightning; a right answer calls a strike down from above.' },
   corrupted: { name: 'Corruption', about: 'Corruption itself: blood-filled tendrils wreathing the token, reaching over its face to grip it, as a Vaal Orb works into an item.' },
   mirror: { name: 'Mirror of Kalandra', about: 'The token’s face becomes the Mirror’s glass: its reflection passes in the sheen, and the light it catches is thrown off sideways through drifting glitter; a streak opens mirror within mirror.' },
@@ -160,4 +175,8 @@ export const AURA_NAMES: Record<AuraKind, { name: string; about: string }> = {
   twilight: { name: 'Twilight Order', about: 'The Order’s lantern turning in incense, its stained glass casting violet and gold shafts into the dusk.' },
   slayer: { name: 'Slayer', about: 'The Duelist’s Slayer: a blade whirling in a rising wind of blood, every kill drawn in to feed its wearer.' },
   shadow: { name: 'Shadow', about: 'The Shadow’s living darkness: black smoke pouring off the wearer and round in front of them, thrown, drawn out and torn away, never the same twice; a right answer opens his Eclipse and one white cut of his blade, greater with each in a row.' },
+  karui: { name: 'Karui Sea', about: 'The Karui sea churning round the wearer: dark Ngamakanui swells coiling in a 3D maelstrom laced with seafoam over carved jade koru, lit from within by the bright blue of the ancestral spirits; a right answer draws the tide back and breaks a surging crest round them.' },
+  ezomyte: { name: 'Ezomyte', about: 'A spirit wolf of Ezomyr prowling round the wearer in cold moonlight and Ogham’s freezing mist; a right answer sends it lunging across the token with a crescent of Lunar Assault, and a streak sets it bounding round it.' },
+  sanguar: { name: 'Sanguar', about: 'The Sanguar’s living blood: glistening crimson streams orbiting the token in the blood moon’s shadow, drawn in and whipped outward as they feed.' },
+  maraketh: { name: 'Maraketh', about: 'The Vastiri’s sandstorm and the Ardura’s crimson-and-gold pennants whipping round the token from a bronze clasp; a right answer sounds the Horn of the Vastiri and parts the storm in golden light.' },
 };

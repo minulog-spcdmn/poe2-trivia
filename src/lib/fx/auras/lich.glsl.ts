@@ -1,277 +1,628 @@
-// The lich aura's light in the effects shader (shaders.ts): `aura_lich`,
-// given the pixel's place (CSS px from the token's centre, +y down), the
-// shape's age (s) and seed, and its parameters (q: f.q[0..3], r: f.q[4..7],
-// s: f.q[9..11]); it gives back HDR light, added over the page. Every helper
-// it needs is named `lich_...`, so no two auras' names meet.
+// The Lich aura in the effects' shaders (shaders.ts): its light, `aura_lich`,
+// added over the page, and its shade, `shade_lich`, laid over the page under
+// that light (lib/fx/shade.ts). Both receive the pixel's offset (CSS px from
+// the token's centre, +y down), the shape's age (s) and seed, and the same
+// frame's parameters (q: f.q[0..3], r: f.q[4..7], s: f.q[9..11]).
 //
-// Unholy Might, as the Witch's Lich wears it on her passive tree's icons:
-// her power welling up out of her in streams of crackling threads, white-hot
-// at their hearts, violet, blue and magenta in their glow, on the cold violet
-// of her storm. Two kinds of shape, told apart by q.z:
+// A 12-facet dark obsidian Crystalline Phylactery bound by a blackened-iron
+// reliquary waist-band (analytically ray-intersected with crisp flat facets,
+// gleaming beveled ridges, and a refracted spectral cyan soul-heart trapped
+// inside) orbits on a tilted 3D path whose upper arc peers over the top rim
+// and whose near arc glides across the lower rim without covering the letter,
+// accompanied by tumbling obsidian shards. Embracing one flank from behind
+// fans an asymmetric gothic cradle of weathered dark bone-iron ribs, lit in
+// real time by the orbiting Phylactery as it passes them, all set in living
+// black-violet Unholy Might smoke with a braided siphoned soul tether.
 //
-// Her light (q.z = 0): the power welling up behind the token, seeping out
-// past its rim where the streams spring, and steeping the token's face in
-// her violet.
-//   q: the token's radius with its rim (px), the light (1 at rest), 0, a flare (0-1).
-//   r: how far the face is steeped (0-1), the streams' light at the left
-//   side and at the right (0-1 each), the light's own slow drift.
-//   s: chill (0-1), x, x.
-//
-// A stream (q.z, its way: + right, - left): a cord of a few fine threads
-// running out to one side, from behind the token (a far one) or crossing its
-// rim in front (a near one), or wrapping round it: a front one comes round
-// the token's far side from behind and crosses its face low down, dipping
-// toward the eye as it passes; a back one runs on behind the token and out a
-// little past its far side. Its centre line leaves the rim heading outward,
-// bends away along its slope and curls up (or down) the further it runs, by
-// its curl, with a gentle wave; it never curls back toward the token. So near
-// the token it lies sideways, and its head rises. Its threads braid, each
-// winding across it on its own slow wave, and crackle, a zigzag struck anew
-// several times a second on its own beat; each burns white at its heart.
-// It shows between its tail and its head, measured along its way
-// from the token's centre; its threads each end, and once it lets go each
-// begins, at their own length, so both its ends fray; a surge is a pulse of
-// light running out along it, the threads crackling harder as it passes.
-//   q: the token's radius with its rim (px), its head (px along), its way
-//   times (2 + its curl, + 10 for a near one, 20 for a front one, 30 for a
-//   back one), its light. Its curl: how far
-//   it rises (-) or falls (+) past its slope, in the token's radii, times
-//   the square of how many radii past the rim it has run.
-//   r: its height at the rim (px, +down), its slope, its wave's height (px)
-//   and the wave's phase (rad).
-//   s: a surge's place (0 at the root, 1 at the head; less than 0, none),
-//   its tail (px along; a front or back one's root is wholly its tail, the
-//   rest's no nearer than the rim), its hue (0 blue, 0.5 violet, 1 magenta)
-//   plus a hundred times its chill, floored.
+//   q: token radius with rim (px); hero Phylactery orbit angle (rad);
+//      crystal self-spin (rad); necrotic smoke flow clock (s).
+//   r: reliquary spine spread (0 shut, 1 rest, >1 flared); Unholy Might charge
+//      (0 rest, up to 1.4 on streak/win); packed(ash 0..1, crack 0..1);
+//      packed(sag 0..1, wobble 0..1 mapped to -1..1).
+//   s: Rupture the Soul burst (level * 10 + age s; 0 none);
+//      packed(vote pulse 0..1, touch arc 0..1); flare intensity (0..2.5).
 
-const HEAD = `
-// The colour drained toward a cold grey, by chill.
-vec3 lich_chill(vec3 c, float k) {
-  float l = dot(c, vec3(0.3, 0.5, 0.2));
-  return mix(c, vec3(l) * vec3(0.72, 0.82, 1.1), k * 0.85);
-}
-// What the token lets through from behind it at radius rr: 0 over it, 1 outside.
-float lich_clear(float rr, float tok) {
-  return smoothstep(tok - 0.7, tok + 0.7, rr);
-}
-// The Lich's hues: her blue, her violet, a magenta.
-vec3 lich_hue(float h) {
-  vec3 blue = vec3(0.22, 0.46, 1.65);
-  vec3 violet = vec3(0.72, 0.3, 1.55);
-  vec3 magenta = vec3(1.35, 0.28, 1.0);
-  return h < 0.5 ? mix(blue, violet, h * 2.0) : mix(violet, magenta, h * 2.0 - 1.0);
-}
-// The length along a curve of slope t0 + k x from x = 0 to x (its integral
-// of sqrt(1 + slope^2)), by way of this.
-float lich_arc(float t) {
-  float h = sqrt(1.0 + t * t);
-  return 0.5 * (t * h + log(t + h));
-}
-// A zigzag through hashed points a unit apart (a crackle's line), -0.5 to
-// 0.5, and its slope there.
-vec2 lich_jag(float x, float t) {
-  float i = floor(x);
-  float a = hash12(vec2(i, t));
-  float b = hash12(vec2(i + 1.0, t));
-  return vec2(mix(a, b, fract(x)) - 0.5, b - a);
-}
-`;
+const FIELD = `
+const float LI_TAU = 6.2831853;
+const vec3 LI_DEEP = vec3(0.2, 0.025, 0.54);
+const vec3 LI_VIOLET = vec3(0.78, 0.15, 1.58);
+const vec3 LI_MAGENTA = vec3(1.45, 0.32, 1.82);
+const vec3 LI_SOUL = vec3(0.3, 1.52, 1.72);
+const vec3 LI_SOUL_HOT = vec3(1.52, 2.12, 2.25);
+const vec3 LI_BONE = vec3(0.56, 0.52, 0.62);
 
-const HEART = `
-vec3 lich_heart(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
-  float tok = q.x;
-  float rr = length(p);
-  float clear = lich_clear(rr, tok);
-  float beyond = max(rr - tok, 0.0);
-  float cs = p.x / max(rr, 1e-3);
-  // 0 straight up or down, 1 at the sides.
-  float sides = cs * cs;
-  // How strong the streams are on this side now.
-  float streams = mix(r.y, r.z, smoothstep(-0.5, 0.5, cs));
-  vec3 violet = vec3(0.74, 0.34, 1.45);
-  vec3 blue = vec3(0.26, 0.36, 1.25);
-  vec3 pale = vec3(1.15, 1.04, 1.5);
-  // (Uneven round the rim, and slowly changing, so it never reads as a ring.)
-  float ang = atan(p.y, p.x) / (2.0 * PI) + 0.5;
-  float swell = pnoise(vec2(ang * 7.0, r.w + seed * 5.0), 7.0);
-  vec3 col = vec3(0.0);
-  // Her light past the rim, out of the sides where the streams spring and a
-  // little above them, as it wells up: hardly any below, never a ring.
-  float side2 = sides * sides;
-  float upper = smoothstep(0.4, -0.6, p.y / max(rr, 1e-3));
-  float where = max(side2, 0.5 * sides * upper);
-  float reach = tok * (0.14 + (0.3 + 0.25 * streams) * where) * (0.8 + 0.4 * swell);
-  // (Its tail falls away faster than it starts, so it's gone well inside the quad.)
-  float tail = exp(-beyond * beyond / (2.6 * tok * tok));
-  float near = exp(-beyond / reach) * tail;
-  col += mix(blue, violet, near) * near * (0.04 + 0.32 * where * (0.35 + 0.65 * streams)) * (0.7 + 0.6 * swell);
-  // Right at the rim, hot where a stream springs.
-  col += mix(violet, pale, 0.4) * exp(-beyond / (0.05 * tok + 0.6)) * 0.3 * where * streams * swell;
-  // A faint wide wash, out over the neighbours at the sides.
-  col += blue * exp(-beyond / (0.9 * tok)) * tail * 0.05 * sides;
-  col *= clear * q.y * (1.0 + 0.6 * q.w);
-  // The face steeped in her violet, most at its edge at the sides where the
-  // streams spring (a flare doesn't wash it out: the letter must read).
-  float edge = exp(-max(tok - rr, 0.0) / (0.3 * tok));
-  col += violet * (0.11 + 0.3 * edge * (0.15 + 0.85 * where * streams)) * r.x * (1.0 - clear) * (1.0 + 0.15 * q.w);
-  return lich_chill(col, s.x);
-}
-`;
+// Six slab planes (xyz: unit normal, w: half-distance) defining a sleek
+// 12-facet double-terminated gothic obsidian Phylactery crystal: 2 square
+// waist slabs + 4 pyramid cap slabs twisted 45 deg for bold diamond facets.
+const vec4 LI_SLAB[6] = vec4[6](
+  vec4(1.0, 0.0, 0.0, 0.62),
+  vec4(0.0, 0.0, 1.0, 0.62),
+  vec4(0.669, 0.324, 0.669, 0.72),
+  vec4(-0.669, 0.324, 0.669, 0.72),
+  vec4(0.669, 0.324, -0.669, 0.72),
+  vec4(-0.669, 0.324, -0.669, 0.72)
+);
 
-const STREAM = `
-vec3 lich_stream(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
-  float tok = q.x;
-  float head = q.y;
-  float az = abs(q.z);
-  // Its kind: 0 far, 1 near, 2 front, 3 back. In front of the token: a near
-  // or front one. Wrapping round it: a front or back one.
-  float kind = floor(az / 10.0);
-  float near = step(0.5, kind) * step(kind, 2.5);
-  float front = step(1.5, kind) * step(kind, 2.5);
-  float wrap = step(1.5, kind);
-  float curl = (az - 10.0 * kind - 2.0) * tok;
-  // (Its wave's number: each slot its own.)
-  float k = 0.8 + 0.7 * fract(seed * 7.31);
-  float tail = s.y;
-  float hue = fract(s.z);
-  float chill = floor(s.z) / 100.0;
-  // Along its way, px from the token's centre.
-  float a = sign(q.z) * p.x;
-  // Where it comes out past the rim, at its height there; a near one a
-  // little inside it, so its threads cross the token's rim in front.
-  float edge = sqrt(max(tok * tok - r.x * r.x, 0.2 * tok * tok));
-  float rim = edge - 0.16 * tok * near * (1.0 - front);
-  // Its root: there, or its tail once that has passed it (a wrapping one's
-  // is its tail, round on the token's far side).
-  float root = max(tail, mix(rim, -1e4, wrap));
-  float r0 = max(root, rim);
-  // How far past the rim, in token radii.
-  float fr = (a - rim) / tok;
-  // It leaves the rim heading outward from the centre (a wrapping one runs
-  // straight on through), bends away along its slope, and curls up (or
-  // down) more and more as it runs out, so near the token it lies sideways
-  // and its head rises; its wave grows as it goes.
-  float rad = r.x / max(rim, 1.0) * 0.3 * tok * (1.0 - wrap);
-  float bend = exp(-max(fr, 0.0) / 0.55);
-  float fo = max(fr, 0.0);
-  float env = 0.3 + 0.7 * smoothstep(0.0, 1.4, fr);
-  float wave = k * fr + r.w;
-  float yc = r.x + rad * (1.0 - bend) + r.y * fr * tok + curl * fo * fo + r.z * sin(wave) * env;
-  float dyc = rad * bend / (0.55 * tok) + r.y + 2.0 * curl * fo / tok + r.z * cos(wave) * env * k / tok;
-  // A front one, across the face from where its straight way back meets the
-  // far rim to where it leaves the near one, dips low (nearer the eye) as a
-  // cord wrapped round a ball would, smoothly at both ends.
-  float ye = r.x - r.y * 2.0 * edge;
-  float back = sqrt(max(tok * tok - ye * ye, 0.2 * tok * tok));
-  float sx = clamp((a + back) / (back + edge), 0.0, 1.0);
-  float sn = sin(PI * sx);
-  yc += front * 0.22 * tok * sn * sn;
-  dyc += front * 0.22 * tok * sin(2.0 * PI * sx) * PI / (back + edge);
-  float d = (p.y - yc) * inversesqrt(1.0 + dyc * dyc);
-  // How near the eye a front one is as it crosses the face (most at its middle).
-  float zf = front * sn * step(a, rim);
-  // How far along its length, root (where it leaves the rim) to head.
-  float u = clamp((a - r0) / max(head - r0, 0.3 * tok), 0.0, 1.0);
-  // The surge: a pulse of light running out along it, with a short wake.
-  float sk = smoothstep(0.0, 0.08, s.x) * smoothstep(1.2, 0.9, s.x);
-  float at = mix(root, head, s.x);
-  float knot = sk * exp(-pow((a - at) / (0.5 * tok), 2.0));
-  float wake = sk * exp(-max(at - a, 0.0) / (1.1 * tok)) * smoothstep(at + 0.4 * tok, at - 0.1 * tok, a);
-  // Its width: wider toward its head, a little where the surge is; a near one
-  // wider, a front one most where it passes nearest the eye.
-  float w = tok * (0.09 + 0.13 * u) * (1.0 + 0.25 * knot) * (0.9 + 0.3 * near) * (1.0 + 0.3 * zf) + 0.6;
-  float v = d / w;
-  // Whether this pixel is near it at all (the rest is dark).
-  if (abs(v) > 7.0) return vec3(0.0);
-  // Its ends, rounded (its middle reaching furthest), so neither cuts straight
-  // across; at its head its body thins out first, leaving the threads to fray.
-  float cap = 0.14 * tok * v * v;
-  float pres = smoothstep(root - 0.45 * tok, root + 0.3 * tok, a - cap) * smoothstep(head + 0.3 * tok, head - 0.5 * tok, a + cap);
-  float thin = smoothstep(head - 0.1 * tok, head - 1.3 * tok, a + cap);
-  float clear = lich_clear(length(p), tok);
-  // Its root burns hottest, where it comes out round the token (not over the
-  // face); a wrapping one's, where it leaves the near rim.
-  float rootHot = exp(-max(a - r0, 0.0) / (0.5 * tok)) * clear * mix(1.0, smoothstep(r0 - 0.5 * tok, r0, a), wrap);
-  // How hard its threads crackle, and how often they strike anew: a little,
-  // slowly, at rest; hard and fast where the surge is.
-  float crackle = 0.45 + 1.4 * knot + 0.25 * rootHot;
-  float pace = 1.0 + 2.5 * knot;
-  // Once it lets go, each thread lets go at its own place.
-  float loose = smoothstep(rim, rim + 0.5 * tok, tail);
-  // The threads: a few, braided, each winding across it on a wave of its own
-  // so they cross and part (a twisted cord of power, never a feather's
-  // parallel barbs), and crackling: a zigzag of kinks some px apart, sharp
-  // enough to read on a token in a list. Each burns white-hot at its core in
-  // a glow of a hue of its own about the stream's, so one stream runs violet,
-  // blue and magenta together.
-  vec3 deep = vec3(0.16, 0.2, 0.95);
-  vec3 pale = vec3(1.25, 1.15, 1.6);
-  // How far along it from the rim, in px measured along the cord itself (so
-  // where it rises steeply its kinks stay kinks, never stretched into
-  // streaks): its slope and curl, without its gentle wave.
-  float px = a - rim;
-  float kc = 2.0 * curl / (tok * tok);
-  float level = px * sqrt(1.0 + r.y * r.y);
-  float along = px > 0.0 && abs(kc) > 1e-5 ? (lich_arc(r.y + kc * px) - lich_arc(r.y)) / kc : level;
-  float kink = 1.5 + 0.25 * w;
-  vec3 threads = vec3(0.0);
-  for (int i = 0; i < 4; i++) {
-    float c = float(i);
-    float h1 = hash12(vec2(c, seed * 31.0));
-    float h2 = hash12(vec2(c + 0.5, seed * 17.0 + 3.0));
-    float h3 = hash12(vec2(c + 0.25, seed * 7.0 + 11.0));
-    float wind = sin(fr * (1.5 + 1.6 * h3) + h2 * 6.283 + c * 1.9 - time * (0.35 + 0.3 * h1)) * (0.6 + 0.9 * h1) * (0.6 + 0.4 * env);
-    float strike = floor(time * (3.0 + 2.5 * h1) * pace + h2 * 13.0);
-    // (Its kinks longer where they're harder, none of them steeper than it
-    // can draw as a line.)
-    float seg = (5.0 + 4.0 * h3) * (1.0 + 0.6 * knot);
-    float ck = min(crackle * kink, 0.5 * seg);
-    vec2 j1 = lich_jag(along / seg + c * 5.3, strike + c * 3.0);
-    // (Its finest kinks only where the token is big enough to draw them, so
-    // in a list it never breaks into glitter.)
-    vec2 j2 = lich_jag(along / 3.2 + c * 2.1, strike + 7.0) * smoothstep(14.0, 36.0, tok);
-    float zig = j1.x * 1.5 + j2.x * 0.4;
-    float place = wind + zig * ck / w;
-    // Across it in px: a crisp line, never thinner than a pixel, measured
-    // square to its kinks (so a sharp one stays a line, never a row of dots),
-    // in a glow of its hue measured straight across (so the glow never
-    // streaks where a kink is steep).
-    float steep = (j1.y * 1.5 / seg + j2.y * 0.4 / 3.2) * ck;
-    float dpx = (v - place) * w;
-    float dsq = dpx * inversesqrt(1.0 + steep * steep);
-    float core = max(0.5, w * (0.03 + 0.04 * h1));
-    float line = exp(-dsq * dsq / (core * core));
-    float glow = exp(-abs(dpx) / (2.5 * core + 0.7)) + 0.22 * exp(-abs(dpx) / (0.12 * tok + 2.0));
-    float end = head - tok * (0.05 + 1.0 * h2 * h2);
-    float start = root + tok * 0.9 * h3 * loose;
-    float run = 0.5 + 0.5 * vnoise(vec2(c * 1.9 + seed * 5.0, fr * 1.4 - time * 0.5));
-    float l = (0.5 + 0.5 * h1) * run * smoothstep(end + 0.2 * tok, end - 0.5 * tok, a) * smoothstep(start, start + 0.45 * tok, a);
-    vec3 sc = lich_hue(clamp(hue + (h3 - 0.5) * 0.5, 0.0, 1.0));
-    threads += (mix(sc, pale, 0.55) * line * 1.5 + sc * glow * 0.6) * l;
+// Asymmetric 3/4 gothic bone-iron reliquary cradle: 3 cleanly fanned,
+// non-crossing ribs on the primary flank + 1 counter-clasping lower talon
+// on the opposite flank leaving the upper-opposite quadrant open.
+// x: arc centre x, y: arc centre y, z: arc radius, w: root half-thickness.
+const vec4 LI_RIB_G[4] = vec4[4](
+  vec4(-0.56, -0.58, 0.72, 0.114),
+  vec4(-0.78, 0.04, 0.78, 0.106),
+  vec4(-0.54, 0.44, 0.64, 0.094),
+  vec4(0.58, 0.42, 0.58, 0.090)
+);
+// x: arc start angle (root behind token), y: arc end angle (curved talon tip),
+// z: root depth (behind token), w: tip depth (>0 clasps in front of rim).
+const vec4 LI_RIB_A[4] = vec4[4](
+  vec4(1.48, 4.46, -0.68, -0.06),
+  vec4(1.38, 3.66, -0.60, 0.18),
+  vec4(-1.82, -4.58, -0.52, 0.58),
+  vec4(4.86, 7.62, -0.52, 0.54)
+);
+
+vec2 li_pair(float v) {
+  float a = floor(v);
+  return vec2(a / 1000.0, v - a);
+}
+
+float li_wrap(float a) {
+  return atan(sin(a), cos(a));
+}
+
+float li_sq(float x) {
+  return x * x;
+}
+
+float li_side(float seed) {
+  return hash12(vec2(seed, 17.3)) < 0.5 ? -1.0 : 1.0;
+}
+
+mat3 li_rot(float yaw, float pitch, float roll) {
+  float cy = cos(yaw), sy = sin(yaw);
+  float cx = cos(pitch), sx = sin(pitch);
+  float cz = cos(roll), sz = sin(roll);
+  mat3 ry = mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy);
+  mat3 rx = mat3(1.0, 0.0, 0.0, 0.0, cx, sx, 0.0, -sx, cx);
+  mat3 rz = mat3(cz, sz, 0.0, -sz, cz, 0.0, 0.0, 0.0, 1.0);
+  return rz * rx * ry;
+}
+
+// 3D position of crystal i (0: Hero Phylactery, 1..4: orbiting obsidian shards),
+// in token radii (+y down, +z toward viewer). The hero orbit's back arc rises
+// high enough that its upper faceted spire always peers over the top rim, and
+// its front arc sweeps across the lower rim without covering the letter.
+vec3 li_orbPos(int idx, float orbit, float seed, float open, float sag, float charge, float pulse, float big) {
+  float fi = float(idx);
+  float sd = li_side(seed);
+  float fit = mix(0.81, 1.0, big);
+  float tiltRoll = -0.22 * sd + (hash12(vec2(seed, 3.1)) - 0.5) * 0.1;
+  if (idx == 0) {
+    float rx = (1.42 + 0.1 * clamp(charge, 0.0, 1.2)) * (0.88 + 0.12 * open) * (1.0 - 0.1 * pulse) * fit;
+    float ry = (0.86 + 0.06 * sag) * mix(0.82, 1.0, big);
+    vec2 rp = rot2(vec2(cos(orbit) * rx, sin(orbit) * ry), tiltRoll);
+    float bob = 0.035 * sin(orbit * 2.0 + seed * 6.0) + 0.12 * sag;
+    return vec3(rp.x + 0.08 * sd * fit, rp.y + 0.08 * fit + bob, sin(orbit) * 1.15);
   }
-  float body = exp(-v * v * 1.3);
-  float halo = exp(-abs(v) * 0.85);
-  // Its colours: the threads', over a faint deep blue of its body and haze,
-  // deepening toward its head; a surge lights the threads up as it passes.
-  vec3 hc = mix(lich_hue(hue), deep, 0.3);
-  vec3 haze = mix(deep, hc, 0.4) * (body * 0.13 + halo * 0.05) * thin;
-  haze += pale * knot * body * 0.15 * thin;
-  haze += mix(hc, pale, 0.5) * rootHot * (0.4 * body + 0.18 * halo);
-  vec3 lit = threads * (0.9 + 1.4 * knot + 0.5 * wake) * mix(vec3(1.0), deep * 0.9 + 0.25, 0.4 * u);
-  // Behind the token its disc hides it all; a near one's threads cross the
-  // rim in front and run faint over the face, its haze kept off it; a front
-  // one's a little brighter there, most where it passes nearest the eye. A
-  // back one is a little dimmer past the token's far side, further off.
-  float over = mix(0.4, 0.5 + 0.2 * zf, front);
-  float off = 1.0 - 0.3 * wrap * (1.0 - front) * step(a, 0.0);
-  vec3 col = (haze * clear + lit * mix(clear, mix(over, 1.0, clear), near)) * pres * mix(1.0, 0.6, u * u) * off;
-  return lich_chill(col * q.w, chill);
+  float dir = mod(fi, 2.0) < 0.5 ? -1.0 : 1.0;
+  float spd = 0.68 + 0.18 * fi;
+  float ph = fi * 1.68 + hash12(vec2(fi, seed * 11.3)) * 2.1;
+  float a = orbit * spd * dir + ph;
+  float rx = (1.46 + 0.14 * mod(fi, 2.0)) * (0.86 + 0.14 * open) * fit;
+  float ry = (0.68 + 0.08 * sin(fi * 2.3)) * mix(0.82, 1.0, big);
+  float rRoll = tiltRoll + (fi - 2.2) * 0.28;
+  vec2 rp = rot2(vec2(cos(a) * rx, sin(a) * ry), rRoll);
+  return vec3(rp.x, rp.y + (0.1 * sin(fi * 1.7) + 0.1 * sag) * fit, sin(a) * 1.05);
+}
+
+struct LiCrystal {
+  float cov;
+  float thick;
+  float bevel;
+  vec3 N;
+  vec3 mid;
+};
+
+// Analytical 3D ray intersection against the 12-facet gothic obsidian crystal.
+LiCrystal li_crystal(vec2 lp, float scale, mat3 rot, float px) {
+  LiCrystal outC;
+  outC.cov = 0.0;
+  outC.thick = 0.0;
+  outC.bevel = 0.0;
+  outC.N = vec3(0.0, 0.0, 1.0);
+  outC.mid = vec3(0.0);
+
+  vec3 roW = vec3(lp / scale, 4.5);
+  vec3 rdW = normalize(vec3(lp / scale * 0.1, -1.0));
+  mat3 invR = transpose(rot);
+  vec3 ro = invR * roW;
+  vec3 rd = invR * rdW;
+
+  float tNear = -1e5;
+  float tNear2 = -1e5;
+  float tFar = 1e5;
+  vec3 nFront = vec3(0.0, 0.0, 1.0);
+
+  for (int k = 0; k < 6; k++) {
+    vec3 n = LI_SLAB[k].xyz;
+    float d = LI_SLAB[k].w;
+    float dn = dot(rd, n);
+    float on = dot(ro, n);
+    float inv = 1.0 / (abs(dn) < 1e-5 ? 1e-5 : dn);
+    float t1 = (-d - on) * inv;
+    float t2 = (d - on) * inv;
+    float tn = min(t1, t2);
+    tFar = min(tFar, max(t1, t2));
+    if (tn > tNear) {
+      tNear2 = tNear;
+      tNear = tn;
+      nFront = dn > 0.0 ? -n : n;
+    } else {
+      tNear2 = max(tNear2, tn);
+    }
+  }
+
+  float thick = tFar - tNear;
+  if (thick > 0.0) {
+    float aa = max(2.1 * px / scale, 0.04);
+    outC.cov = smoothstep(0.0, aa, thick);
+    outC.thick = clamp(thick * 0.72, 0.0, 1.0);
+    float edgeGap = max(tNear - tNear2, 0.0);
+    float bevelW = max(0.072, 1.25 * px / scale);
+    outC.bevel = exp(-li_sq(edgeGap / bevelW));
+    outC.N = normalize(rot * nFront);
+    outC.mid = ro + rd * (0.5 * (tNear + tFar));
+  }
+  return outC;
+}
+
+struct LiRib {
+  float cov;
+  float z;
+  float t;
+  float nx;
+  vec3 N;
+  vec3 pos;
+};
+
+// Asymmetric 3/4 dark gothic bone-iron reliquary spines (mirrored per token by seed).
+LiRib li_ribs(vec2 u, float open, float flow, float seed, float sag, float wobble, float big, float px) {
+  LiRib best;
+  best.cov = 0.0;
+  best.z = -10.0;
+  best.t = 0.0;
+  best.nx = 0.0;
+  best.N = vec3(0.0, 0.0, 1.0);
+  best.pos = vec3(u, -1.0);
+
+  if (dot(u, u) > 3.8) return best;
+
+  float hand = li_side(seed);
+  vec2 um = vec2(u.x * hand, u.y);
+  float fit = mix(0.84, 1.0, big);
+  float girth = mix(1.2, 1.0, big);
+  float aa = max(0.85 * px, 0.012);
+  float spread = (0.76 + 0.24 * open) * fit;
+
+  int nRibs = open > -1.0 ? 4 : 0;
+  for (int i = 0; i < nRibs; i++) {
+    vec4 g = LI_RIB_G[i];
+    vec4 a = LI_RIB_A[i];
+    float fi = float(i);
+    float h = hash12(vec2(fi, seed * 19.7));
+    float breathe = 0.025 * sin(flow * (0.72 + 0.16 * fi) + fi * 2.1 + seed * 7.0);
+    float droop = sag * 0.14;
+    float sgn = g.x < 0.0 ? -1.0 : 1.0;
+
+    vec2 c = vec2(g.x * (spread + breathe) + wobble * 0.04 * sgn, (g.y + 0.04 * (h - 0.5)) * fit + droop);
+    float rad = g.z * fit * (0.86 + 0.14 * open + 0.05 * (h - 0.5) + breathe);
+    float a0 = a.x;
+    float a1 = a.y + sgn * (0.16 * (open - 1.0) - 0.18 * sag + 0.09 * (h - 0.5));
+    float span = a1 - a0;
+    float amid = 0.5 * (a0 + a1);
+    float ahalf = 0.5 * abs(span);
+    float dir = span >= 0.0 ? 1.0 : -1.0;
+
+    vec2 rel = um - c;
+    float da = li_wrap(atan(rel.y, rel.x) - amid);
+    float t = clamp(0.5 + (da * dir) / max(2.0 * ahalf, 1e-3), 0.0, 1.0);
+    float ac = a0 + span * t;
+    vec2 radDir = vec2(cos(ac), sin(ac));
+    vec2 pt = c + rad * radDir;
+    vec2 diff = um - pt;
+    float signedAcross = dot(diff, radDir);
+    float dist = length(diff);
+
+    // Jagged gothic bone shaft: sharp dorsal spine spur at mid-curve + needle tip.
+    float spur = 0.4 * exp(-li_sq((t - 0.42) / 0.075)) * smoothstep(-0.02, 0.05, signedAcross);
+    float knuckle = 1.0 + 0.16 * exp(-li_sq((t - 0.66) / 0.08)) + spur;
+    float st = smoothstep(0.32, 1.0, t);
+    float tipTaper = 1.0 - 0.94 * st * sqrt(max(st, 1e-4));
+    float th = g.w * girth * fit * knuckle * tipTaper;
+
+    float z = mix(a.z, a.w, t * sqrt(max(t, 1e-4)));
+    float d = dist - th;
+    float cov = 1.0 - smoothstep(-aa, aa, d);
+    if (cov > 0.005 && z > best.z - 0.05) {
+      float nx = clamp(signedAcross / max(th, 1e-4), -1.0, 1.0);
+      float flute = 0.22 * sin(nx * 4.5) * (1.0 - 0.5 * t);
+      vec2 nXY = radDir * clamp(nx + flute, -0.98, 0.98);
+      vec2 tang = vec2(-radDir.y, radDir.x) * dir;
+      vec3 N = normalize(vec3(nXY.x * hand, nXY.y, sqrt(max(1.0 - dot(nXY, nXY), 0.04))) + vec3(tang.x * hand * 0.14, tang.y * 0.14, 0.16 * t));
+      if (cov >= best.cov || z > best.z) {
+        best.cov = max(best.cov, cov);
+        best.z = z;
+        best.t = t;
+        best.nx = nx;
+        best.N = N;
+        best.pos = vec3(pt.x * hand, pt.y, z);
+      }
+    }
+  }
+  return best;
+}
+
+// Living Unholy Might necrotic ink & wispy chaos filaments.
+// Returns vec3(darkInk, backlitFilaments, outerFade).
+vec3 li_smoke(vec2 u, float flow, float seed, float open, float charge, float big) {
+  float fit = mix(0.82, 1.0, big);
+  vec2 uf = u / fit;
+  float lr = length(uf);
+  vec2 dir = uf / max(lr, 1e-3);
+  float openBias = li_side(seed) * uf.x * 0.12;
+  vec2 w = vec2(
+    vnoise(uf * 1.5 + vec2(seed * 7.1, flow * 0.34)) - 0.5,
+    vnoise(uf * 1.5 + vec2(-flow * 0.28, seed * 13.3)) - 0.5
+  );
+  vec2 uw = uf * vec2(0.82, 1.24) + w * 0.64;
+  vec2 drift = vec2(-dir.x * 0.38 * flow, 0.44 * flow);
+  float n1 = vnoise(uw * 1.7 + drift * 0.65 + seed * 3.7);
+  float n2 = vnoise(uw * 4.1 + drift * 1.1 - w * 0.85 + seed * 11.1);
+  float ridge = 1.0 - abs(2.0 * n2 - 1.0);
+  float env = length(uf / vec2(2.02 + 0.18 * charge, 1.46 + 0.12 * charge));
+  float fall = (1.0 - smoothstep(0.32, 0.98, env)) * smoothstep(0.72, 1.05, lr);
+  float raw = n1 * 0.64 + n2 * 0.36 + openBias - 0.4 * env;
+  float ink = smoothstep(0.2, 0.54, raw) * fall * (0.75 + 0.25 * open);
+  float fil = pow(ridge, 3.8) * smoothstep(0.22, 0.72, n1) * fall;
+  return vec3(ink, fil, fall);
 }
 `;
 
-export const GLSL = `${HEAD}${HEART}${STREAM}
+const LIGHT = `
+vec3 li_shadeCrystal(LiCrystal c, vec3 pos, float time, float seed, float charge, float ash, float crack, float flare, float isHero) {
+  vec3 V = vec3(0.0, 0.0, 1.0);
+  vec3 L1 = normalize(vec3(-0.48, -0.66, 0.58));
+  vec3 L2 = normalize(-pos + vec3(0.0, 0.0, 0.25));
+  vec3 H1 = normalize(L1 + V);
+  vec3 H2 = normalize(L2 + V);
+
+  float diff1 = max(dot(c.N, L1), 0.0);
+  float spec1 = pow(max(dot(c.N, H1), 0.0), 46.0);
+  float spec2 = pow(max(dot(c.N, H2), 0.0), 22.0);
+  float fres = pow(1.0 - max(dot(c.N, V), 0.0), 2.4);
+
+  // Blackened-iron gothic reliquary band clasping the hero Phylactery's waist.
+  float band = isHero * (1.0 - smoothstep(0.11, 0.16, abs(c.mid.y)));
+  float bandEdge = isHero * exp(-li_sq((abs(c.mid.y) - 0.135) / 0.028));
+
+  // Refracted trapped spectral soul-heart inside the obsidian crystal.
+  vec3 refP = c.mid;
+  refP.xy -= c.N.xy * 0.28;
+  float heartR = length(refP * vec3(1.25, 0.52, 1.25));
+  float beat = 0.8 + 0.2 * sin(time * 2.5 + seed * 11.0);
+  float heart = exp(-heartR * heartR * 4.5) * beat * (isHero > 0.5 ? 1.0 : 0.64) * (1.0 - 0.82 * band);
+  float core = exp(-heartR * heartR * 18.0) * beat * (1.0 - 0.9 * band);
+
+  float vein = crack > 0.01 ? pow(1.0 - abs(sin(refP.x * 14.0 + refP.y * 9.0 + seed * 7.0)), 10.0) * crack * (0.65 + 0.35 * sin(time * 14.0 + seed * 5.0)) : 0.0;
+
+  float boost = 1.0 + 0.44 * charge + 0.78 * flare;
+  vec3 soulCol = mix(LI_SOUL, LI_SOUL_HOT, clamp(core + 0.35 * flare, 0.0, 1.0));
+  vec3 col = LI_DEEP * (0.06 + 0.34 * (1.0 - c.thick) + 0.25 * diff1) * boost * (1.0 - 0.85 * band);
+  col += LI_VIOLET * (0.2 * diff1 + 0.54 * fres) * boost * (1.0 - 0.75 * band);
+  col += soulCol * (heart * 1.32 + core * 1.75) * (1.0 + 0.5 * charge + 0.9 * flare);
+  col += mix(LI_MAGENTA, vec3(1.68, 1.88, 2.08), 0.75) * spec1 * (2.0 + 0.7 * flare);
+  col += LI_MAGENTA * spec2 * 0.74 * boost * (1.0 - 0.6 * band);
+  col += mix(LI_VIOLET, LI_SOUL_HOT, 0.45 + 0.38 * isHero) * c.bevel * (0.72 + 0.45 * fres) * boost * (1.0 - 0.6 * band);
+  col += vec3(0.58, 0.5, 0.64) * (0.14 * diff1 * band + 0.8 * spec1 * band + 0.7 * bandEdge * (0.4 + 0.6 * diff1));
+  col += LI_MAGENTA * vein * 1.95;
+
+  float l = dot(col, vec3(0.3, 0.5, 0.2));
+  col = mix(col, vec3(l) * vec3(0.75, 0.78, 0.92), 0.72 * ash) * (1.0 - 0.32 * ash);
+  return col;
+}
+
 vec3 aura_lich(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
-  if (q.z == 0.0) return lich_heart(p, time, seed, q, r, s);
-  return lich_stream(p, time, seed, q, r, s);
+  float tok = max(q.x, 1.0);
+  float orbit = q.y;
+  float spin = q.z;
+  float flow = q.w;
+  float open = r.x;
+  float charge = r.y;
+  vec2 ac = li_pair(r.z);
+  float ash = ac.x;
+  float crack = ac.y;
+  vec2 sw = li_pair(r.w);
+  float sag = sw.x;
+  float wobble = (sw.y - 0.5) * 2.0;
+  float rupLev = floor(s.x / 10.0);
+  float rupAge = s.x - rupLev * 10.0;
+  vec2 pt = li_pair(s.y);
+  float voteP = pt.x;
+  float touchP = pt.y;
+  float flare = s.z;
+
+  vec2 u = p / tok;
+  float lr = length(u);
+  float px = 1.0 / tok;
+  float big = smoothstep(16.0, 34.0, tok);
+  float clear = smoothstep(1.0 - 0.75 * px, 1.0 + 0.75 * px, lr);
+  float beyond = max(lr - 1.0, 0.0);
+
+  vec3 phPos = li_orbPos(0, orbit, seed, open, sag, charge, voteP, big);
+
+  // 1. Dark Unholy Might smoke with crisp backlit violet-amethyst wisps.
+  vec3 sm = li_smoke(u, flow, seed, open, charge, big);
+  float trans = exp(-16.0 * sm.x);
+  float breathe = 0.86 + 0.14 * sin(flow * 0.85 + seed * 5.0);
+  float rimGlow = exp(-beyond / 0.15) * 0.56 * breathe * (0.85 + 0.45 * charge + 0.6 * flare);
+  vec3 back = mix(LI_VIOLET, LI_DEEP, smoothstep(0.0, 0.35, beyond)) * rimGlow;
+  back += mix(LI_VIOLET, LI_MAGENTA, sm.y) * sm.y * (1.2 + 0.75 * charge + 0.65 * flare) * exp(-beyond / 0.96);
+  // Local spectral glow illuminating the dark smoke right next to the Phylactery.
+  float phD2 = dot(u - phPos.xy, u - phPos.xy);
+  back += mix(LI_VIOLET, LI_SOUL, 0.62) * exp(-phD2 / 0.28) * (0.32 + 0.65 * sm.y) * (0.72 + 0.28 * smoothstep(-1.0, 1.0, phPos.z)) * (1.0 + 0.45 * charge + 0.7 * flare);
+  vec3 col = (back * trans + LI_VIOLET * 0.48 * trans * (1.0 - trans) * sm.z * (0.85 + 0.5 * charge)) * clear;
+
+  // Moving spectral catch-light along the token rim from the orbiting Phylactery.
+  float rimRing = exp(-li_sq((lr - 0.99) / (0.055 + 0.03 * (1.0 - big)))) * (1.0 - clear * 0.45);
+  float nearPh = exp(-length(u - phPos.xy) / 0.6) * (0.4 + 0.6 * smoothstep(-0.6, 0.8, phPos.z));
+  col += mix(LI_VIOLET, LI_SOUL, 0.62) * rimRing * (0.14 + 0.82 * nearPh) * (0.7 + 0.45 * charge + 0.75 * flare);
+
+  // 2. Vote pulse: crisp tilted curse-arc sweeping outward.
+  if (voteP > 0.002 && voteP < 0.995) {
+    float tiltRoll = -0.22 * li_side(seed) + (hash12(vec2(seed, 3.1)) - 0.5) * 0.1;
+    vec2 lp = rot2(u - vec2(0.0, 0.08), -tiltRoll);
+    vec2 pl = vec2(lp.x, lp.y / 0.56);
+    float rho = length(pl);
+    float targetR = mix(1.02, 2.25, 1.0 - li_sq(1.0 - voteP));
+    float ring = exp(-li_sq((rho - targetR) / (0.036 + 0.04 * voteP)));
+    float zRing = pl.y / max(rho, 1e-3);
+    float seenR = mix(clear, mix(0.45, 1.0, clear), smoothstep(-0.15, 0.15, zRing));
+    col += mix(LI_MAGENTA, LI_SOUL_HOT, 0.52) * ring * (1.0 - voteP) * 1.5 * seenR;
+  }
+
+  // 3. Asymmetric 3/4 Dark Gothic Bone-Iron Reliquary Spines.
+  LiRib rib = li_ribs(u, open, flow, seed, sag, wobble, big, px);
+  if (rib.cov > 0.005) {
+    float ribFront = smoothstep(0.06, 0.34, rib.z);
+    float rCov = rib.cov * mix(clear, 1.0, ribFront);
+    if (rCov > 0.005) {
+      vec3 V = vec3(0.0, 0.0, 1.0);
+      vec3 LKey = normalize(vec3(-0.42, -0.78, 0.46));
+      float diffKey = max(dot(rib.N, LKey), 0.0);
+      float specKey = pow(max(dot(rib.N, normalize(LKey + V)), 0.0), 30.0);
+      // Dynamic 3D point light from the orbiting Hero Phylactery!
+      vec3 toPh = phPos - rib.pos;
+      float dPh = length(toPh);
+      vec3 LPh = toPh / max(dPh, 0.05);
+      float attPh = 1.0 / (0.22 + dPh * dPh * 1.55);
+      float diffPh = max(dot(rib.N, LPh), 0.0) * attPh;
+      float specPh = pow(max(dot(rib.N, normalize(LPh + V)), 0.0), 34.0) * attPh;
+      float innerEdge = pow(smoothstep(0.08, -0.96, rib.nx), 1.9) * (1.0 - 0.25 * rib.t);
+      float fres = pow(1.0 - max(dot(rib.N, V), 0.0), 2.8);
+      float grain = 0.78 + 0.22 * sin(rib.t * 29.0 + seed * 11.0) * cos(rib.nx * 5.0);
+      // Distinct jagged fracture slashes across the bone when hurt (never periodic dots).
+      float boneCrack = crack > 0.01 ? (exp(-li_sq((rib.t - 0.34 - 0.09 * rib.nx) / 0.022)) + exp(-li_sq((rib.t - 0.62 + 0.08 * rib.nx) / 0.02)) * step(0.5, crack)) * crack : 0.0;
+
+      vec3 boneLit = vec3(0.012, 0.008, 0.022);
+      boneLit += LI_BONE * (0.09 * diffKey + 0.48 * specKey) * grain;
+      boneLit += mix(LI_VIOLET, LI_MAGENTA, innerEdge) * (0.72 * innerEdge + 0.16 * fres) * (0.85 + 0.55 * charge + 0.7 * flare);
+      boneLit += mix(LI_VIOLET, LI_SOUL, 0.65) * (0.88 * diffPh + 1.65 * specPh) * (0.95 + 0.5 * charge + 0.8 * flare);
+      boneLit += LI_MAGENTA * boneCrack * 1.45;
+
+      col = col * (1.0 - rCov * 0.97) + boneLit * rCov;
+    }
+  }
+
+  // 4. Braided Siphoned Soul Tether linking the token rim to the Phylactery.
+  {
+    vec2 dirPh = normalize(phPos.xy + vec2(1e-4));
+    vec2 startP = dirPh * 0.96;
+    vec2 seg = phPos.xy - startP;
+    float segLen = length(seg);
+    if (segLen > 0.08) {
+      float ht = clamp(dot(u - startP, seg) / (segLen * segLen), 0.0, 1.0);
+      vec2 tang = seg / segLen;
+      vec2 perp = vec2(-tang.y, tang.x);
+      float wave = sin(ht * PI) * (0.08 * sin(ht * 7.0 - flow * 5.4 + seed * 9.0) + 0.035 * cos(ht * 13.0 - flow * 7.5));
+      vec2 onCurve = startP + seg * ht + perp * wave;
+      float dT = length(u - onCurve);
+      float zT = mix(0.0, phPos.z, ht);
+      float seenT = mix(clear, 1.0, smoothstep(-0.08, 0.22, zT));
+      float coreW = max(0.015, 0.72 * px) * (1.0 + 0.5 * touchP);
+      float sheathW = max(0.055, 2.3 * px);
+      float envT = smoothstep(0.0, 0.14, ht) * smoothstep(1.0, 0.84, ht);
+      float pulseWave = 0.65 + 0.65 * sin(ht * 9.0 - flow * 6.5 + seed * 4.0);
+      float touchBolt = touchP > 0.01 ? exp(-li_sq((ht - (1.0 - touchP)) / 0.16)) * 2.5 * touchP : 0.0;
+      float sputter = 1.0 - ash * 0.78 * step(0.42, hash12(vec2(floor(time * 16.0), floor(ht * 8.0))));
+      float kT = envT * seenT * sputter * (0.72 + 0.65 * charge + 0.75 * flare);
+      col += (LI_SOUL_HOT * exp(-li_sq(dT / coreW)) * (0.74 * pulseWave + touchBolt) + LI_VIOLET * exp(-li_sq(dT / sheathW)) * 0.44) * kT;
+    }
+  }
+
+  // 5. The 3D Crystalline Phylactery + Orbiting Obsidian Shards.
+  // Non-constant loop bound keeps ANGLE/FXC from unrolling li_crystal 5x!
+  int maxC = charge > 0.68 ? 5 : charge > 0.34 ? 4 : 3;
+  for (int i = 0; i < maxC; i++) {
+    vec3 cPos = i == 0 ? phPos : li_orbPos(i, orbit, seed, open, sag, charge, voteP, big);
+    float fi = float(i);
+    float scale = i == 0 ? (0.4 + 0.035 * clamp(charge, 0.0, 1.2)) * mix(0.76, 1.0, big) : (0.165 + 0.025 * mod(fi, 2.0)) * mix(0.82, 1.0, big);
+    float wake = i < 3 ? 1.0 : smoothstep(i == 3 ? 0.34 : 0.68, i == 3 ? 0.56 : 0.92, charge);
+    scale *= wake;
+    if (scale < 0.02) continue;
+
+    vec2 lp = u - cPos.xy;
+    float bound = scale * 2.3;
+    if (dot(lp, lp) > bound * bound) continue;
+
+    float cVis = mix(clear, 1.0, smoothstep(-0.08, 0.14, cPos.z));
+    if (cVis <= 0.005) continue;
+
+    float yaw = i == 0 ? spin : spin * (1.35 + 0.3 * fi) * (mod(fi, 2.0) < 0.5 ? -1.0 : 1.0) + fi * 1.7;
+    float pitch = i == 0 ? 0.24 + 0.1 * sin(orbit * 0.7) + 0.26 * wobble : 0.52 * sin(orbit + fi * 2.1);
+    float roll = i == 0 ? -0.18 * li_side(seed) + 0.09 * cos(orbit) + 0.2 * wobble : fi * 0.85 + 0.35 * sin(spin * 0.5 + fi);
+    mat3 cRot = li_rot(yaw, pitch, roll);
+
+    LiCrystal c = li_crystal(lp, scale, cRot, px);
+    if (c.cov > 0.005) {
+      float cov = c.cov * cVis;
+      float op = mix(0.76, 0.98, c.thick) * cov;
+      vec3 cLit = li_shadeCrystal(c, cPos, time, seed + fi * 3.1, charge, ash, crack, flare, i == 0 ? 1.0 : 0.0);
+      float depthK = 0.74 + 0.26 * smoothstep(-1.1, 1.1, cPos.z);
+      col = col * (1.0 - op) + cLit * cov * depthK;
+    }
+  }
+
+  // 6. Rupture the Soul (score / win): jagged irregular crystalline needle rays
+  // and broken chaos fracture arcs tearing outward in 3D.
+  if (rupLev > 0.5 && rupAge < 1.5) {
+    float kLev = clamp(rupLev / 3.0, 0.35, 1.35);
+    float prog = clamp(rupAge / (0.68 + 0.16 * kLev), 0.0, 1.0);
+    float easeP = 1.0 - pow(1.0 - prog, 2.8);
+    float offLetter = mix(0.28, 1.0, smoothstep(0.45, 0.95, lr));
+
+    // A) Irregular crystalline shard-rays centred on the Phylactery (varied reach per ray).
+    vec2 hd = u - phPos.xy;
+    float hr = length(hd);
+    float ha = atan(hd.y, hd.x);
+    float rCell = floor((ha / LI_TAU + 0.5) * 14.0);
+    float rFr = fract((ha / LI_TAU + 0.5) * 14.0) - 0.5;
+    float rh1 = hash12(vec2(mod(rCell, 14.0), seed * 19.3));
+    float rh2 = hash12(vec2(mod(rCell, 14.0) + 0.4, seed * 7.1));
+    float rayW = 0.09 + 0.07 * rh2;
+    float rayReach = (0.35 + 0.85 * rh1 * rh1) * (0.75 + 0.35 * kLev);
+    float ray = exp(-li_sq((rFr - (rh2 - 0.5) * 0.45) / rayW)) * (1.0 - smoothstep(0.0, rayReach, hr));
+    float starFade = smoothstep(0.0, 0.025, rupAge) * exp(-rupAge * 5.6);
+    float corePt = exp(-hr / 0.085) * 1.9 + exp(-hr / 0.22) * 0.38;
+    col += (LI_SOUL_HOT * (corePt + ray * 2.5) + LI_VIOLET * exp(-hr / 0.42) * 0.38) * starFade * (0.95 + 0.55 * kLev) * offLetter;
+
+    // B) Broken jagged chaos fracture arcs tearing outward in the tilted 3D plane.
+    float tiltRoll = -0.22 * li_side(seed) + (hash12(vec2(seed, 3.1)) - 0.5) * 0.1;
+    vec2 lp = rot2(u - vec2(0.0, 0.08), -tiltRoll);
+    vec2 pl = vec2(lp.x, lp.y / 0.56);
+    float rho = length(pl);
+    float phi = atan(pl.y, pl.x);
+    float ringR = mix(0.96, 2.38 + 0.45 * kLev, easeP);
+    float f1 = 0.5 + 0.3 * sin(phi * 5.0 + seed * 19.0) + 0.2 * cos(phi * 9.0 - prog * 3.0 + seed * 7.0);
+    float f2 = 0.5 + 0.5 * sin(phi * 13.0 + seed * 31.0 - prog * 4.0);
+    float dR = rho - (ringR + (f1 - 0.5) * 0.36);
+    float razor = exp(-li_sq(dR / (0.02 + 0.016 * prog)));
+    float wake = dR < 0.0 ? exp(dR / 0.15) * 0.42 : 0.0;
+    float gaps = smoothstep(0.38, 0.7, f1 * 0.65 + f2 * 0.35);
+    float fade = smoothstep(0.04, 0.12, rupAge) * (1.0 - smoothstep(0.32, 1.0, prog));
+    float zR = pl.y / max(rho, 1e-3);
+    float seenR = mix(clear, mix(0.35, 1.0, clear), smoothstep(-0.15, 0.15, zR));
+    vec3 arcCol = mix(LI_VIOLET, LI_SOUL_HOT, razor * (1.0 - 0.55 * prog));
+    col += arcCol * (razor * 1.7 + wake * f2) * gaps * fade * (1.0 + 0.65 * kLev) * seenR * offLetter;
+  }
+
+  if (ash > 0.01) {
+    float l = dot(col, vec3(0.3, 0.5, 0.2));
+    col = mix(col, vec3(l) * vec3(0.76, 0.78, 0.88), 0.55 * ash) * (1.0 - 0.25 * ash);
+  }
+  return col;
 }
 `;
+
+const DARK = `
+vec4 shade_lich(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
+  float tok = max(q.x, 1.0);
+  vec2 u = p / tok;
+  float big = smoothstep(16.0, 34.0, tok);
+  float fit = mix(0.82, 1.0, big);
+  float env = length(u / (vec2(2.15, 1.62) * fit));
+  if (env >= 1.0) return vec4(0.0);
+
+  float orbit = q.y;
+  float spin = q.z;
+  float flow = q.w;
+  float open = r.x;
+  float charge = r.y;
+  vec2 sw = li_pair(r.w);
+  float sag = sw.x;
+  float wobble = (sw.y - 0.5) * 2.0;
+  float voteP = li_pair(s.y).x;
+
+  float lr = length(u);
+  float px = 1.0 / tok;
+  float clear = smoothstep(1.0 - 0.75 * px, 1.0 + 0.75 * px, lr);
+  float over = 1.0 - clear;
+  float keepCenter = smoothstep(0.48, 0.82, lr);
+
+  vec4 outS = vec4(0.0);
+
+  // 1. Living pitch-black necrotic ink pockets around the token & open flank.
+  vec3 sm = li_smoke(u, flow, seed, open, charge, big);
+  float smA = smoothstep(0.03, 0.48, sm.x) * 0.94 * clear;
+  smA *= 1.0 - smoothstep(0.76, 1.0, env);
+  float rimCreep = smoothstep(0.32, 0.76, sm.x) * over * keepCenter * 0.48;
+  float darkA = max(smA, rimCreep);
+  vec3 smCol = vec3(0.008, 0.003, 0.018);
+  outS = vec4(smCol * darkA, darkA);
+
+  // 2. Pitch-dark silhouette of the 4 Gothic Bone-Iron Reliquary Spines.
+  LiRib rib = li_ribs(u, open, flow, seed, sag, wobble, big, px);
+  if (rib.cov > 0.005) {
+    float ribFront = smoothstep(0.06, 0.34, rib.z);
+    float rCov = rib.cov * mix(clear, 1.0, ribFront);
+    float rA = rCov * 0.97;
+    vec3 rCol = vec3(0.014, 0.009, 0.026);
+    outS = vec4(rCol * rA + outS.rgb * (1.0 - rA), rA + outS.a * (1.0 - rA));
+  }
+
+  // 3. Solid dark obsidian body of the Crystalline Phylactery + shards,
+  // plus soft contact shadow cast onto the lower rim when orbiting in front.
+  vec3 phPos = li_orbPos(0, orbit, seed, open, sag, charge, voteP, big);
+  if (phPos.z > 0.05 && over > 0.0) {
+    vec2 shD = (u - vec2(0.07, 0.09)) - phPos.xy;
+    float shR = length(shD * vec2(1.0, 0.58));
+    float phSh = exp(-li_sq(shR / 0.46)) * 0.58 * smoothstep(0.05, 0.42, phPos.z) * over * keepCenter;
+    outS = vec4(outS.rgb * (1.0 - phSh), outS.a + (1.0 - outS.a) * phSh);
+  }
+
+  int maxC = charge > 0.68 ? 5 : charge > 0.34 ? 4 : 3;
+  for (int i = 0; i < maxC; i++) {
+    vec3 cPos = i == 0 ? phPos : li_orbPos(i, orbit, seed, open, sag, charge, voteP, big);
+    float fi = float(i);
+    float scale = i == 0 ? (0.4 + 0.035 * clamp(charge, 0.0, 1.2)) * mix(0.76, 1.0, big) : (0.165 + 0.025 * mod(fi, 2.0)) * mix(0.82, 1.0, big);
+    float wake = i < 3 ? 1.0 : smoothstep(i == 3 ? 0.34 : 0.68, i == 3 ? 0.56 : 0.92, charge);
+    scale *= wake;
+    if (scale < 0.02) continue;
+
+    vec2 lp = u - cPos.xy;
+    float bound = scale * 2.3;
+    if (dot(lp, lp) > bound * bound) continue;
+
+    float cVis = mix(clear, 1.0, smoothstep(-0.08, 0.14, cPos.z));
+    if (cVis <= 0.005) continue;
+
+    float yaw = i == 0 ? spin : spin * (1.35 + 0.3 * fi) * (mod(fi, 2.0) < 0.5 ? -1.0 : 1.0) + fi * 1.7;
+    float pitch = i == 0 ? 0.24 + 0.1 * sin(orbit * 0.7) + 0.26 * wobble : 0.52 * sin(orbit + fi * 2.1);
+    float roll = i == 0 ? -0.18 * li_side(seed) + 0.09 * cos(orbit) + 0.2 * wobble : fi * 0.85 + 0.35 * sin(spin * 0.5 + fi);
+    mat3 cRot = li_rot(yaw, pitch, roll);
+
+    LiCrystal c = li_crystal(lp, scale, cRot, px);
+    if (c.cov > 0.005) {
+      float cov = c.cov * cVis;
+      float cA = mix(0.72, 0.97, c.thick) * cov * mix(1.0, 0.45 + 0.55 * keepCenter, over);
+      vec3 cCol = vec3(0.014, 0.004, 0.036);
+      outS = vec4(cCol * cA + outS.rgb * (1.0 - cA), cA + outS.a * (1.0 - cA));
+    }
+  }
+
+  return outS;
+}
+`;
+
+export const GLSL = FIELD + LIGHT;
+export const SHADE = FIELD + DARK;

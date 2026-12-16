@@ -92,6 +92,8 @@ export async function boot(asked: URLSearchParams) {
     if (want === 'each' || (AURAS as readonly string[]).includes(want)) auraTrial.kind = want as typeof auraTrial.kind;
     // (With a shuffle, everyone's are dealt by its roll.)
     if (Number(given.looks) > 0) auraTrial.seed = Number(given.looks);
+    // (&aurawho=<name>: that player's alone, as the auras bench's places show one, ./auraMoments.ts.)
+    auraTrial.only = asked.get('aurawho') ?? '';
   } else if (Number(given.looks) > 0) {
     // Or a shuffle's: about half, by the roll and their names.
     const { auraTrial } = await import('../../lib/auraTrial.svelte.ts');
@@ -149,13 +151,6 @@ export async function boot(asked: URLSearchParams) {
   const met = built.met ?? 5;
   const before = typeof met === 'number' ? engine.items.slice(0, met) : engine.items.filter((it) => met.includes(it.name));
   for (const it of before) meet(it.id, at - 86_400_000, at + 1);
-  // Items new with the newest release, stamped as a refresh stamps them (the frame's own copy of the items), some of them met.
-  if (built.released) {
-    const { RELEASES } = await import('../../lib/releases.ts');
-    const came = engine.items.slice(engine.items.length - built.released.count);
-    for (const it of came) it.added = RELEASES.at(-1)!.from;
-    for (const it of came.slice(0, built.released.met)) meet(it.id, at - 86_400_000, at + 1);
-  }
   storage.writeKey(codex.CODEX_KEY, codex.serializeCodex(c));
   // Its Delve runs, oldest first, this one last.
   records.resetRecords();
@@ -242,6 +237,8 @@ export async function boot(asked: URLSearchParams) {
   mount(Root, { target: document.getElementById('app')!, props: { qaInside: Crash } });
   // The pointers bench's seats: this one's pointer to the bench, or another's from it (./pointerRelay.ts).
   if (asked.has('pointers')) await (await import('./pointerRelay.ts')).relayPointers(asked, { session });
+  // The auras bench's places: what its buttons play, felt by the aura worn here (./auraMoments.ts).
+  if (asked.has('auramoments')) (await import('./auraMoments.ts')).hearAuraMoments();
 
   // A question's pictures, made as the host makes them and taken in as each
   // device takes them in, sealed or not (lib/media.svelte.ts).

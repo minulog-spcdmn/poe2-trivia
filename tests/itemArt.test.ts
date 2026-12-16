@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { allArt, type Item } from '../src/lib/game.ts';
 import { artScale, ITEM_THUMBS as THUMBS } from '../src/lib/ui-paths.ts';
 import { webpSize as parse } from '../scripts/webp-size.mjs';
+import { gameDir, outName, STEAM_DIR } from '../scripts/game-files.mjs';
 
 /** An original's width and height (the WebP files in art-source/). */
 const webpSize = (file: string): [number, number] => parse(readFileSync(file), file) as [number, number];
@@ -54,6 +55,18 @@ test('every item (and each of its variants) has its original art (its size in it
       assert.ok(Math.abs(tw / th - W / H) < 0.05, `${it.name}: ${t} px copy keeps its shape`);
     }
   }
+});
+
+test("every picture's path in the game (art-source/sources.json, scripts/game-art.py) is known, for it alone", () => {
+  const sources: Record<string, string> = JSON.parse(readFileSync(join(ROOT, 'art-source', 'sources.json'), 'utf8'));
+  assert.deepEqual(Object.keys(sources).sort(), arts.map((it) => it.art).sort(), 'npm run fetch-data');
+  for (const [id, src] of Object.entries(sources)) assert.match(src, /^[\w' -]+(\/[\w' -]+)*\.webp$/, `${id}: ${src}`);
+});
+
+test("a game file's name in game-files.mjs's out folder is its path, each / as @; the game's folder is POE2_DIR, else Steam's", () => {
+  assert.equal(outName('Art/2DItems/Belts/Uniques/Mageblood.dds'), 'Art@2DItems@Belts@Uniques@Mageblood.dds');
+  assert.equal(gameDir({ POE2_DIR: 'D:/Games/PoE2' }), 'D:/Games/PoE2');
+  assert.equal(gameDir({}), STEAM_DIR);
 });
 
 test('items up to 2 x 2 cells get 4 pixels per art pixel, larger ones 2', () => {

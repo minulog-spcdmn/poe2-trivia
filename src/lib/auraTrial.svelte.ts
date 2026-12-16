@@ -4,12 +4,13 @@
 // before players can earn their own. Each their own (dealt in an order the
 // desk's shuffle rolls, when it has), or everyone the one picked. Or the
 // shuffle's alone: about half wear one, picked by the roll `seed` and their
-// name, as a real room might be.
+// name, as a real room might be. `only`: worn by that player alone (the
+// auras bench's places, qa/benches/auras.ts), the rest bare.
 
 import { WORN, type AuraKind } from './auraKinds';
 import { seededRandom } from './patches';
 
-export const auraTrial = $state({ kind: '' as '' | 'each' | 'mix' | AuraKind, seed: 0 });
+export const auraTrial = $state({ kind: '' as '' | 'each' | 'mix' | AuraKind, seed: 0, only: '' });
 
 /** Each their own: in turn, as names first show, so a room of up to sixteen never has two alike. */
 const given = new Map<string, AuraKind>();
@@ -17,7 +18,7 @@ const given = new Map<string, AuraKind>();
 /** The aura `name` wears on the desk, if any. */
 export function trialAura(name: string): AuraKind | null {
   const k = auraTrial.kind;
-  if (!k) return null;
+  if (!k || (auraTrial.only && name !== auraTrial.only)) return null;
   if (k === 'mix') {
     // FNV-1a over the roll and the name.
     let h = 2166136261 ^ auraTrial.seed;

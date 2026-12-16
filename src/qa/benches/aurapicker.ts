@@ -11,7 +11,7 @@ export const aurapicker: PieceBench = {
   kind: 'piece',
   key: 'aurapicker',
   label: 'Aura picker',
-  about: 'The auras beside the class sigils, on the achievements page and in the settings: one found worn with a click, one not found saying how it’s found.',
+  about: 'The auras beside the class sigils, on the achievements page and in the settings: one found worn with a click, one not found greyed and not clickable, naming how it’s found on hover.',
   files: ['src/components/AuraPicker.svelte', 'src/components/SigilPicker.svelte', 'src/lib/auraKinds.ts', 'src/lib/auraStore.ts', 'src/lib/auraEngraving.ts', 'src/lib/auraInk.ts'],
   cell: 560,
   controls: [

@@ -10,6 +10,17 @@
   "h": 212
  },
  {
+  "id": "bf01d6312086",
+  "name": "Abyssus",
+  "base": "Goliath Greathelm",
+  "group": "Helmets",
+  "category": "Helmets",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
+ },
+ {
   "id": "e32858890c3c",
   "name": "Adonia's Ego",
   "base": "Siphoning Wand",
@@ -20,14 +31,15 @@
   "h": 316
  },
  {
-  "id": "8d76fb43906f",
-  "name": "Aerisvane's Wings",
-  "base": "Burnished Gauntlets",
-  "group": "Gloves",
-  "category": "Gloves & Boots",
+  "id": "9040123281ce",
+  "name": "Aegis Aurora",
+  "base": "Deified Crest Shield",
+  "group": "Shields",
+  "category": "Off-Hands",
   "kind": "unique",
   "w": 212,
-  "h": 212
+  "h": 316,
+  "added": "2026-12-14"
  },
  {
   "id": "b178533b1fdd",
@@ -38,6 +50,17 @@
   "kind": "unique",
   "w": 108,
   "h": 108
+ },
+ {
+  "id": "3545ffa492d6",
+  "name": "Agnar",
+  "base": "Vampiric Longsword",
+  "group": "Two-Handed Swords",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 420,
+  "added": "2026-12-14"
  },
  {
   "id": "f1c40ceb7386",
@@ -60,6 +83,17 @@
   "h": 108
  },
  {
+  "id": "3b8b1635258f",
+  "name": "Ako's Answer",
+  "base": "Barrier Quarterstaff",
+  "group": "Quarterstaves",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 108,
+  "h": 420,
+  "added": "2026-12-14"
+ },
+ {
   "id": "e8da2b2374f9",
   "name": "Alkem Eira",
   "base": "Blazon Crest Shield",
@@ -72,7 +106,7 @@
  {
   "id": "bf98653c6cd8",
   "name": "Alpha's Howl",
-  "base": "Armoured Cap",
+  "base": "Plumed Cap",
   "group": "Helmets",
   "category": "Helmets",
   "kind": "unique",
@@ -98,6 +132,17 @@
   "kind": "unique",
   "w": 212,
   "h": 212
+ },
+ {
+  "id": "99aeead9c849",
+  "name": "Ancestral Arbalest",
+  "base": "Piercing Crossbow",
+  "group": "Crossbows",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 420,
+  "added": "2026-12-14"
  },
  {
   "id": "907a51822f9e",
@@ -160,6 +205,16 @@
   "h": 108
  },
  {
+  "id": "8ddecd86f546",
+  "name": "Arbiter's Reach",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
+ },
+ {
   "id": "5022dba37aa6",
   "name": "Arjun's Medal",
   "base": "Dexterity Lineage Support",
@@ -178,6 +233,17 @@
   "kind": "unique",
   "w": 212,
   "h": 316
+ },
+ {
+  "id": "482b351dfcfe",
+  "name": "Ashcaller",
+  "base": "Searing Wand",
+  "group": "Wands",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 108,
+  "h": 316,
+  "added": "2026-12-14"
  },
  {
   "id": "37a862103bc4",
@@ -352,7 +418,7 @@
  {
   "id": "570b7264aa34",
   "name": "Beetlebite",
-  "base": "Velour Shoes",
+  "base": "Threaded Shoes",
   "group": "Boots",
   "category": "Gloves & Boots",
   "kind": "unique",
@@ -378,6 +444,39 @@
   "kind": "unique",
   "w": 212,
   "h": 316
+ },
+ {
+  "id": "ec0573fce11a",
+  "name": "Belmund's Bandolier",
+  "base": "Loaded Belt",
+  "group": "Belts",
+  "category": "Amulets & Belts",
+  "kind": "unique",
+  "w": 212,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
+  "id": "6dff94e05124",
+  "name": "Belmund's Bane",
+  "base": "Winged Dagger",
+  "group": "Daggers",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 108,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
+  "id": "21d9183f0e94",
+  "name": "Benevolence",
+  "base": "Commander Sword",
+  "group": "One-Handed Swords",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
  },
  {
   "id": "4c76d3ecbb84",
@@ -496,8 +595,8 @@
   "group": "Rings",
   "category": "Rings",
   "kind": "unique",
-  "w": 80,
-  "h": 80
+  "w": 108,
+  "h": 108
  },
  {
   "id": "de24fc3fa77b",
@@ -570,6 +669,28 @@
   "h": 212
  },
  {
+  "id": "32bdcccb17a0",
+  "name": "Bluetongue",
+  "base": "Shortsword",
+  "group": "One-Handed Swords",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
+  "id": "39d7a4efa069",
+  "name": "Bonemeld",
+  "base": "Gold Amulet",
+  "group": "Amulets",
+  "category": "Amulets & Belts",
+  "kind": "unique",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "9a1cd8bf4dfa",
   "name": "Bones of Ullr",
   "base": "Lattice Sandals",
@@ -598,6 +719,26 @@
   "kind": "unique",
   "w": 212,
   "h": 316
+ },
+ {
+  "id": "be2a2d4b99a3",
+  "name": "Breachlord's Amalgam",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
+ },
+ {
+  "id": "5688c8642ccd",
+  "name": "Breachlord's Rift",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
  },
  {
   "id": "221d5a00b72c",
@@ -648,16 +789,6 @@
   "kind": "unique",
   "w": 212,
   "h": 212
- },
- {
-  "id": "2e7958a5d0be",
-  "name": "Brutus' Brain",
-  "base": "Strength Lineage Support",
-  "group": "Strength",
-  "category": "Lineage Gems",
-  "kind": "gem",
-  "w": 108,
-  "h": 108
  },
  {
   "id": "ab1185e0c96f",
@@ -718,6 +849,17 @@
   "kind": "unique",
   "w": 212,
   "h": 316
+ },
+ {
+  "id": "88acf8bc9fd8",
+  "name": "Caged Mammoth",
+  "base": "Titan Mitts",
+  "group": "Gloves",
+  "category": "Gloves & Boots",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
  },
  {
   "id": "5dc79d215b2b",
@@ -872,7 +1014,7 @@
  {
   "id": "27ca2492e998",
   "name": "Collapsing Horizon",
-  "base": "Wyrm Quarterstaff",
+  "base": "Aeonic Quarterstaff",
   "group": "Quarterstaves",
   "category": "Two-Handed Weapons",
   "kind": "unique",
@@ -970,6 +1112,17 @@
   "h": 108
  },
  {
+  "id": "b469c9712efa",
+  "name": "Cradle of Blood",
+  "base": "Anemic Flask",
+  "group": "Flasks",
+  "category": "Flasks, Charms, Jewels, Relics & Tablets",
+  "kind": "unique",
+  "w": 105,
+  "h": 212,
+  "added": "2026-12-14"
+ },
+ {
   "id": "c06bd6784083",
   "name": "Crest of Ardura",
   "base": "Jingling Crest Shield",
@@ -1050,6 +1203,17 @@
   "h": 420
  },
  {
+  "id": "3cba9eafef5e",
+  "name": "Daresso's Defiance",
+  "base": "Gladiator Armour",
+  "group": "Body Armours",
+  "category": "Body Armours",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
   "id": "24c1ee9e72f5",
   "name": "Daresso's Passion",
   "base": "Strength Lineage Support",
@@ -1080,6 +1244,17 @@
   "h": 212
  },
  {
+  "id": "15dfbdc25cdd",
+  "name": "Darktongue's Reproach",
+  "base": "Intelligence Lineage Support",
+  "group": "Intelligence",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "7665fff1950c",
   "name": "Death Articulated",
   "base": "Ornate Gauntlets",
@@ -1098,6 +1273,17 @@
   "kind": "unique",
   "w": 108,
   "h": 108
+ },
+ {
+  "id": "5040df0504e8",
+  "name": "Death's Hand",
+  "base": "Clasped Sceptre",
+  "group": "Sceptres",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
  },
  {
   "id": "37f09680f1fb",
@@ -1300,6 +1486,17 @@
   "h": 212
  },
  {
+  "id": "18389d51f94f",
+  "name": "Dreadroar",
+  "base": "Bloodstone Amulet",
+  "group": "Amulets",
+  "category": "Amulets & Belts",
+  "kind": "unique",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "e868e2358abf",
   "name": "Dream Fragments",
   "base": "Sapphire Ring",
@@ -1308,6 +1505,17 @@
   "kind": "unique",
   "w": 108,
   "h": 108
+ },
+ {
+  "id": "a28e7ef67696",
+  "name": "Dreamer's Benediction",
+  "base": "Spiral Wraps",
+  "group": "Gloves",
+  "category": "Gloves & Boots",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
  },
  {
   "id": "643f2ad64b17",
@@ -1350,6 +1558,17 @@
   "h": 420
  },
  {
+  "id": "aa3628c752b6",
+  "name": "Duskblight",
+  "base": "Bold Sabatons",
+  "group": "Boots",
+  "category": "Gloves & Boots",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
+ },
+ {
   "id": "c9251d8fde69",
   "name": "Dustbloom",
   "base": "Studded Vest",
@@ -1368,6 +1587,17 @@
   "kind": "unique",
   "w": 108,
   "h": 420
+ },
+ {
+  "id": "78f8474c5604",
+  "name": "Edge of Confluence",
+  "base": "Arced Blade",
+  "group": "Two-Handed Swords",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 420,
+  "added": "2026-12-14"
  },
  {
   "id": "440f13f87d4f",
@@ -1408,6 +1638,17 @@
   "kind": "unique",
   "w": 212,
   "h": 212
+ },
+ {
+  "id": "b2e24f1353e2",
+  "name": "Elysium",
+  "base": "Sickle Sword",
+  "group": "One-Handed Swords",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
  },
  {
   "id": "9c04db4ae6d6",
@@ -1458,6 +1699,27 @@
   "kind": "unique",
   "w": 212,
   "h": 212
+ },
+ {
+  "id": "cc870121f0aa",
+  "name": "Ervig's Cane",
+  "base": "Druidic Staff",
+  "group": "Staves",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 108,
+  "h": 420,
+  "added": "2026-12-14"
+ },
+ {
+  "id": "edf69327c6af",
+  "name": "Esh's Prowess",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
  },
  {
   "id": "9d10294069b0",
@@ -1568,6 +1830,28 @@
   "kind": "unique",
   "w": 212,
   "h": 316
+ },
+ {
+  "id": "5523a1dcab5f",
+  "name": "Fellflight",
+  "base": "Stellar Amulet",
+  "group": "Amulets",
+  "category": "Amulets & Belts",
+  "kind": "unique",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
+  "id": "d9cff76fa070",
+  "name": "Fidelio",
+  "base": "Shaded Mask",
+  "group": "Helmets",
+  "category": "Helmets",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
  },
  {
   "id": "eaad6e22351f",
@@ -1834,6 +2118,17 @@
   ]
  },
  {
+  "id": "2f9c90352a96",
+  "name": "Grasp of Undeath",
+  "base": "Galvanic Wand",
+  "group": "Wands",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 108,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
   "id": "749e1e15a9b6",
   "name": "Gravebind",
   "base": "Rope Cuffs",
@@ -1844,6 +2139,17 @@
   "h": 212
  },
  {
+  "id": "0200ecdda2d5",
+  "name": "Greatwolf's Bane",
+  "base": "Strength Lineage Support",
+  "group": "Strength",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "f25e20a3ba4f",
   "name": "Greed's Embrace",
   "base": "Vaal Cuirass",
@@ -1852,6 +2158,17 @@
   "kind": "unique",
   "w": 212,
   "h": 316
+ },
+ {
+  "id": "cf89cbe454f0",
+  "name": "Greentusk",
+  "base": "Sanctuary Sword",
+  "group": "One-Handed Swords",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
  },
  {
   "id": "b74034572338",
@@ -1950,6 +2267,17 @@
   "h": 316
  },
  {
+  "id": "87e7e98cfb50",
+  "name": "Hand of Weeping Black",
+  "base": "Rattling Sceptre",
+  "group": "Sceptres",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
   "id": "57fd6259ef23",
   "name": "Hand of Wisdom and Action",
   "base": "Spiral Wraps",
@@ -2030,6 +2358,16 @@
   "h": 108
  },
  {
+  "id": "e69d23e6d76a",
+  "name": "Her Declaration",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
+ },
+ {
   "id": "11fdf376093e",
   "name": "Heroic Tragedy",
   "base": "Timeless Jewel",
@@ -2040,6 +2378,17 @@
   "h": 108
  },
  {
+  "id": "5b97988f6e07",
+  "name": "Hiltless",
+  "base": "Arced Blade",
+  "group": "Two-Handed Swords",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 420,
+  "added": "2026-12-14"
+ },
+ {
   "id": "300dbe04b4eb",
   "name": "Hinekora's Sight",
   "base": "Stellar Amulet",
@@ -2048,6 +2397,17 @@
   "kind": "unique",
   "w": 108,
   "h": 108
+ },
+ {
+  "id": "78b31ffe34b8",
+  "name": "Hinekora's Will",
+  "base": "Stellar Amulet",
+  "group": "Amulets",
+  "category": "Amulets & Belts",
+  "kind": "unique",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
  },
  {
   "id": "33b52b8003ae",
@@ -2061,7 +2421,7 @@
  },
  {
   "id": "fc5d4dab13a2",
-  "name": "Horns of Bynden",
+  "name": "Horns of Brynden",
   "base": "Rusted Greathelm",
   "group": "Helmets",
   "category": "Helmets",
@@ -2090,9 +2450,20 @@
   "h": 420
  },
  {
+  "id": "77749157ad7e",
+  "name": "Hyrri's Draw",
+  "base": "Dexterity Lineage Support",
+  "group": "Dexterity",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "957149bb83b3",
   "name": "Hyrri's Ire",
-  "base": "Armoured Vest",
+  "base": "Adorned Coat",
   "group": "Body Armours",
   "category": "Body Armours",
   "kind": "unique",
@@ -2190,6 +2561,17 @@
   "h": 108
  },
  {
+  "id": "a36eea2f4999",
+  "name": "Innocence's Ambition",
+  "base": "Strength Lineage Support",
+  "group": "Strength",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "c3051b59f287",
   "name": "Innsmouth",
   "base": "Shabby Hood",
@@ -2212,7 +2594,7 @@
  {
   "id": "a5d4a1597f2e",
   "name": "Irongrasp",
-  "base": "Vagabond Armour",
+  "base": "Knight Armour",
   "group": "Body Armours",
   "category": "Body Armours",
   "kind": "unique",
@@ -2300,6 +2682,17 @@
   "h": 108
  },
  {
+  "id": "7b39d29e71da",
+  "name": "Kaom's Roots",
+  "base": "Monument Greaves",
+  "group": "Boots",
+  "category": "Gloves & Boots",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
+ },
+ {
   "id": "2c10304a148e",
   "name": "Keelhaul",
   "base": "Linen Belt",
@@ -2332,22 +2725,12 @@
  {
   "id": "a4a9418eab55",
   "name": "Killjoy",
-  "base": "Linen Wraps",
+  "base": "Buckled Wraps",
   "group": "Gloves",
   "category": "Gloves & Boots",
   "kind": "unique",
   "w": 212,
   "h": 212
- },
- {
-  "id": "6edd5cefac6b",
-  "name": "Kingsguard",
-  "base": "Full Plate",
-  "group": "Body Armours",
-  "category": "Body Armours",
-  "kind": "unique",
-  "w": 212,
-  "h": 316
  },
  {
   "id": "ae75143d1a0b",
@@ -2510,6 +2893,17 @@
   "h": 212
  },
  {
+  "id": "a7a81e54d6aa",
+  "name": "Lundara's Gale",
+  "base": "Intelligence Lineage Support",
+  "group": "Intelligence",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "b6ef5d18c80e",
   "name": "Lycosidae",
   "base": "Rampart Tower Shield",
@@ -2538,6 +2932,17 @@
   "kind": "unique",
   "w": 212,
   "h": 316
+ },
+ {
+  "id": "2c248d9387cf",
+  "name": "Makoto",
+  "base": "Cursed Blade",
+  "group": "Two-Handed Swords",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 420,
+  "added": "2026-12-14"
  },
  {
   "id": "4fbe9975131f",
@@ -2600,6 +3005,16 @@
   "h": 420
  },
  {
+  "id": "7877e07a7b0e",
+  "name": "Medved's Felling",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
+ },
+ {
   "id": "857038c53cc5",
   "name": "Megalomaniac",
   "base": "Diamond",
@@ -2620,6 +3035,17 @@
   "h": 108
  },
  {
+  "id": "a41b279a8a82",
+  "name": "Meginord's Pride",
+  "base": "Strength Lineage Support",
+  "group": "Strength",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "9f3142546cea",
   "name": "Melting Maelstrom",
   "base": "Ultimate Mana Flask",
@@ -2632,7 +3058,7 @@
  {
   "id": "f086b105b3f7",
   "name": "Midnight Braid",
-  "base": "Rawhide Belt",
+  "base": "Linen Belt",
   "group": "Belts",
   "category": "Amulets & Belts",
   "kind": "unique",
@@ -2680,6 +3106,17 @@
   "h": 316
  },
  {
+  "id": "f5e06f3a8afb",
+  "name": "Molten Tenet",
+  "base": "Plate Belt",
+  "group": "Belts",
+  "category": "Amulets & Belts",
+  "kind": "unique",
+  "w": 212,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "0b6a4d19944d",
   "name": "Morgana's Tempest",
   "base": "Intelligence Lineage Support",
@@ -2698,6 +3135,16 @@
   "kind": "unique",
   "w": 212,
   "h": 316
+ },
+ {
+  "id": "a88497a42629",
+  "name": "Mórrigan's Insight",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
  },
  {
   "id": "d62923244136",
@@ -2770,6 +3217,17 @@
   "h": 108
  },
  {
+  "id": "fbd4f93e34a8",
+  "name": "Ngamahu's Fire",
+  "base": "Strength Lineage Support",
+  "group": "Strength",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "25ab466cb6de",
   "name": "Nightfall",
   "base": "Glacial Fortress",
@@ -2780,6 +3238,17 @@
   "h": 420
  },
  {
+  "id": "d31328fab9cf",
+  "name": "Nighthowl",
+  "base": "Lunar Amulet",
+  "group": "Amulets",
+  "category": "Amulets & Belts",
+  "kind": "unique",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "5472d9b10ebb",
   "name": "Nightscale",
   "base": "Pauascale Gloves",
@@ -2788,6 +3257,17 @@
   "kind": "unique",
   "w": 212,
   "h": 212
+ },
+ {
+  "id": "9f86e5e75fc6",
+  "name": "Nightwalker",
+  "base": "Frayed Shoes",
+  "group": "Boots",
+  "category": "Gloves & Boots",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
  },
  {
   "id": "75a2b75af089",
@@ -2840,6 +3320,26 @@
   "h": 108
  },
  {
+  "id": "0438b92dcc30",
+  "name": "Olroth's Conviction",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
+ },
+ {
+  "id": "ae06effae741",
+  "name": "Olroth's Hubris",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
+ },
+ {
   "id": "8ff9c95204fb",
   "name": "Olroth's Resolve",
   "base": "Ultimate Life Flask",
@@ -2880,6 +3380,17 @@
   "h": 108
  },
  {
+  "id": "837493c6c6ea",
+  "name": "Oro's Sacrifice",
+  "base": "Twilight Longsword",
+  "group": "Two-Handed Swords",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 420,
+  "added": "2026-12-14"
+ },
+ {
   "id": "a2539c6dfcfe",
   "name": "Painter's Servant",
   "base": "Torn Gloves",
@@ -2888,6 +3399,17 @@
   "kind": "unique",
   "w": 212,
   "h": 212
+ },
+ {
+  "id": "6c0d51b695c1",
+  "name": "Pale Sovereign's Demand",
+  "base": "Diamond",
+  "group": "Jewels",
+  "category": "Flasks, Charms, Jewels, Relics & Tablets",
+  "kind": "unique",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
  },
  {
   "id": "a57b54a0214f",
@@ -2918,6 +3440,17 @@
   "kind": "unique",
   "w": 212,
   "h": 316
+ },
+ {
+  "id": "f46a53a994cb",
+  "name": "Penance",
+  "base": "Conscripted Instrument",
+  "group": "Crossbows",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 420,
+  "added": "2026-12-14"
  },
  {
   "id": "f5657f8f17fa",
@@ -2970,6 +3503,16 @@
   "h": 212
  },
  {
+  "id": "8d76fb43906f",
+  "name": "Pledge of Absolution",
+  "base": "Burnished Gauntlets",
+  "group": "Gloves",
+  "category": "Gloves & Boots",
+  "kind": "unique",
+  "w": 212,
+  "h": 212
+ },
+ {
   "id": "9be25d726ebb",
   "name": "Polcirkeln",
   "base": "Sapphire Ring",
@@ -2992,7 +3535,7 @@
  {
   "id": "0fc7088f0100",
   "name": "Pragmatism",
-  "base": "Explorer Armour",
+  "base": "Maji Platemail",
   "group": "Body Armours",
   "category": "Body Armours",
   "kind": "unique",
@@ -3036,6 +3579,16 @@
   "group": "Rings",
   "category": "Rings",
   "kind": "unique",
+  "w": 108,
+  "h": 108
+ },
+ {
+  "id": "8a13223d7970",
+  "name": "Prototype Seventeen",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
   "w": 108,
   "h": 108
  },
@@ -3140,6 +3693,17 @@
   "h": 316
  },
  {
+  "id": "ec7fc6216d1d",
+  "name": "Redbeak",
+  "base": "Shortsword",
+  "group": "One-Handed Swords",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
   "id": "fdfee2778444",
   "name": "Redblade Banner",
   "base": "Heraldric Tower Shield",
@@ -3170,6 +3734,17 @@
   "h": 316
  },
  {
+  "id": "df42e25e5b4b",
+  "name": "Reins of the Lord",
+  "base": "Scarlet Pendant",
+  "group": "Amulets",
+  "category": "Amulets & Belts",
+  "kind": "unique",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "15909f147e15",
   "name": "Revered Resin",
   "base": "Amber Amulet",
@@ -3198,6 +3773,17 @@
   "kind": "gem",
   "w": 108,
   "h": 108
+ },
+ {
+  "id": "2bfd4000c69f",
+  "name": "Riptide",
+  "base": "Seaglass Spear",
+  "group": "Spears",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 108,
+  "h": 420,
+  "added": "2026-12-14"
  },
  {
   "id": "d9349487da29",
@@ -3268,6 +3854,17 @@
   "kind": "unique",
   "w": 212,
   "h": 108
+ },
+ {
+  "id": "81753914eec3",
+  "name": "Sable Edge",
+  "base": "Covetous Blade",
+  "group": "Two-Handed Swords",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 420,
+  "added": "2026-12-14"
  },
  {
   "id": "0f239bcb12ab",
@@ -3380,6 +3977,17 @@
   "h": 212
  },
  {
+  "id": "4b3daed2f563",
+  "name": "Screamcatcher",
+  "base": "Roaring Staff",
+  "group": "Staves",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 108,
+  "h": 420,
+  "added": "2026-12-14"
+ },
+ {
   "id": "b7859add995b",
   "name": "Sculpted Suffering",
   "base": "Warpick",
@@ -3420,6 +4028,16 @@
   "h": 316
  },
  {
+  "id": "7b6672047dfd",
+  "name": "Seraph's Heart",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
+ },
+ {
   "id": "5cafb8b410b1",
   "name": "Serle's Grit",
   "base": "Kalguuran Forgehammer",
@@ -3450,6 +4068,50 @@
   "h": 212
  },
  {
+  "id": "bc5de8c6cc65",
+  "name": "Seske's Spoon",
+  "base": "Crone Knife",
+  "group": "Daggers",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 108,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
+  "id": "90289c1825f8",
+  "name": "Seven-League Step",
+  "base": "Featherweight Boots",
+  "group": "Boots",
+  "category": "Gloves & Boots",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
+ },
+ {
+  "id": "05c4908834f5",
+  "name": "Sevira's Devotion",
+  "base": "Strength Lineage Support",
+  "group": "Strength",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
+  "id": "7678377e590f",
+  "name": "Sevira's Malice",
+  "base": "Intelligence Lineage Support",
+  "group": "Intelligence",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "8001d764b90f",
   "name": "Shackles of the Wretched",
   "base": "Aged Cuffs",
@@ -3470,6 +4132,17 @@
   "h": 212
  },
  {
+  "id": "6b1036387193",
+  "name": "Shattered Moon",
+  "base": "Frigid Wand",
+  "group": "Wands",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 108,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
   "id": "9d72aa0e9955",
   "name": "Shavronne's Satchel",
   "base": "Fine Belt",
@@ -3478,6 +4151,17 @@
   "kind": "unique",
   "w": 212,
   "h": 108
+ },
+ {
+  "id": "6fd4ab197e94",
+  "name": "Shiversting",
+  "base": "Bastard Sword",
+  "group": "Two-Handed Swords",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 420,
+  "added": "2026-12-14"
  },
  {
   "id": "a8156ad9def5",
@@ -3490,6 +4174,17 @@
   "h": 420
  },
  {
+  "id": "998f9323c258",
+  "name": "Siegebreaker",
+  "base": "Ornate Belt",
+  "group": "Belts",
+  "category": "Amulets & Belts",
+  "kind": "unique",
+  "w": 212,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "ab27902173a8",
   "name": "Sierran Inheritance",
   "base": "Marabout Garb",
@@ -3500,9 +4195,20 @@
   "h": 316
  },
  {
+  "id": "4b8e6bef50c2",
+  "name": "Silas' Hunger",
+  "base": "Dexterity Lineage Support",
+  "group": "Dexterity",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "abea6bdac912",
   "name": "Silks of Veneration",
-  "base": "Enlightened Robe",
+  "base": "Arcane Raiment",
   "group": "Body Armours",
   "category": "Body Armours",
   "kind": "unique",
@@ -3518,6 +4224,17 @@
   "kind": "unique",
   "w": 212,
   "h": 212
+ },
+ {
+  "id": "6682fe600e5b",
+  "name": "Sin's Lament",
+  "base": "Intelligence Lineage Support",
+  "group": "Intelligence",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
  },
  {
   "id": "7698b966c0c2",
@@ -3600,6 +4317,28 @@
   "h": 108
  },
  {
+  "id": "71b1468ebc38",
+  "name": "Solerai's Radiance",
+  "base": "Plate Belt",
+  "group": "Belts",
+  "category": "Amulets & Belts",
+  "kind": "unique",
+  "w": 212,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
+  "id": "d31ef7d6e7d1",
+  "name": "Solerai's Spite",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "73b444437b6e",
   "name": "Solus Ipse",
   "base": "Grand Visage",
@@ -3608,6 +4347,17 @@
   "kind": "unique",
   "w": 212,
   "h": 212
+ },
+ {
+  "id": "8715550f645d",
+  "name": "Sorrowshroud",
+  "base": "Ascetic Garb",
+  "group": "Body Armours",
+  "category": "Body Armours",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
  },
  {
   "id": "ffd22a92fa4c",
@@ -3628,6 +4378,17 @@
   "kind": "unique",
   "w": 212,
   "h": 108
+ },
+ {
+  "id": "3f3dc0e1bbaa",
+  "name": "Spinehail",
+  "base": "Penetrating Quiver",
+  "group": "Quivers",
+  "category": "Off-Hands",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
  },
  {
   "id": "7b8ff39baa1e",
@@ -3680,6 +4441,17 @@
   "h": 108
  },
  {
+  "id": "fbf20777453e",
+  "name": "Stalwart Ode",
+  "base": "Laminate Buckler",
+  "group": "Shields",
+  "category": "Off-Hands",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
+ },
+ {
   "id": "4d10228336b3",
   "name": "Starkonja's Head",
   "base": "Leatherbound Hood",
@@ -3706,6 +4478,26 @@
   "group": "Amulets",
   "category": "Amulets & Belts",
   "kind": "unique",
+  "w": 108,
+  "h": 108
+ },
+ {
+  "id": "3d75e7cba3ad",
+  "name": "Styrn's Ferocity",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
+ },
+ {
+  "id": "8ec81c8ad9d7",
+  "name": "Styrn's Mountain",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
   "w": 108,
   "h": 108
  },
@@ -3788,6 +4580,16 @@
   "kind": "unique",
   "w": 108,
   "h": 420
+ },
+ {
+  "id": "0ddbc65aceea",
+  "name": "Tangmazu's Thurible",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
  },
  {
   "id": "1149f60ad0f6",
@@ -3890,6 +4692,16 @@
   "h": 316
  },
  {
+  "id": "6edd5cefac6b",
+  "name": "The Biting Gale",
+  "base": "Full Plate",
+  "group": "Body Armours",
+  "category": "Body Armours",
+  "kind": "unique",
+  "w": 212,
+  "h": 316
+ },
+ {
   "id": "f2c903a8b0ab",
   "name": "The Black Cat",
   "base": "Grounding Charm",
@@ -3980,6 +4792,17 @@
   "h": 108
  },
  {
+  "id": "142617bb28ff",
+  "name": "The Celestial Brace",
+  "base": "Destroyer Mitts",
+  "group": "Gloves",
+  "category": "Gloves & Boots",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
+ },
+ {
   "id": "c4ad5bdeecfd",
   "name": "The Changing Seasons",
   "base": "Seal Relic",
@@ -4003,16 +4826,6 @@
   "id": "e1af4c978a3a",
   "name": "The Covenant",
   "base": "Altar Robe",
-  "group": "Body Armours",
-  "category": "Body Armours",
-  "kind": "unique",
-  "w": 212,
-  "h": 316
- },
- {
-  "id": "32820f0815d9",
-  "name": "The Dancing Mirage",
-  "base": "Wayfarer Jacket",
   "group": "Body Armours",
   "category": "Body Armours",
   "kind": "unique",
@@ -4090,6 +4903,28 @@
   "h": 108
  },
  {
+  "id": "8420a2678436",
+  "name": "The Fallen Formation",
+  "base": "Lamellar Mail",
+  "group": "Body Armours",
+  "category": "Body Armours",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
+  "id": "f6208590e779",
+  "name": "The Flame of Hope",
+  "base": "Tribal Bow",
+  "group": "Bows",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 420,
+  "added": "2026-12-14"
+ },
+ {
   "id": "a402d377174b",
   "name": "The Flesh Poppet",
   "base": "Vicious Talisman",
@@ -4120,6 +4955,17 @@
   "h": 108
  },
  {
+  "id": "5f4266fb7bfe",
+  "name": "The Hallowed Monarch",
+  "base": "Lavish Crown",
+  "group": "Helmets",
+  "category": "Helmets",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
+ },
+ {
   "id": "99f27bc0cf29",
   "name": "The Hammer of Faith",
   "base": "Giant Maul",
@@ -4138,6 +4984,17 @@
   "kind": "unique",
   "w": 212,
   "h": 212
+ },
+ {
+  "id": "e3a86657a9d7",
+  "name": "The Honoured Dead",
+  "base": "Closed Helm",
+  "group": "Helmets",
+  "category": "Helmets",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
  },
  {
   "id": "942482021a15",
@@ -4188,6 +5045,17 @@
   "kind": "unique",
   "w": 212,
   "h": 316
+ },
+ {
+  "id": "e2f81cd4b545",
+  "name": "The Leviathan",
+  "base": "Chieftain Cuirass",
+  "group": "Body Armours",
+  "category": "Body Armours",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
  },
  {
   "id": "c05c4ff1928e",
@@ -4270,6 +5138,17 @@
   "h": 420
  },
  {
+  "id": "d8e396a16d5d",
+  "name": "The Sands of Time",
+  "base": "Chronal Sceptre",
+  "group": "Sceptres",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
   "id": "fea193b48533",
   "name": "The Searing Touch",
   "base": "Pyrophyte Staff",
@@ -4330,6 +5209,17 @@
   "h": 108
  },
  {
+  "id": "01357b39d3d6",
+  "name": "The Thaumic Draw",
+  "base": "Volant Quiver",
+  "group": "Quivers",
+  "category": "Off-Hands",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
   "id": "c398ab78a132",
   "name": "The Three Dragons",
   "base": "Solid Mask",
@@ -4378,6 +5268,28 @@
   "kind": "unique",
   "w": 212,
   "h": 212
+ },
+ {
+  "id": "4c96a1cad36f",
+  "name": "The Wanderer",
+  "base": "Leather Vest",
+  "group": "Body Armours",
+  "category": "Body Armours",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
+  "id": "ed3867c18392",
+  "name": "The Watcher in the Dark",
+  "base": "Rotwood Oar",
+  "group": "Staves",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 108,
+  "h": 420,
+  "added": "2026-12-14"
  },
  {
   "id": "c041c8c77f56",
@@ -4440,6 +5352,17 @@
   "h": 212
  },
  {
+  "id": "10f67bc252ac",
+  "name": "Thunderstep",
+  "base": "Studded Boots",
+  "group": "Boots",
+  "category": "Gloves & Boots",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
+ },
+ {
   "id": "bc41b1839b79",
   "name": "Tidebreaker",
   "base": "Pointed Maul",
@@ -4458,6 +5381,17 @@
   "kind": "unique",
   "w": 212,
   "h": 316
+ },
+ {
+  "id": "143abddab883",
+  "name": "Torchoak Step",
+  "base": "Reefsteel Greaves",
+  "group": "Boots",
+  "category": "Gloves & Boots",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-14"
  },
  {
   "id": "213fdc149527",
@@ -4498,6 +5432,26 @@
   "kind": "unique",
   "w": 212,
   "h": 420
+ },
+ {
+  "id": "c91d9d7f2e1c",
+  "name": "Trickster's Shard",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
+ },
+ {
+  "id": "6b6e16932e4a",
+  "name": "Tul's Avalanche",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
  },
  {
   "id": "96d952661e8c",
@@ -4550,6 +5504,16 @@
   "h": 212
  },
  {
+  "id": "28b13dbfbf38",
+  "name": "Uhtred's Constellation",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
+ },
+ {
   "id": "bdc0165489f2",
   "name": "Uhtred's Exodus",
   "base": "Strength Lineage Support",
@@ -4570,9 +5534,19 @@
   "h": 108
  },
  {
+  "id": "1ee1763ca7c0",
+  "name": "Uhtred's Rite",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
+ },
+ {
   "id": "b320ffb64dd7",
   "name": "Umbilicus Immortalis",
-  "base": "Linen Belt",
+  "base": "Rawhide Belt",
   "group": "Belts",
   "category": "Amulets & Belts",
   "kind": "unique",
@@ -4720,6 +5694,17 @@
   "h": 108
  },
  {
+  "id": "41b96422d04e",
+  "name": "Vile Communion",
+  "base": "Lapis Amulet",
+  "group": "Amulets",
+  "category": "Amulets & Belts",
+  "kind": "unique",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "bbbde05c9b57",
   "name": "Vilenta's Propulsion",
   "base": "Intelligence Lineage Support",
@@ -4730,9 +5715,31 @@
   "h": 108
  },
  {
+  "id": "11afcc9d9dfd",
+  "name": "Viper's Pledge",
+  "base": "Bloodletting Dagger",
+  "group": "Daggers",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 108,
+  "h": 316,
+  "added": "2026-12-14"
+ },
+ {
+  "id": "61100a458663",
+  "name": "Viridi's Lead",
+  "base": "Dexterity Lineage Support",
+  "group": "Dexterity",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-14"
+ },
+ {
   "id": "5e5ab6df07ba",
   "name": "Vis Mortis",
-  "base": "Plated Raiment",
+  "base": "Scholar's Raiment",
   "group": "Body Armours",
   "category": "Body Armours",
   "kind": "unique",
@@ -4788,6 +5795,36 @@
   "kind": "unique",
   "w": 212,
   "h": 420
+ },
+ {
+  "id": "0800b5eae7d2",
+  "name": "Vorana's Siege",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
+ },
+ {
+  "id": "32820f0815d9",
+  "name": "Vow of Naoma",
+  "base": "Wayfarer Jacket",
+  "group": "Body Armours",
+  "category": "Body Armours",
+  "kind": "unique",
+  "w": 212,
+  "h": 316
+ },
+ {
+  "id": "58939da07483",
+  "name": "Vruun's Aftermath",
+  "base": "Lineage Support",
+  "group": "Lineage",
+  "category": "Lineage Gems",
+  "kind": "gem",
+  "w": 108,
+  "h": 108
  },
  {
   "id": "44cad3410a25",
@@ -4890,6 +5927,17 @@
   "h": 420
  },
  {
+  "id": "989866a78c75",
+  "name": "Windripper",
+  "base": "Greatbow",
+  "group": "Bows",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 420,
+  "added": "2026-12-14"
+ },
+ {
   "id": "cb62f72a003b",
   "name": "Windscream",
   "base": "Feathered Sandals",
@@ -4908,6 +5956,17 @@
   "kind": "unique",
   "w": 212,
   "h": 212
+ },
+ {
+  "id": "e180b34085d4",
+  "name": "Winter's Bite",
+  "base": "Glass Shank",
+  "group": "Daggers",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 108,
+  "h": 316,
+  "added": "2026-12-14"
  },
  {
   "id": "c5b65cad08bd",
@@ -5042,7 +6101,7 @@
  {
   "id": "44f9b4296f78",
   "name": "Zerphi's Serape",
-  "base": "Scalper's Jacket",
+  "base": "Reckoner Jacket",
   "group": "Body Armours",
   "category": "Body Armours",
   "kind": "unique",

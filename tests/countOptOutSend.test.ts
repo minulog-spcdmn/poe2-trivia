@@ -14,6 +14,8 @@ let visibility = 'hidden';
 const listeners: (() => void)[] = [];
 const set = (name: string, value: unknown) => Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
 set('location', { hostname: 'poe2.quest', pathname: '/', href: 'https://poe2.quest/' });
+// GoatCounter reached: the load's first count goes as a request that says so (countRelay.ts arrives), noted with the beacons, and the rest straight after it. Never the network.
+set('fetch', async (url: string) => (url.includes('/count?') && sent.push(url), new Response(null)));
 set('navigator', { webdriver: false, sendBeacon: (url: string) => (sent.push(url), true) });
 set('document', {
   get visibilityState() {
@@ -63,14 +65,21 @@ test('counts held while unseen go out once the page is seen, when not opted out'
   assert.match(sent[0], /p=play%2Frace/);
 });
 
-test('nothing is sent while the browser sends Global Privacy Control', () => {
+test("a browser sending Global Privacy Control is counted all the same (the owner's call; the privacy page's switch is how to object)", async () => {
   show();
   const nav = globalThis.navigator as unknown as { globalPrivacyControl?: boolean };
   nav.globalPrivacyControl = true;
-  countEvent('play/race');
-  later();
-  delete nav.globalPrivacyControl;
-  assert.equal(sent.length, 0);
+  try {
+    // A page loaded with the signal on (the query makes it a module of its own), as `counting` is settled then.
+    const withSignal = '../src/lib/count.ts?signal';
+    const { countEvent: count } = (await import(withSignal)) as typeof import('../src/lib/count.ts');
+    count('play/race');
+    later();
+    assert.equal(sent.length, 1);
+    assert.match(sent[0], /p=play%2Frace/);
+  } finally {
+    delete nav.globalPrivacyControl;
+  }
 });
 
 test('nothing is sent while opted out, and counting resumes once taken back', () => {

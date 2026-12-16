@@ -21,10 +21,9 @@
   import { STARTED_KEY, hasStarted } from '../lib/started';
   import { isMadeName } from '../lib/madeName';
   import { shownDepth } from '../lib/delve';
-  import { ENTRIES, codexLine, codexLines, cursorKey, lastEntry, rememberEntry, type Entry, type NewItems } from '../lib/startMenu';
-  import { releaseNote } from '../lib/releases';
+  import { ENTRIES, codexLine, codexLines, cursorKey, lastEntry, rememberEntry, type Entry } from '../lib/startMenu';
   import { clock } from '../lib/clock';
-  import { countdown } from '../lib/launch';
+  import { countdown, LAUNCH_ON_PAGE } from '../lib/launch';
   import GameTitle from './GameTitle.svelte';
   import Connecting from './Connecting.svelte';
   import DailyUnique from './DailyUnique.svelte';
@@ -38,6 +37,7 @@
   import { circleAtPlace } from '../lib/circlePlaces';
   import { cameFromThisSite, countArrival, countStep, type JoinVia } from '../lib/count';
   import { withoutInvite } from '../lib/inviteAddress';
+  import { holdReload } from '../lib/staleRows';
 
   /** Keeps a room code's letters and digits, uppercased, up to its length. */
   const cleanCode = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
@@ -96,14 +96,11 @@
   let discovered = $state<number | null>(null);
   /** Whether any game here has had an answer of this player's (the Daily and its practice give none); null until the codex is read. A game from before lib/started.ts says so by it. */
   let answered = $state<boolean | null>(null);
-  /** The newest release's items, while any is still to meet (lib/releases.ts): the Codex line counts them. */
-  let fresh = $state<NewItems>(null);
   const readDiscovered = () =>
     import('../lib/codex').then(({ loadCodex }) => {
       const codex = loadCodex();
       const seen = codex.items;
       discovered = engine.items.filter((it) => seen[it.id]).length;
-      fresh = releaseNote(engine.items, seen);
       answered = Object.keys(codex.byDifficulty).length > 0;
     })
     // Not to be had (a download that failed): taken as no answer yet, so the Daily still offers a way on.
@@ -186,7 +183,7 @@
    * onend): its room beside the title's lines is held only while it does, and
    * while its chunk can be had (none offline, or after a deploy, its file gone).
    */
-  let launchShown = $state(countdown(clock.exact()) !== null);
+  let launchShown = $state(LAUNCH_ON_PAGE && countdown(clock.exact()) !== null);
   /** Where it is in one column (.beside): beside the title on a phone on its side, else under the title's end; none in two columns. */
   const besideAt = $derived(!launchShown || !oneColumn.current ? null : compact.current && launchByTitle.current ? 'title' : 'lines');
   /** Its own chunk, with its engraving, loaded only once it's on the page. */
@@ -312,6 +309,10 @@
 
   /** The entry that set off the connection, whose row shows it ('rooms': a room tapped in the Open rooms list, which shows it in that room's place). */
   let busy = $state<Entry | 'rooms' | null>(null);
+  // (A code or a name typed in an open entry, or a name being changed, isn't lost to the tab loading again by itself: lib/staleRows.ts.)
+  $effect(() => {
+    if ((open && (code || nameInput.trim())) || renaming) return holdReload();
+  });
   /** The entry whose row shows the connection under way (the one that set it off, or the one a resumed connection belongs to). */
   const busyEntry = $derived<Entry | 'rooms' | null>(connecting ? (busy ?? (session.mode === 'host' ? 'create' : 'join')) : null);
   // The cursor, lit while connecting, sits on the row that shows it, wherever
@@ -708,7 +709,7 @@
   const about = $derived<Record<Entry, string>>({
     create: 'Host your party online or at one screen, or play alone.',
     join: 'With the code a friend sent you.',
-    codex: codexLine(discovered, total, deepest, fresh),
+    codex: codexLine(discovered, total, deepest),
     settings: 'Your name, colour and sigil; sound and keys.',
   });
   const PAIR = [
@@ -717,7 +718,7 @@
   ] as const;
   /** The pair's lines in one column, short enough for half a phone's width. */
   const pairLines = $derived<Record<'codex' | 'settings', string[]>>({
-    codex: codexLines(discovered, total, deepest, fresh),
+    codex: codexLines(discovered, total, deepest),
     settings: ['Name, look, sound.'],
   });
 </script>

@@ -21,5 +21,9 @@ import { burn as runeseal } from './runeseal';
 import { burn as twilight } from './twilight';
 import { burn as slayer } from './slayer';
 import { burn as shadow } from './shadow';
+import { burn as karui } from './karui';
+import { burn as ezomyte } from './ezomyte';
+import { burn as sanguar } from './sanguar';
+import { burn as maraketh } from './maraketh';
 
-export const BURNS: Record<AuraKind, (ctx: AuraContext) => Burning> = { breach, delirium, ritual, expedition, abyss, azmeri, tower, chronomancer, chayula, lich, divine, corrupted, mirror, ice, blacksun, runeseal, twilight, slayer, shadow };
+export const BURNS: Record<AuraKind, (ctx: AuraContext) => Burning> = { breach, delirium, ritual, expedition, abyss, azmeri, tower, chronomancer, chayula, lich, divine, corrupted, mirror, ice, blacksun, runeseal, twilight, slayer, shadow, karui, ezomyte, sanguar, maraketh };

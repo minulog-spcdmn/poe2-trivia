@@ -187,7 +187,8 @@ How they are layered and filtered is set in src/lib/soundDesign.ts.
   mirror-drop.mp3      Path of Exile 2's own sound of a Mirror of Kalandra
                        dropping (Item_Drop_HighTier_Mirror_01, from the game's
                        ItemDrops.bank), (c) Grinding Gear Games, not CC0:
-                       a QA desk try-out, not cleared for the live game
+                       cleared for the live game by the site's owner, who
+                       asked (16 Dec 2026)
   mirror-tink.mp3      Path of Exile 2's own alert sound 6 (AlertSound_06,
                        from the game's Four_ItemFilter.bank), the chime
                        NeverSink's loot filter plays for a Mirror or a

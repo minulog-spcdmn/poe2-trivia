@@ -6,7 +6,7 @@
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { AURAS, BENCHED, CLASS_AURAS, WORN, findableWith, shownAura } from '../src/lib/auraKinds.ts';
+import { AURAS, BENCHED, CLASS_AURAS, WORN, findableWith, shownAura, type AuraKind } from '../src/lib/auraKinds.ts';
 import {
   AURAS_KEY,
   AURAS_VERSION,
@@ -38,9 +38,9 @@ const store = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = memoryStorage(store);
 beforeEach(() => store.clear());
 
-test('the class auras pair with classes, and none is benched', () => {
-  assert.deepEqual(CLASS_AURAS, { chronomancer: 'sorceress', slayer: 'gladiator', shadow: 'assassin', chayula: 'monk' });
-  for (const k of Object.keys(CLASS_AURAS)) assert.ok(WORN.includes(k as never), k);
+test('the class auras pair with classes; each can be worn unless benched', () => {
+  assert.deepEqual(CLASS_AURAS, { chronomancer: 'sorceress', slayer: 'gladiator', shadow: 'assassin', chayula: 'monk', lich: 'witch' });
+  for (const k of Object.keys(CLASS_AURAS) as AuraKind[]) assert.equal(WORN.includes(k), !BENCHED.includes(k), k);
 });
 
 test('the one rule for what is shown: any aura owned, a class one with any sigil, none for unknown or benched', () => {
@@ -75,13 +75,13 @@ test('gaining keeps the first find and never wears it; only one owned, and not b
   let s = gain(emptyAuras(), 'breach', { at: 100, mode: 'delve', depth: 12 });
   assert.deepEqual(s, { owned: { breach: { at: 100, mode: 'delve', depth: 12 } }, worn: null });
   assert.equal(gain(s, 'breach', { at: 50 }), s, 'the first find stands');
-  s = gain(s, 'lich', { at: 200 });
+  s = gain(s, 'blacksun', { at: 200 });
   assert.equal(wear(s, 'ritual'), s, 'not owned');
-  assert.equal(wear(s, 'lich'), s, 'benched');
+  assert.equal(wear(s, 'blacksun'), s, 'benched');
   s = wear(s, 'breach');
   assert.equal(s.worn, 'breach');
   assert.equal(wear(s, null).worn, null);
-  assert.deepEqual(ownedAuras(s), ['breach', 'lich']);
+  assert.deepEqual(ownedAuras(s), ['breach', 'blacksun']);
 });
 
 test('round-trips, and keeps kinds this build does not know', () => {
@@ -100,7 +100,7 @@ test('round-trips, and keeps kinds this build does not know', () => {
   assert.equal(parseAuras(JSON.stringify({ v: AURAS_VERSION + 1, owned: {}, worn: null })), null);
   assert.equal(parseAuras('nope'), null);
   // A benched one worn is kept as stored, and worn here as none.
-  assert.equal(wornAura(parseAuras(JSON.stringify({ v: AURAS_VERSION, owned: { lich: { at: 1 } }, worn: 'lich' }))!), null);
+  assert.equal(wornAura(parseAuras(JSON.stringify({ v: AURAS_VERSION, owned: { blacksun: { at: 1 } }, worn: 'blacksun' }))!), null);
 });
 
 test('gains and wears in storage; gaining keeps an unknown kind another build stored', () => {
@@ -172,7 +172,7 @@ test('erasing the codex keeps the auras', () => {
 test("a guest's hello and aura action carry the aura it wears; one unknown or benched is none", () => {
   const hello = { t: 'hello', secret: 'a'.repeat(24), name: 'Wren', v: 1 };
   assert.equal((parseClientMsg({ ...hello, aura: 'ritual' }) as { aura?: string }).aura, 'ritual');
-  for (const aura of ['starforge', 'lich', 3]) {
+  for (const aura of ['starforge', 'blacksun', 3]) {
     const m = parseClientMsg({ ...hello, aura });
     assert.ok(m && !('aura' in m), String(aura));
   }
@@ -209,7 +209,7 @@ test('the aura comes with a join, stays with a spectator who takes a seat, chang
   s = engine.apply(s, { type: 'connection', playerId: 'w', connected: false }, null);
   s = engine.apply(s, { type: 'join', playerId: 'w', name: 'Wren', returning: true }, 'w');
   assert.equal(s.players.find((p) => p.id === 'w')?.aura, undefined);
-  s = engine.apply(s, { type: 'join', playerId: 'x', name: 'Xan', aura: 'lich' }, 'x');
+  s = engine.apply(s, { type: 'join', playerId: 'x', name: 'Xan', aura: 'blacksun' }, 'x');
   assert.equal(s.players.find((p) => p.id === 'x')?.aura, undefined);
   let local = createGame(null);
   local = engine.apply(local, { type: 'join', playerId: 'a', name: 'Ash' }, null);

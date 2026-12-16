@@ -2,16 +2,17 @@
   // The player auras (lib/auraKinds.ts), beside the class sigils' picker
   // (SigilPicker) on the Codex's achievements page and in the settings, and
   // picked the same way: one found (lib/auraStore.ts) is worn with a click,
-  // and the one worn taken off with another. One not found yet shows how it
-  // is found (AURA_HINTS): in its title, and in the line, picked (a phone
-  // shows no titles). Each is its card's sign (lib/auraEngraving.ts
-  // auraSign) in its card's ink (lib/auraInk.ts); not found, in stone grey.
+  // and the one worn taken off with another. One not found yet can't be
+  // picked, as a locked sigil can't: greyed, it names how it is found
+  // (AURA_HINTS) in its title, on hover. Each is its card's sign
+  // (lib/auraEngraving.ts auraSign) in its card's ink (lib/auraInk.ts); not
+  // found, in stone grey.
   // The token showing it is SigilPicker's, with the sigil worn: `worn` says
-  // which to show there. `strip`: the seventeen in one row, named on hover
+  // which to show there. `strip`: all of them in one row, named on hover
   // (the settings page, as its sigils are); `head` then stands beside the
   // line, where the sigils' token stands over it, rather than in a row of its
   // own; an empty one leaves that place to the token itself (a short window's
-  // settings, where the seventeen take the twelve's row on a switch).
+  // settings, where the auras take the sigils' row on a switch).
   import { onMount, type Snippet } from 'svelte';
   import { AURA_HINTS, AURA_NAMES, WORN, type AuraKind } from '../lib/auraKinds';
   import { AURAS_KEY, loadAuras, owns, wearAura, wornAura } from '../lib/auraStore';
@@ -45,18 +46,12 @@
     };
   });
 
-  /** One not found yet, picked: the line says how it's found. */
-  let asked = $state<AuraKind | null>(null);
-  // (One found meanwhile, in another tab, isn't asked about.)
-  const ask = $derived(asked && !owns(auras, asked) ? asked : null);
   const name = (k: AuraKind) => AURA_NAMES[k].name;
 
   function pick(k: AuraKind) {
-    if (owns(auras, k)) {
-      asked = null;
-      auras = wearAura(worn === k ? null : k) ?? auras;
-      session.wearSigil();
-    } else asked = asked === k ? null : k;
+    if (!owns(auras, k)) return;
+    auras = wearAura(worn === k ? null : k) ?? auras;
+    session.wearSigil();
   }
 </script>
 
@@ -64,10 +59,8 @@
   <div class="lead" class:headed={!!head}>
     {#if strip && head}{@render head()}{/if}
     <p class="line">
-      {#if ask}
-        {name(ask)}, not found yet. {AURA_HINTS[ask]}
-      {:else if !found}
-        None found yet: each turns up as a rare card in play, and is worn as it’s found. Pick one to see how.
+      {#if !found}
+        None found yet: each turns up as a rare card in play, and is worn as it’s found.
       {:else if worn}
         Wearing {name(worn)}. Pick it again to take it off.
       {:else if found === WORN.length}
@@ -78,7 +71,7 @@
     </p>
   </div>
 
-  <ul class="kinds">
+  <ul class="kinds" style:--n={WORN.length}>
     {#each WORN as k (k)}
       {@const have = owns(auras, k)}
       {@const on = worn === k}
@@ -87,9 +80,9 @@
           class="kind"
           class:have
           class:worn={on}
-          class:asked={ask === k}
           style={auraInk(k)}
-          aria-pressed={have ? on : ask === k}
+          disabled={!have}
+          aria-pressed={on}
           title="{strip || !have ? `${name(k)}: ` : ''}{have ? (on ? 'Worn: click to take it off' : 'Click to wear it') : AURA_HINTS[k]}"
           onclick={() => pick(k)}
         >
@@ -110,7 +103,7 @@
     flex-direction: column;
     gap: 0.6rem;
   }
-  /* What's worn, or how the one picked is found: room kept for the longest, so the tiles never move. */
+  /* What's worn, or how many are found: room kept for the longest, so the tiles never move. */
   .line {
     margin: 0;
     min-height: calc(2 * 1.45em);
@@ -142,28 +135,34 @@
     font: inherit;
     cursor: pointer;
   }
-  .kind:hover {
+  .kind:disabled {
+    cursor: default;
+  }
+  .kind:hover:not(:disabled) {
     border-color: rgba(201, 164, 92, 0.35);
   }
   .kind.have {
     border-color: rgba(201, 164, 92, 0.18);
     background: linear-gradient(180deg, rgba(201, 164, 92, 0.08), rgba(0, 0, 0, 0.15) 70%);
   }
-  .kind.worn,
-  .kind.asked {
+  .kind.worn {
     border-color: rgba(239, 207, 134, 0.7);
   }
-  /* Its card's sign, in its card's ink; not found, cut in stone, as a locked
-     sigil is: one grey for all (each ink greyed came out as dark as it was,
-     the Vaal's and Chayula's near the tile's own). */
+  /* Its card's sign, in its card's ink; not found, cut in stone and dimmed as
+     a locked sigil's art is (its filter): one grey for all under it (each ink
+     greyed came out as dark as it was, the Vaal's and Chayula's near the
+     tile's own). */
   .art {
     width: 40px;
     height: 40px;
     color: var(--ink);
-    transition: color 0.4s;
+    transition:
+      color 0.4s,
+      filter 0.4s;
   }
   .kind:not(.have) .art {
     color: var(--muted);
+    filter: grayscale(1) brightness(0.45);
   }
   .art path {
     fill: none;
@@ -217,9 +216,9 @@
 
   /* In a row: the head and the line beside it on the left, in the columns of
      the sigils' token and its line over them (the token's width, 64px, and
-     their gap), the seventeen beside them, named on hover. The line keeps
-     three lines' room, which the longest (Chronomancer's hint, the name
-     before it) takes beside the head. */
+     their gap), the auras beside them, named on hover. The line keeps
+     three lines' room, as it did for the longest it once held, so the row
+     stays where it was. */
   .strip {
     flex-direction: row;
     align-items: center;
@@ -246,7 +245,7 @@
   }
   .strip .kinds {
     flex: 1;
-    grid-template-columns: repeat(17, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     gap: 0.3rem;
   }
   .strip .kind {
@@ -283,7 +282,7 @@
     .auras:not(.strip) .kind {
       padding-inline: 0.15rem;
     }
-    /* The longest line on how one's found takes three at a phone's width. */
+    /* Three lines' room at a phone's width, kept as it was. */
     .auras:not(.strip) .line {
       min-height: calc(3 * 1.45em);
     }

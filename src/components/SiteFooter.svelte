@@ -23,7 +23,7 @@
       </a>
     </div>
     <p class="fine">
-      Unofficial fan project. Path of Exile is a trademark of Grinding Gear Games, who do not endorse this site. Data and art:
+      Unofficial fan project. Path of Exile is a trademark of Grinding Gear Games, who do not endorse this site. Data:
       <a href="https://poe2db.tw/us/Unique_item" target="_blank" rel="noreferrer">poe2db.tw</a>
     </p>
     <nav class="legal" aria-label="Legal">

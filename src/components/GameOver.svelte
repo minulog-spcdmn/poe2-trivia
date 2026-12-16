@@ -2482,11 +2482,14 @@
     --find: #eebf96;
   }
   .finds .txt {
-    display: flex;
-    flex-direction: column;
     font-size: 0.93rem;
     line-height: 1.3;
     color: var(--text);
+  }
+  /* A find's name over what it does. (Not the fossil line under them, one sentence: its words would stack.) */
+  .finds li[data-find] .txt {
+    display: flex;
+    flex-direction: column;
   }
   .find-name {
     font-family: var(--font-display);

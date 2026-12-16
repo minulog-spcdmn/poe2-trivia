@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Runs `claude -p` in a GitHub Actions job (launch-hour.yml,
-# health-responder.yml) on the Claude API, paid from the owner's Console
-# organization, its monthly API credit first. It signs in by workload identity
-# federation: GitHub gives the job a short-lived identity token, the CLI trades
-# it for a short-lived Claude token, and no API key is stored anywhere.
+# Runs `claude -p` in a GitHub Actions job (health-responder.yml,
+# tally-ready.yml, items-watch.yml) on the Claude API, paid from the owner's
+# Console organization, its monthly API credit first.
+# It signs in by workload identity federation: GitHub gives the job a
+# short-lived identity token, the CLI trades it for a short-lived Claude
+# token, and no API key is stored anywhere.
 #
 # Why not Claude's own GitHub Action: its runs count as Claude Code usage,
 # which the monthly API credit doesn't pay for, while `claude -p` run with the
@@ -134,6 +135,6 @@ env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL \
     status=$?
     # A run that fails before Claude starts (sign-in, billing, a flag) says
     # why on stdout, which is the answer file: put it on the run's page.
-    echo "::error::claude -p failed ($status): $(head -c 500 "$answer_file" | tr '\n' ' ')"
+    echo "::error::claude -p failed ($status): $(head -c 500 "$answer_file" | tr -c '[:print:]' ' ')"
     exit "$status"
   }
