@@ -703,7 +703,7 @@ through every later refresh, a rename too (it keeps its id). The items
 listed before the stamps began (every item before 1.0) have none. The start page
 counts the items of the newest release in `src/lib/releases.ts` by it:
 those first listed on the release's day or after, while any is still to
-meet ("39 came with 1.0", `docs/gameplay.md`, "Codex"). So:
+meet ("New in 1.0: 39", `docs/gameplay.md`, "Codex"). So:
 
 - run 1.0's refresh on or after its day, 2026-12-11 (a run before stamps
   its items with a day before 1.0's, and they never count as its);

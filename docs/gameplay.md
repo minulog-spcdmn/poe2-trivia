@@ -563,9 +563,9 @@ pair, a line each: "Uniques: 462 of 540.", "Deepest delve: 12."; before
 anything is met, what the Codex is for). While any item new with the
 newest release is still to meet, it says how many came with it, so a
 returning player knows why their share fell and that there's something
-new to find: "Uniques discovered: 462 of 540; 39 came with 1.0.
-Deepest delve: 12." (on a phone a line of its own, "39 came with 1.0.",
-between the two). Once all of them are met it goes back to the line
+new to find: "Uniques discovered: 462 of 540. New in 1.0: 39. Deepest
+delve: 12." (on a phone a line of its own, "New in 1.0: 39.", between the
+two). Once all of them are met it goes back to the line
 before. Which items came with a release is the day a refresh first listed
 them (`src/lib/releases.ts`; docs/development.md, "Refreshing item data");
 until 1.0's refresh none have, so the line says nothing of it
