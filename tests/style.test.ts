@@ -41,11 +41,15 @@ function* walk(dir: string): Generator<string> {
 // this file doesn't match itself.
 const emDash = new RegExp([String.fromCharCode(0x2014), '&' + 'mdash;', '&#' + '8212;', '\\\\u' + '2014'].join('|'), 'i');
 
-test('no em dashes anywhere in the project (use • or ; instead)', () => {
+/** The game's own text, quoted as it is (tooltips, flavour text): the rule is for what we write, so these keep the game's dashes. */
+const QUOTED = new Set(['src/data/itemStats.json', 'game-source/flavour.json']);
+
+test("no em dashes in what the project writes (use • or ; instead); the game's text quoted as it is keeps its own", () => {
   const all = files();
   assert.ok(all.includes('CLAUDE.md') && all.includes('tests/style.test.ts'), 'the project is listed');
+  for (const f of QUOTED) assert.ok(all.includes(f), `${f} (QUOTED) is in the project`);
   const bad: string[] = [];
-  for (const f of all) {
+  for (const f of all.filter((f) => !QUOTED.has(f))) {
     readFileSync(join(root, f), 'utf8')
       .split('\n')
       .forEach((line, i) => {

@@ -127,9 +127,11 @@ export async function boot(asked: URLSearchParams) {
   const met = built.met ?? 5;
   const before = typeof met === 'number' ? engine.items.slice(0, met) : engine.items.filter((it) => met.includes(it.name));
   for (const it of before) meet(it.id, at - 86_400_000, at + 1);
-  // Items new with the newest release, stamped as a refresh stamps them (the frame's own copy of the items), some of them met.
+  // Items new with the newest release, stamped as a refresh stamps them (the frame's own copy of the items), some of them met:
+  // those the scene names alone, not the data's own (1.0's 78), so its count is the scene's.
   if (built.released) {
     const { RELEASES } = await import('../../lib/releases.ts');
+    for (const it of engine.items) delete it.added;
     const came = engine.items.slice(engine.items.length - built.released.count);
     for (const it of came) it.added = RELEASES.at(-1)!.from;
     for (const it of came.slice(0, built.released.met)) meet(it.id, at - 86_400_000, at + 1);

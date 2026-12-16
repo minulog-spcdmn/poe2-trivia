@@ -15,6 +15,11 @@ import type { Place } from './prepArt.ts';
 /**
  * Bumped whenever a host and a guest on different versions would misread
  * each other. What each version changed, newest first:
+ * - 36: PoE2 1.0's items (new, four renamed), which the games lean to
+ *   (releases.ts newBoost), and 20 older lineage gems the refresh had missed,
+ *   one item gone: a page from before can't name the new ones. (35 skipped:
+ *   the branch release/1.0 has it for its fossils, so two builds never send
+ *   one number meaning two things; that branch takes one above this.)
  * - 34: the owner (seated under the held name, GameState owner) can close
  *   the room (close), everyone told so (closed's owner); the owner comes in
  *   past a lock, a kick and a full room.
@@ -64,7 +69,7 @@ import type { Place } from './prepArt.ts';
  * - 14: dynamite lit at 0 (Question.fuse); 13: a question blasted away (the
  *   blast action); 12: the frozen Delve rules; 11: the co-op vote and revive.
  */
-export const PROTOCOL_VERSION = 34;
+export const PROTOCOL_VERSION = 36;
 
 /** What hosts before version 10 tell a guest on another version, whichever side is out of date. */
 export const LEGACY_VERSION_TEXT = 'Your game version is out of date. Please reload the page.';

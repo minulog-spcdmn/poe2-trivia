@@ -719,7 +719,7 @@ export function gameScenes(): Scene[] {
           default: 'as',
           options: [
             { value: 'as', label: 'As they fall' },
-            { value: '79', label: 'Seed 79: a long base type at Depth 15' },
+            { value: '1151', label: 'Seed 1151: a long base type at Depth 15' },
           ],
           when: played,
         },
@@ -737,12 +737,12 @@ export function gameScenes(): Scene[] {
         { label: 'A card picked by a click, then its question’s words as the clock starts', values: { at: 'pick' }, key: 'game/delve-pick', listed: false },
         { label: 'A question', values: { at: 'question' }, key: 'game/delve-question', listed: false },
         { label: 'Answered wrong: a life lost', values: { at: 'wrong' }, key: 'game/delve-wrong', listed: false },
-        // Depth 15, the seed's: Ratha's Assault, its picture mirrored, six names
-        // beside it. A phone on its side under 336 tall gives the names more of the
+        // Depth 15, the seed's: Silas' Hunger (a Dexterity Lineage Support),
+        // its picture mirrored, six names beside it. A phone on its side under 336 tall gives the names more of the
         // width, and an iPhone's notch takes more of it again, so there the plate's
         // base type wraps (centred) between the name and the Mirrored line.
         // (tests/qaScenes.test.ts says so if new items or a new curve change it.)
-        { label: 'Answered wrong deeper down: a long base type and the Mirrored line on the plate', values: { at: 'wrong', depth: 15, dice: '79' }, key: 'game/delve-long-base' },
+        { label: 'Answered wrong deeper down: a long base type and the Mirrored line on the plate', values: { at: 'wrong', depth: 15, dice: '1151' }, key: 'game/delve-long-base' },
         { label: 'Answered right as it happens, then on to the next depth', values: { at: 'right' }, key: 'game/delve-answer', listed: false },
         { label: '1 to 2: the same width', values: { at: 'right', depth: 1 }, key: 'game/delve-depth', listed: false },
         { label: '9 to 10 with no zone card: a figure more, eased', values: { at: 'right', depth: 9 }, listed: false },
@@ -766,7 +766,8 @@ export function gameScenes(): Scene[] {
       build: (v = {}) => {
         const when = v.at ?? 'cards';
         if (when === 'end') return runEnds();
-        const t = delveSeeded(v.dice === '79' ? 79 : undefined);
+        // A seed's number (the long base type's, which tests/qaScenes.test.ts finds again when new items move it).
+        const t = delveSeeded(/^\d+$/.test(String(v.dice)) ? Number(v.dice) : undefined);
         if (Number(v.lives ?? 3) < 3) t.pick().answer(null, false).wait(1000).next();
         // (The round is a depth on: the line shows round 2 as Depth 1, shownDepth.)
         t.playTo((s) => s.round >= Number(v.depth ?? 0) + 1 && s.phase === 'choosing');
