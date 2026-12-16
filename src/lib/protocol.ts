@@ -17,6 +17,10 @@ import type { Place } from './prepArt.ts';
 /**
  * Bumped whenever a host and a guest on different versions would misread
  * each other. What each version changed, newest first:
+ * - 38: a dry spell lifts Delve's aura deal (auraDeal.ts dryBoost): the
+ *   hello says the run of Delve runs the guest's player ended with no aura
+ *   found (dry), for the host's deal. Optional: a build without it reads
+ *   none, and its player's spell would go unlifted.
  * - 37: joins 35 (release/1.0's) and 36 (main's): both read.
  * - 36: PoE2 1.0's items (new, four renamed), which the games lean to
  *   (releases.ts newBoost), and 20 older lineage gems the refresh had missed,
@@ -89,7 +93,7 @@ import type { Place } from './prepArt.ts';
  * - 14: dynamite lit at 0 (Question.fuse); 13: a question blasted away (the
  *   blast action); 12: the frozen Delve rules; 11: the co-op vote and revive.
  */
-export const PROTOCOL_VERSION = 37;
+export const PROTOCOL_VERSION = 38;
 
 /** What hosts before version 10 tell a guest on another version, whichever side is out of date. */
 export const LEGACY_VERSION_TEXT = 'Your game version is out of date. Please reload the page.';
@@ -132,7 +136,7 @@ export type ClientMsg =
    * last Delve runs (delveRecord.ts recentBest, the engine's depth), for the host's aura deal (auraDeal.ts);
    * `divine` Divinity's streak its device carries across counted Take turns games (auraStore.ts loadAuraStreak).
    */
-  | { t: 'hello'; secret: string; name: string; v: number; tab?: string; watch?: boolean; lane?: boolean; seal?: boolean; owner?: OwnerProof; sigil?: PlayerClass; aura?: AuraKind; colour?: number; lines?: number[]; fossils?: number; auras?: number; slayer?: number; divine?: number }
+  | { t: 'hello'; secret: string; name: string; v: number; tab?: string; watch?: boolean; lane?: boolean; seal?: boolean; owner?: OwnerProof; sigil?: PlayerClass; aura?: AuraKind; colour?: number; lines?: number[]; fossils?: number; auras?: number; slayer?: number; divine?: number; dry?: number }
   | { t: 'action'; action: Action }
   | { t: 'pong'; n: number }
   /** Where this player's pointer is (cursors.ts), or null when it left the page; when it was sent, on its clock (cursors.ts STAMP). */
@@ -256,6 +260,8 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
         ...(isInt(raw.slayer, 1, 999) ? { slayer: raw.slayer } : {}),
         // Divinity's streak its device carries across counted Take turns games (auraStore.ts loadAuraStreak).
         ...(isInt(raw.divine, 0, 1_000_000) ? { divine: raw.divine } : {}),
+        // The dry spell its player is on in Delve (auraStore.ts loadAuraDry; auraDeal.ts dryBoost).
+        ...(isInt(raw.dry, 0, 1_000_000) ? { dry: raw.dry } : {}),
       };
     case 'pong':
       return isInt(raw.n, 0, Number.MAX_SAFE_INTEGER) ? { t: 'pong', n: raw.n } : null;

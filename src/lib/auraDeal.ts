@@ -10,6 +10,12 @@
 // The rolls come from a random source of their own (the engine's
 // auraRng), so no deal of the rest of the game draws differently for them.
 //
+// A dry spell lifts them (dryBoost): a taker who found no aura in DRY_FROM
+// Delve runs in a row or more has every aura whose condition holds for
+// them rolled at a multiple of its chance, the Mirror of Kalandra aside.
+// It is the drop simulation's setting B20g1nm (results5, "Design B"; the
+// owner's pick), measured for Delve alone; Take turns isn't lifted.
+//
 // Depths here are the ones players see (delve.ts shownDepth); the engine
 // hands them over that way. Nothing here reads or writes storage: the
 // engine (game.ts) asks the session what each player owns.
@@ -145,7 +151,28 @@ export interface AuraTaker {
   bled?: boolean;
   /** The Lich: an Azurite Ward of theirs took a loss in place of a life since the last offer. */
   warded?: boolean;
+  /** Their dry spell: Delve runs in a row ended with no aura found (auraStore.ts loadAuraDry), 0 once this run gave them one. Missing: none. */
+  dry?: number;
 }
+
+/** A dry spell lifts the deal from this many runs in a row with no aura found. */
+export const DRY_FROM = 20;
+
+/** The aura a dry spell never lifts: the Mirror stays as rare as it is (left in, it became a newcomer's find in the simulation). */
+export const DRY_UNLIFTED: readonly AuraKind[] = ['mirror'];
+
+/**
+ * What a dry spell of `dry` runs multiplies a chance by: 1 under DRY_FROM,
+ * then 2 at DRY_FROM, 3 at one more, one more for each further dry run,
+ * with no cap (the chance itself stops at 100%).
+ */
+export const dryBoost = (dry: number | undefined) => (dry !== undefined && dry >= DRY_FROM ? 1 + (dry - DRY_FROM + 1) : 1);
+
+/**
+ * A dry spell after a run (alone or together) that ended: none if it gave
+ * them an aura, else one run longer.
+ */
+export const nextDry = (was: number, found: boolean) => (found ? 0 : was + 1);
 
 const within = (d: number, [lo, hi]: readonly [number, number]) => d >= lo && d <= hi;
 
@@ -210,6 +237,10 @@ export const canTake = (kind: AuraKind, t: Pick<AuraTaker, 'owned' | 'sigil'>) =
  * condition holds for a taker who could take it is rolled (one draw of
  * `rand` each) at its chance, and the first hit is the one. One on the
  * bench (`benched`, BENCHED but in tests) is passed over unrolled.
+ * A dry spell lifts its chance (dryBoost; never DRY_UNLIFTED's, and at most
+ * 100%) by the longest of those takers': together, whoever it could go
+ * to, as whoever could take it calls for its roll at all. The lift changes
+ * no draw: each aura rolled still takes one, in the same order.
  * `rolled`: the auras rolled, in order.
  */
 export function dealAura(
@@ -221,9 +252,11 @@ export function dealAura(
   const rolled: AuraKind[] = [];
   for (const { kind, chance } of AURA_DROPS) {
     if (benched.includes(kind)) continue;
-    if (!takers.some((t) => canTake(kind, t) && auraHolds(kind, g, t))) continue;
+    const could = takers.filter((t) => canTake(kind, t) && auraHolds(kind, g, t));
+    if (!could.length) continue;
     rolled.push(kind);
-    if (rand() < chance) return { kind, rolled };
+    const lift = DRY_UNLIFTED.includes(kind) ? 1 : Math.max(...could.map((t) => dryBoost(t.dry)));
+    if (rand() < Math.min(1, chance * lift)) return { kind, rolled };
   }
   return { kind: null, rolled };
 }

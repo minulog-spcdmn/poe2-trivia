@@ -66,6 +66,7 @@ import { GameCounts, RoomOff, Steps, countEvent, countFailure, countGameFrames, 
 import { loadLooks } from './looks';
 import { loadTally, tallyAsked } from './tallyLoader';
 import { bestOf, loadRecords, recentBest, recordLeft, recordRun, runEvent } from './delveRecord';
+import { nextDry } from './auraDeal';
 import { LEFT_KEY, forgiveLeaving, noteLeaving } from './versus';
 import { keeping } from './keptCopy';
 import {
@@ -101,7 +102,7 @@ import { peerCursors } from './peerCursors.svelte';
 import { whenCalm, whenIdle, type Deadline } from './idle';
 import { frameEvent } from './fpsMeter';
 import { SIGILS_KEY, loadSigils } from './sigils';
-import { AURAS_KEY, keepRunAuras, loadAuraStreak, loadAuras, ownedAuras, saveAuraStreak, wornAura as auraWorn } from './auraStore';
+import { AURAS_KEY, countDryRun, keepRunAuras, loadAuraDry, loadAuraStreak, loadAuras, ownedAuras, saveAuraStreak, wornAura as auraWorn } from './auraStore';
 import { carriedStreak, turnsGiven } from './turnsAuras';
 import { auraMask, shownAura, type AuraKind } from './auraKinds';
 import { holdWon } from './auraHold.svelte';
@@ -403,6 +404,8 @@ interface Guest {
   slayer?: number;
   /** Divinity's streak its hello says its device carries (Take turns, auraStore.ts loadAuraStreak), kept up as counted games go. */
   divine?: number;
+  /** The dry spell its hello says its player is on (Delve, auraStore.ts loadAuraDry), kept up as runs end. */
+  dry?: number;
   /** Its hello, under the held name, waits on the owner key's signature being checked. */
   checking?: boolean;
   /** This link's hello carried the owner key's signature, checked (handleHello): only such a link may close the room. */
@@ -460,16 +463,16 @@ function fossilsHello(): { fossils: number } {
   return { fossils: heldMask(loadFossils()) };
 }
 
-/** What this device knows for the aura deal (Engine.setAurasHeld): the auras it owns, and the deepest of its last Delve runs. */
+/** What this device knows for the aura deal (Engine.setAurasHeld): the auras it owns, the deepest of its last Delve runs, Divinity's streak and its dry spell. */
 function ownAuraHeld(): AuraHeld {
   const best = recentBest(loadRecords());
-  return { owned: auraMask(ownedAuras(loadAuras())), ...(best !== undefined ? { best } : {}), streak: loadAuraStreak() };
+  return { owned: auraMask(ownedAuras(loadAuras())), ...(best !== undefined ? { best } : {}), streak: loadAuraStreak(), dry: loadAuraDry() };
 }
 
 /** What a hello says of it, for the host's aura deal (auraDeal.ts). */
-function aurasHello(): { auras: number; slayer?: number; divine: number } {
-  const { owned, best, streak } = ownAuraHeld();
-  return { auras: owned, ...(best !== undefined ? { slayer: best } : {}), divine: streak ?? 0 };
+function aurasHello(): { auras: number; slayer?: number; divine: number; dry: number } {
+  const { owned, best, streak, dry } = ownAuraHeld();
+  return { auras: owned, ...(best !== undefined ? { slayer: best } : {}), divine: streak ?? 0, dry: dry ?? 0 };
 }
 
 class Session {
@@ -1290,6 +1293,7 @@ class Session {
           guest.auras = msg.auras;
           guest.slayer = msg.slayer;
           guest.divine = msg.divine;
+          guest.dry = msg.dry;
           clearTimeout(helloTimer);
           this.handleHello(conn, guest, msg.secret, msg.name, msg.v, !!msg.watch, !!msg.seal, msg.owner);
         } else if (msg.t === 'pong') {
@@ -3068,7 +3072,7 @@ class Session {
   aurasHeld(ids: string[]): AuraHeld[] {
     for (const g of this.guests.values())
       if (g.playerId && g.auras !== undefined)
-        this.guestAuras.set(g.playerId, { owned: g.auras, ...(g.slayer !== undefined ? { best: g.slayer } : {}), streak: g.divine ?? 0, online: true });
+        this.guestAuras.set(g.playerId, { owned: g.auras, ...(g.slayer !== undefined ? { best: g.slayer } : {}), streak: g.divine ?? 0, dry: g.dry ?? 0, online: true });
     const players = this.state?.players ?? [];
     const own = (id: string) => this.mode === 'local' || id === this.myPlayerId || !!players.find((p) => p.id === id)?.local;
     const online = this.mode === 'host' && !this.roomless;
@@ -3122,6 +3126,17 @@ class Session {
         for (const g of this.guests.values()) if (g.playerId === to) g.auras = (g.auras ?? 0) | bit;
         const was = this.guestAuras.get(to);
         if (was) this.guestAuras.set(to, { ...was, owned: was.owned | bit });
+      }
+    }
+    // A guest's dry spell as their device counts it (Session.noteRun): a run of theirs that ended gave them an aura, or it is one run longer (for the next run's deal; one whose link dropped too).
+    if (this.isHost && next.delve) {
+      const ids = new Set([...[...this.guests.values()].map((g) => g.playerId), ...this.guestAuras.keys()]);
+      for (const id of ids) {
+        if (!id || !runEvent(prev, next, id)) continue;
+        const found = runAuras(next).some((a) => a.to.includes(id));
+        for (const g of this.guests.values()) if (g.playerId === id && g.auras !== undefined) g.dry = nextDry(g.dry ?? 0, found);
+        const was = this.guestAuras.get(id);
+        if (was) this.guestAuras.set(id, { ...was, dry: nextDry(was.dry ?? 0, found) });
       }
     }
     // Divinity's streak a guest carries, as the counted Take turns game in play has it now (for the next game's deal; one whose link dropped too).
@@ -3260,6 +3275,8 @@ class Session {
     }
     const run = runEvent(prev, next, this.myPlayerId, this.mode === 'local');
     if (!run) return false;
+    // The aura deal's dry spell (auraStore.ts countDryRun): once a run, whether it gave this device's player an aura.
+    countDryRun(run.id, this.gotRunAura(next));
     const r = recordRun(run, NEWEST_RELEASE);
     if (!r) return true;
     this.noteAchievements(gameOf(next));
@@ -3307,6 +3324,14 @@ class Session {
     const same = delve ? prev?.delve?.startedAt === next.delve?.startedAt : prev?.startedAt === next.startedAt;
     if (prev && same && was!.length === given.length) return;
     if (keepRunAuras(given, me, this.mode === 'local', delve ? 'delve' : 'turns').length) this.wearSigil();
+    // A Delve aura ends the dry spell at once (auraStore.ts countDryRun), a run never ended too.
+    if (next.delve && this.gotRunAura(next)) countDryRun(next.delve.startedAt, true);
+  }
+
+  /** Whether the Delve run in `next` gave this device's player an aura (on one device, anyone). */
+  private gotRunAura(next: GameState): boolean {
+    const me = this.myPlayerId;
+    return runAuras(next).some((a) => this.mode === 'local' || (me !== null && a.to.includes(me)));
   }
 
   private gameCounts = new GameCounts();

@@ -385,7 +385,8 @@ the same thing for everyone.
     in the order below. Each aura whose condition holds (for a taker who
     lacks it) is rolled at its chance; the first hit is the card. There is
     no gap between finds, no cap a run, and an offer after a miss rolls
-    as any other. The rolls have their own random source, so nothing else
+    as any other; a long wait with no find lifts the chances (the dry
+    spell, below). The rolls have their own random source, so nothing else
     in a run draws differently for them. Depths are the ones players see.
 
     | Tier | Aura | When | Chance |
@@ -421,6 +422,28 @@ the same thing for everyone.
     rush (the drop simulation's results4).
   - **Class auras** (the sigil in brackets) are only offered to, and only
     found by, a player wearing that sigil.
+  - **The dry spell:** go 20 Delve runs in a row without finding an aura
+    and every aura you could be offered gets likelier: from then on each
+    one whose condition holds rolls at twice its chance, three times after
+    21 runs, and one time more for each further run with no find, up to a
+    sure thing (100%). The Mirror of Kalandra never gets likelier. Finding
+    any aura in Delve ends the spell at once, for the rest of that run
+    too. A run counts once it has ended (alone your fall, together the
+    team's end), however often it is read again; a run left before its end
+    doesn't count, nor does Take turns, whose deal is never lifted. Nothing
+    else changes: the order of the rolls, one aura card an offer, only
+    auras you lack, class auras only with their sigil (`dryBoost` and
+    `DRY_FROM` in `src/lib/auraDeal.ts`). It is the drop simulation's
+    setting B20g1nm, the owner's pick, measured for Delve alone.
+    Together, an aura is lifted by the longest spell among those it could
+    go to (who lack it and meet its condition), as they are the ones who
+    call for its roll. Each device counts its player's spell in a key of
+    its own (`aura-dry`, `src/lib/auraStore.ts` countDryRun; never synced,
+    since one device's runs in a row can't be joined to another's: the
+    longer of two would undo a find, the shorter wipe a spell), with the
+    last run it counted, so a reload of a run's end counts it once. The
+    host learns each guest's from the hello (`dry`) and keeps it up as
+    their runs end, a guest whose link drops too.
   - **What counts:** a miss for Ritual is any wrong answer or time-out,
     one a ward took too; the zone before must have had an offer dealt in
     it (a rush that rode past a whole zone doesn't count it). Breach's

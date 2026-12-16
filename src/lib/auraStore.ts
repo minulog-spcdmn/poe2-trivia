@@ -14,6 +14,7 @@
 import { AURAS, isWornAura, type AuraKind } from './auraKinds.ts';
 import { openStored } from './keepAside.ts';
 import { storeKey, tryReadStored, writeStored } from './storage.ts';
+import { nextDry } from './auraDeal.ts';
 
 /** One aura found: when first (ms since 1970, this device's clock or the one it came from), and where, if it's known. */
 export interface FoundAura {
@@ -207,6 +208,54 @@ export const loadAuraStreak = () => parseAuraStreak(tryReadStored(STREAK_NAME) ?
 export function saveAuraStreak(n: number): boolean {
   if (!Number.isInteger(n) || n < 0 || n > MAX_STREAK) return false;
   return loadAuraStreak() === n || writeStored(STREAK_NAME, String(n));
+}
+
+// ---- The dry spell in Delve ---------------------------------------------------------
+
+/**
+ * The dry spell this device's player is on (auraDeal.ts dryBoost): Delve
+ * runs in a row, alone or together, that ended with no aura found, and the
+ * last run it counted (its start on the host's clock, delveRecord.ts
+ * DelveRun id), so a run read again (a reload of its end) counts once. An
+ * aura found in a Delve run sets it back to none at once, and its run's end
+ * then adds nothing; a run left before its end isn't counted, nor is Take
+ * turns. A key of its own, never synced: like Divinity's streak it is a run
+ * of this device's games, which another device's can't be joined to (the
+ * longer of two would undo a find, the shorter wipe a spell). Older builds
+ * don't read it; none stored reads as none. Stored as "dry:run".
+ */
+const DRY_NAME = 'aura-dry';
+
+/** A dry spell as stored: its length and the run it counted last (null: none yet). */
+export interface AuraDry {
+  dry: number;
+  run: number | null;
+}
+
+/** A stored dry spell, cleaned up: none for nothing stored, or one that doesn't read as one. */
+export function parseAuraDry(raw: string | null): AuraDry {
+  const m = raw === null ? null : /^(\d{1,7}):(\d{1,16})$/.exec(raw);
+  if (!m || Number(m[1]) > MAX_STREAK) return { dry: 0, run: null };
+  return { dry: Number(m[1]), run: Number(m[2]) };
+}
+
+const readDry = () => parseAuraDry(tryReadStored(DRY_NAME) ?? null);
+const writeDry = (d: AuraDry) => writeStored(DRY_NAME, `${d.dry}:${d.run ?? 0}`);
+
+/** The dry spell this device's player is on, in runs. */
+export const loadAuraDry = () => readDry().dry;
+
+/**
+ * The end of Delve run `run` (DelveRun id) for this device's player: none
+ * if it gave them an aura (`found`), else one run longer, once a run.
+ * Whether anything changed.
+ */
+export function countDryRun(run: number, found: boolean): boolean {
+  if (!Number.isSafeInteger(run) || run < 0) return false;
+  const was = readDry();
+  if (found) return (was.dry !== 0 || was.run !== run) && writeDry({ dry: 0, run });
+  if (was.run === run) return false;
+  return writeDry({ dry: Math.min(MAX_STREAK, nextDry(was.dry, false)), run });
 }
 
 /** This device's auras as stored, for sync to pass on (lib/sync/shared.ts); null for none. */

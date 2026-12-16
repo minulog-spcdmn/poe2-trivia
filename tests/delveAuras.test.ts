@@ -4,12 +4,16 @@ import { ALL_AURAS, AURAS, BENCHED, CLASS_AURAS, auraMask, cleanAuraMask, holdsA
 import {
   AURA_DROPS,
   BREACH_MS,
+  DRY_FROM,
   KARUI_STRIKE,
   TABLETS,
   auraForcing,
   auraHolds,
   canTake,
   dealAura,
+  dealTurnsAura,
+  dryBoost,
+  nextDry,
   type AuraSigns,
   type AuraTaker,
 } from '../src/lib/auraDeal.ts';
@@ -38,7 +42,7 @@ import type { AuraHeld, GameState } from '../src/lib/game.ts';
 import { auraEvents } from '../src/lib/count.ts';
 import { parseClientMsg } from '../src/lib/protocol.ts';
 import type { PlayerClass } from '../src/lib/classSigils.ts';
-import { emptyAuras, keepRunAuras, loadAuras, wearAura } from '../src/lib/auraStore.ts';
+import { countDryRun, emptyAuras, keepRunAuras, loadAuraDry, loadAuras, parseAuraDry, wearAura } from '../src/lib/auraStore.ts';
 import { NONE, memoryStorage, right, room, seeded, wrong, wrongs } from './helpers.ts';
 
 const store = new Map<string, string>();
@@ -257,6 +261,8 @@ interface RunOpts {
   seed?: number;
   /** The Sulphite rush tuned (RUSH_DEFAULTS), as the session does. */
   rush?: true;
+  /** Each one's dry spell, as their device holds it. */
+  dry?: (id: string) => number;
 }
 
 /** A run with the aura deal on (the session's hook), its rolls from `aura` (0: the first rolled hits). */
@@ -264,7 +270,7 @@ function run(o: RunOpts = {}) {
   const h = room({ players: o.players ?? ['Ash'], seed: o.seed ?? 3, start: false, auraRng: o.aura ?? (() => 0) });
   h.engine.setAurasHeld((ids) => ids.map((id): AuraHeld => {
     const best = o.best?.(id);
-    return { owned: o.owned?.(id) ?? 0, ...(best !== undefined ? { best } : {}) };
+    return { owned: o.owned?.(id) ?? 0, ...(best !== undefined ? { best } : {}), ...(o.dry ? { dry: o.dry(id) } : {}) };
   }));
   if (o.sigil) h.edit((c) => c.players.forEach((p) => (p.sigil = o.sigil)));
   if (o.rush) h.engine.setRush(RUSH_DEFAULTS);
@@ -1073,4 +1079,127 @@ test('together: the Lich for a Witch whose own ward took the loss; on the right 
     h.answer(true, 'p0');
     assert.deepEqual([...h.s.reveal!.aura!.to].sort(), ['p0', 'p1']);
   });
+});
+
+// ---- the dry spell: runs in a row with no aura found lift every chance but the Mirror's ----
+
+test('the dry spell’s lift: none under 20 runs, 2x at 20, 3x at 21, one more each run after, no cap', () => {
+  assert.equal(DRY_FROM, 20);
+  for (const dry of [undefined, 0, 1, 19]) assert.equal(dryBoost(dry), 1, String(dry));
+  assert.equal(dryBoost(20), 2);
+  assert.equal(dryBoost(21), 3);
+  assert.equal(dryBoost(30), 12);
+  assert.equal(dryBoost(120), 102);
+});
+
+test('the dry spell: an aura found sets it back to none; a run that found none, one longer', () => {
+  assert.equal(nextDry(0, false), 1);
+  assert.equal(nextDry(24, false), 25);
+  assert.equal(nextDry(24, true), 0);
+  assert.equal(nextDry(0, true), 0);
+});
+
+test('lifted in the deal: the chance times the lift, at most 100%; under 20 runs as it was', () => {
+  // Delirium alone holds (depth 14 to 19, nothing else asked for but the Mirror, which is owned).
+  const g = { ...SIGNS, depth: 15 };
+  const t = { ...TAKER, owned: onlyLacks('delirium') };
+  const delirium = AURA_DROPS.find((d) => d.kind === 'delirium')!.chance;
+  const at = (dry: number | undefined, draw: number) => dealAura(g, [{ ...t, dry }], () => draw).kind;
+  // Just under its chance hits, just over misses, under 20 runs.
+  assert.equal(at(19, delirium * 0.999), 'delirium');
+  assert.equal(at(19, delirium * 1.001), null);
+  assert.equal(at(undefined, delirium * 1.001), null, 'none known: no lift');
+  // 2x at 20, 3x at 21.
+  assert.equal(at(20, delirium * 1.999), 'delirium');
+  assert.equal(at(20, delirium * 2.001), null);
+  assert.equal(at(21, delirium * 2.999), 'delirium');
+  assert.equal(at(21, delirium * 3.001), null);
+  // Capped at 100%: a draw just under 1 hits, and none can reach past it.
+  assert.equal(at(500, 0.999999), 'delirium');
+  assert.equal(at(500, 1), null);
+});
+
+test('the Mirror of Kalandra is never lifted, whatever the spell', () => {
+  const mirror = AURA_DROPS.find((d) => d.kind === 'mirror')!.chance;
+  const t = { ...TAKER, owned: onlyLacks('mirror'), dry: 500 };
+  assert.equal(dealAura(SIGNS, [t], () => mirror * 1.001).kind, null);
+  assert.equal(dealAura(SIGNS, [t], () => mirror * 0.999).kind, 'mirror');
+});
+
+test('the lift takes no draw of its own: the same auras rolled, one draw each, with it or without', () => {
+  const g: AuraSigns = { depth: 55, streak: 3, quick: 0, close: true, sealsRolled: false, ritual: true, players: 3, tablets: true, dug: false, ezomyteRolled: false, rushed: false };
+  const t: AuraTaker = { owned: 0, sigil: 'monk', detonated: true, best: 55, lives: 1, lastLife: 40 };
+  const deal = (dry: number) => {
+    let drawn = 0;
+    const r = dealAura(g, [{ ...t, dry }], () => (drawn++, 0.999999));
+    return { ...r, drawn };
+  };
+  // At 2x every chance rolled here stays under the draw (Precursor Engine's 74% the highest), so nothing hits either way.
+  const dry = deal(20);
+  assert.deepEqual(dry, deal(0));
+  assert.equal(dry.drawn, dry.rolled.length);
+});
+
+test('together: an aura is lifted by the longest spell of those it could go to, never by one who couldn’t take it', () => {
+  const g = { ...SIGNS, depth: 15 };
+  const delirium = AURA_DROPS.find((d) => d.kind === 'delirium')!.chance;
+  const lacks = { ...TAKER, owned: onlyLacks('delirium') };
+  const owns = { ...TAKER, owned: ALL_AURAS };
+  const draw = () => delirium * 2.5;
+  assert.equal(dealAura(g, [{ ...lacks, dry: 0 }, { ...lacks, dry: 21 }], draw).kind, 'delirium', 'the longer spell, 3x');
+  assert.equal(dealAura(g, [{ ...lacks, dry: 20 }, { ...lacks, dry: 3 }], draw).kind, null, '2x: under the draw');
+  assert.equal(dealAura(g, [{ ...lacks, dry: 0 }, { ...owns, dry: 60 }], draw).kind, null, 'the long spell is one who owns it');
+});
+
+test('Take turns isn’t lifted', () => {
+  const g = { eternal: true, streak: 0, carried: 0, quick: 0, close: false, timer: false, sealsRolled: false, score: 0, target: 10, players: 2, tablets: false, lead: false };
+  const delirium = AURA_DROPS.find((d) => d.kind === 'delirium')!.chance;
+  const t = { owned: onlyLacks('delirium'), sigil: null, dry: 80 } as AuraTaker;
+  assert.equal(dealTurnsAura(g, t, () => Math.min(0.5, delirium * 2)).kind, null);
+});
+
+test('in play: each one’s spell from their device; a run that gave them an aura ends it at once', () => {
+  const h = run({ depth: 15, dry: () => 30 });
+  const engine = h.engine as unknown as { auraTakers(s: GameState, ids: string[]): AuraTaker[] };
+  assert.equal(engine.auraTakers(h.s, ['p0'])[0].dry, 30);
+  h.pick(h.plant('breach'));
+  h.answer(true);
+  assert.equal(engine.auraTakers(h.s, ['p0'])[0].dry, 0);
+  // Nobody told: none.
+  const bare = run({ depth: 15 });
+  assert.equal((bare.engine as unknown as typeof engine).auraTakers(bare.s, ['p0'])[0].dry, 0);
+});
+
+test('kept on this device: one more for a run ended with none, counted once however often it is read; a find sets it to none', () => {
+  store.clear();
+  assert.equal(loadAuraDry(), 0, 'an older save, without it: none');
+  assert.ok(countDryRun(1_000, false));
+  assert.equal(loadAuraDry(), 1);
+  assert.ok(!countDryRun(1_000, false), 'the same run read again (a reload of its end)');
+  assert.equal(loadAuraDry(), 1);
+  for (let run = 1_001; run < 1_025; run++) countDryRun(run, false);
+  assert.equal(loadAuraDry(), 25);
+  // A find mid-run sets it to none at once; that run's end adds nothing.
+  assert.ok(countDryRun(2_000, true));
+  assert.equal(loadAuraDry(), 0);
+  assert.ok(!countDryRun(2_000, true));
+  assert.ok(!countDryRun(2_000, false));
+  assert.equal(loadAuraDry(), 0);
+  assert.ok(countDryRun(2_001, false));
+  assert.equal(loadAuraDry(), 1);
+  assert.ok(!countDryRun(-1, false) && !countDryRun(1.5, false));
+});
+
+test('a stored dry spell, cleaned up: none for nothing stored or a damaged entry', () => {
+  assert.deepEqual(parseAuraDry(null), { dry: 0, run: null });
+  for (const bad of ['', '7', 'x:1', '-3:1', '1.5:2', '99999999:1', '3:', ':4']) assert.deepEqual(parseAuraDry(bad), { dry: 0, run: null }, bad);
+  assert.deepEqual(parseAuraDry('41:1700000000000'), { dry: 41, run: 1_700_000_000_000 });
+});
+
+test('the hello carries the dry spell; what isn’t one is left out', () => {
+  const hello = { t: 'hello', secret: 'a'.repeat(24), name: 'Ash', v: 38 };
+  assert.equal((parseClientMsg({ ...hello, dry: 23 }) as { dry?: number }).dry, 23);
+  assert.equal((parseClientMsg({ ...hello, dry: 0 }) as { dry?: number }).dry, 0);
+  assert.ok(!('dry' in parseClientMsg(hello)!), 'an older guest’s: none');
+  for (const bad of [-1, 2.5, '9', 2_000_000]) assert.ok(!('dry' in parseClientMsg({ ...hello, dry: bad })!), `dry ${bad}`);
 });

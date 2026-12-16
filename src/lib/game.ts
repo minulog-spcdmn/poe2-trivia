@@ -714,6 +714,8 @@ export interface AuraHeld {
   best?: number;
   /** Take turns: Divinity's streak its device carries, right answers in a row across counted games (auraStore.ts loadAuraStreak). */
   streak?: number;
+  /** Delve: the dry spell its player is on, runs in a row ended with no aura found (auraStore.ts loadAuraDry; auraDeal.ts dryBoost). Missing: none. */
+  dry?: number;
   /**
    * Take turns: they play online on a device of their own (a guest whose
    * hello said what it owns, or the host's own player in a room online).
@@ -1813,6 +1815,8 @@ export class Engine {
       const run = [...runAuras(s), ...turnsGiven(s)].filter((a) => a.to.includes(id));
       const lives = livesOf(s, id);
       const best = held[i]?.best;
+      // A dry spell ends the moment the run gives them an aura (the device counts it once the run ends).
+      const dry = run.length ? 0 : (held[i]?.dry ?? 0);
       return {
         owned: (held[i]?.owned ?? 0) | auraMask(run.map((a) => a.kind)),
         sigil: s.players.find((p) => p.id === id)?.sigil ?? null,
@@ -1820,6 +1824,7 @@ export class Engine {
         ...(best !== undefined ? { best: shownDepth(best) } : {}),
         lives,
         ...(lives === 1 ? { lastLife: shownDepth(this.lastLifeAt(s, id)) } : {}),
+        dry,
       };
     });
   }
