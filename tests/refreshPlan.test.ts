@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { NEW_FADE_DAYS, NEW_HALF_DAYS, RELEASES } from '../src/lib/releases.ts';
 import { artPlan, artSourcesText, BALANCE_LIMIT, baseArt, basePictureOf, keepsBaseArt, balanceLines, changedItems, firstSeen, reconcile, refreshArgs, releaseAhead, summaryLines, withoutTooltip } from '../scripts/refresh-plan.mjs';
 
@@ -43,16 +44,30 @@ test('the options: --rename takes "Old=>New", --drop and --older a name, either 
 
 test("a unique poe2db shows with a base's picture keeps it only where the game's unique stash has no picture of its own for it", () => {
   const stashed = new Set(['Molten Tenet', 'Headhunter']);
+  const known = new Set([...stashed, 'Caged Mammoth']);
   // Caged Mammoth: no stash row; its listed copies carry Gloves/Basetypes/GlovesStr07.
-  assert.equal(keepsBaseArt('Caged Mammoth', stashed), true);
+  assert.equal(keepsBaseArt('Caged Mammoth', stashed, known), true);
   // Molten Tenet: the stash gives it Infernoclasp; poe2db's Belt05 was a picture not drawn yet.
-  assert.equal(keepsBaseArt('Molten Tenet', stashed), false);
+  assert.equal(keepsBaseArt('Molten Tenet', stashed, known), false);
+  // A unique newer than the game's files as last read (a refresh without the game installed): it may have a stash row now, so no picture yet.
+  assert.equal(keepsBaseArt('Next League Gloves', stashed, known), false);
   const pictures = { 'Titan Mitts': 'Art/2DItems/Armours/Gloves/Basetypes/GlovesStr07.dds' };
-  assert.equal(basePictureOf('Caged Mammoth', 'Titan Mitts', stashed, pictures), 'Armours/Gloves/Basetypes/GlovesStr07.webp');
-  assert.equal(basePictureOf('Molten Tenet', 'Titan Mitts', stashed, pictures), null, 'a unique with a stash row waits for its own');
-  assert.equal(basePictureOf('Caged Mammoth', 'Plate Gauntlets', stashed, pictures), null, 'a base the game gave no picture');
+  assert.equal(basePictureOf('Caged Mammoth', 'Titan Mitts', stashed, known, pictures), 'Armours/Gloves/Basetypes/GlovesStr07.webp');
+  assert.equal(basePictureOf('Molten Tenet', 'Titan Mitts', stashed, known, pictures), null, 'a unique with a stash row waits for its own');
+  assert.equal(basePictureOf('Next League Gloves', 'Titan Mitts', stashed, known, pictures), null, 'and so does one the files don’t know');
+  assert.equal(basePictureOf('Caged Mammoth', 'Plate Gauntlets', stashed, known, pictures), null, 'a base the game gave no picture');
   assert.equal(baseArt('https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Basetypes/GlovesStr07.webp'), true);
   assert.equal(baseArt('https://cdn.poe2db.tw/image/Art/2DItems/Belts/Uniques/Infernoclasp.webp'), false);
+});
+
+test("the game's unique names (game-source/uniques.json) are written with its stash's, and know every unique the items have", () => {
+  const read = (file: string) => JSON.parse(readFileSync(new URL(`../game-source/${file}`, import.meta.url), 'utf8'));
+  const known = new Set<string>(read('uniques.json'));
+  const stashed = Object.keys(read('flavour.json'));
+  assert.deepEqual(stashed.filter((name) => !known.has(name)), [], 'every unique with a stash row');
+  assert.ok(known.has('Caged Mammoth') && !stashed.includes('Caged Mammoth'), 'Caged Mammoth: known, no stash row, so it keeps its base’s picture');
+  const items: { name: string; kind: string }[] = JSON.parse(readFileSync(new URL('../src/data/items.json', import.meta.url), 'utf8'));
+  assert.deepEqual(items.filter((it) => it.kind === 'unique' && !known.has(it.name)).map((it) => it.name), []);
 });
 
 test('nothing gone: the new items are added, the rest kept', () => {

@@ -619,8 +619,13 @@ test('records from before the first run since a release was kept read as none ye
   assert.equal(bestOf(rec, true)!.depth, 7);
   assert.deepEqual(addRun(rec, r({ id: 6, at: 60, depth: 9 }), '1.0').records.since, { '1.0': 60 });
   // What makes no sense is dropped, the rest kept; and only the newest releases.
-  const odd = parseRecords(JSON.stringify({ ...JSON.parse(old), since: { '1.0': 'x', '1.1': -5, '1.2': 70, ['n'.repeat(30)]: 80 } }))!;
+  const odd = parseRecords(JSON.stringify({ ...JSON.parse(old), since: { '1.0': 'x', '1.1': -5, '1.2': 70, ['n'.repeat(80)]: 80 } }))!;
   assert.deepEqual(odd.since, { '1.2': 70 });
+  // A league's long name keeps its date (each read would lose it, and every run be the player's first).
+  assert.deepEqual(parseRecords(JSON.stringify({ ...JSON.parse(old), since: { 'Conquerors of Wraeclast': 90 } }))!.since, { 'Conquerors of Wraeclast': 90 });
+  // Names an object has of its own (constructor, __proto__) read as any other name.
+  const named = parseRecords(JSON.stringify({ ...JSON.parse(old), since: { constructor: 5, '1.0': 9 } }).replace('"constructor"', '"__proto__":7,"constructor"'))!.since!;
+  assert.deepEqual(Object.entries(named), [['constructor', 5], ['__proto__', 7], ['1.0', 9]]);
   assert.equal(parseRecords(JSON.stringify({ ...JSON.parse(old), since: [3] }))!.since, undefined);
   const many = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`0.${i}`, 100 + i]));
   assert.deepEqual(Object.keys(parseRecords(JSON.stringify({ ...JSON.parse(old), since: many }))!.since!), ['0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '0.10', '0.11']);

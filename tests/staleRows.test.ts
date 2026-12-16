@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { liveRow, reloadedUnseen, rowsChecked, watchRows } from '../src/lib/staleRows.ts';
+import { holdReload, liveRow, reloadedUnseen, rowsChecked, watchRows } from '../src/lib/staleRows.ts';
 import { LIVE_ROWS } from '../src/lib/liveRows.ts';
 import { ROWS_FROM, ROWS_TO, dailyRow } from '../src/lib/dailyRows.ts';
 import { memoryStorage } from './helpers.ts';
@@ -10,12 +10,13 @@ import { memoryStorage } from './helpers.ts';
 const DAY_MS = 86_400_000;
 const text = readFileSync(new URL('../src/data/dailies.json', import.meta.url), 'utf8');
 
-test('the live rows’ row for a day, as the file writes it, or none', () => {
+test('the live rows’ row for a day, as the file writes it, none, or a file that can’t be read', () => {
   assert.equal(liveRow(text, ROWS_FROM), JSON.stringify(dailyRow(ROWS_FROM)));
   assert.equal(liveRow(text, ROWS_TO), JSON.stringify(dailyRow(ROWS_TO)));
   assert.equal(liveRow(text, ROWS_TO + 1), null);
   assert.equal(liveRow(text, ROWS_FROM - 1), null);
-  for (const bad of ['', 'not json', '{}', '{"from":"soon","days":[]}', '{"from":"2026-10-09","days":[{"itemId":3}]}']) assert.equal(liveRow(bad, ROWS_FROM), null, bad);
+  for (const bad of ['', 'not json', '<!doctype html><title>Log in</title>', '{}', '{"from":"soon","days":[]}', '{"from":"2026-10-09","days":[{"itemId":3}]}'])
+    assert.equal(liveRow(bad, ROWS_FROM), undefined, bad);
 });
 
 test('the build puts the rows beside the page, where a tab looks for them', () => {
@@ -23,8 +24,8 @@ test('the build puts the rows beside the page, where a tab looks for them', () =
   assert.equal(LIVE_ROWS, 'dailies.json');
 });
 
-/** A tab watching from the middle of `day`, with the live rows `live` (a status for a failing fetch, `slow` ms in coming) and the tab `hidden` or not. */
-function tab(day: number, live: string | number, opts: { idle?: () => boolean; hidden?: boolean; slow?: number } = {}) {
+/** A tab watching from the middle of `day`, with the live rows `live` (a status for a failing fetch, `slow` ms in coming; a function for what each fetch gets) and the tab `hidden` or not. */
+function tab(day: number, live: string | number | (() => string | number), opts: { idle?: () => boolean; hidden?: boolean; slow?: number } = {}) {
   const g = globalThis as Record<string, unknown>;
   let seen = () => {};
   let minute = () => {};
@@ -36,7 +37,8 @@ function tab(day: number, live: string | number, opts: { idle?: () => boolean; h
     rows: async () => {
       state.fetched++;
       if (opts.slow) await new Promise((done) => setTimeout(done, opts.slow));
-      return typeof live === 'number' ? new Response('', { status: live }) : new Response(live);
+      const got = typeof live === 'function' ? live() : live;
+      return typeof got === 'number' ? new Response('', { status: got }) : new Response(got);
     },
     reload: () => void state.reloads++,
     later: (f) => void (minute = f),
@@ -104,11 +106,34 @@ test('a tab open since an earlier day looks at today’s row, holds an answer to
   busy.state.now += DAY_MS;
   await busy.turn(true);
   assert.equal(busy.state.reloads, 0, 'not in a room or a game');
-  assert.equal(await rowsChecked(day + 1), true, 'where it can’t load again, the answer stands');
-  assert.equal(busy.state.reloads, 0);
   idle = true;
   await busy.turn(true);
   assert.equal(busy.state.reloads, 1, 'but once out of it');
+
+  // Answered in a room's lobby, where it couldn't load again: the answer stands, and the tab keeps its row that day.
+  g.sessionStorage = memoryStorage();
+  idle = false;
+  const kept = tab(day, changed, { idle: () => idle, hidden: true });
+  kept.state.now += DAY_MS;
+  assert.equal(await rowsChecked(day + 1), true, 'where it can’t load again, the answer stands');
+  idle = true;
+  await kept.turn(true);
+  await kept.turn(false);
+  assert.equal(kept.state.reloads, 0, 'and no load puts another question under it that day');
+  kept.state.now += DAY_MS;
+  await kept.turn(true);
+  assert.equal(kept.state.reloads, 1, 'the next day, it loads again');
+
+  // Work a load would lose (a pairing, a name typed, a practice question) holds it.
+  g.sessionStorage = memoryStorage();
+  const held = tab(day, changed, { hidden: true });
+  const release = holdReload();
+  held.state.now += DAY_MS;
+  await held.turn(true);
+  assert.equal(held.state.reloads, 0, 'held: not');
+  release();
+  await held.turn(true);
+  assert.equal(held.state.reloads, 1, 'and once let go, it does');
 
   // Loaded again and served the old page all the same (a stale copy): not over and over.
   const again = tab(day, changed);
@@ -133,11 +158,24 @@ test('a tab open since an earlier day looks at today’s row, holds an answer to
   assert.equal(await rowsChecked(day + 1), true, 'the site down: the tab’s own row stands');
   await down.turn(true);
   assert.equal(down.state.fetched, 2, 'and the next look asks again');
-  const none = tab(day, 404);
-  none.state.now += DAY_MS;
-  await none.turn(true);
-  await none.turn(true);
-  assert.equal(none.state.fetched, 1, 'no file there (the dev server): asked once');
+  // No file there (a deploy under way), or a page that isn't the rows (a hotel's login page): asked again, as a failure is.
+  for (const answer of [404, '<!doctype html><title>Log in</title>']) {
+    const none = tab(day, answer);
+    none.state.now += DAY_MS;
+    await none.turn(true);
+    await none.turn(true);
+    assert.equal(none.state.fetched, 2, String(answer));
+  }
+
+  // The first look failed (the answer stood on the tab's row), a later one finds the row changed: the tab keeps its row that day.
+  g.sessionStorage = memoryStorage();
+  let up = false;
+  const late = tab(day, () => (up ? changed : 503));
+  late.state.now += DAY_MS;
+  assert.equal(await rowsChecked(day + 1), true, 'the site down: the answer stands');
+  up = true;
+  await late.turn(true);
+  assert.equal(late.state.reloads, 0, 'and the look that succeeds later loads nothing over it');
 });
 
 test('an answer waits for the look only so long, and a tab that can’t note its loading again never loads again by itself', async (t) => {
@@ -157,6 +195,9 @@ test('an answer waits for the look only so long, and a tab that can’t note its
   assert.equal(await rowsChecked(day + 1, 20), true, 'past the wait: the answer stands');
   await new Promise((done) => setTimeout(done, 150));
   assert.equal(slow.state.reloads, 0, 'and the look, come late, loads nothing over it');
+  await slow.turn(true);
+  await slow.turn(false);
+  assert.equal(slow.state.reloads, 0, 'nor does the tab load again later that day, under the answer');
 
   // Session storage full or blocked: it couldn't tell it had loaded again for the day, so it doesn't.
   g.sessionStorage = memoryStorage(new Map(), () => false);

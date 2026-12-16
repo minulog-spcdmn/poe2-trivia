@@ -74,11 +74,15 @@ export const baseArt = (src) => src.includes('/Basetypes/');
  * from UniqueStashLayout). Caged Mammoth has none, and all 5 of its listed
  * copies carry its base's picture (Gloves/Basetypes/GlovesStr07,
  * listings/out/04.json); Molten Tenet had a row, its own picture, Infernoclasp,
- * which poe2db showed later: such a unique has no picture yet.
+ * which poe2db showed later: such a unique has no picture yet. So has one the
+ * game's files as last read don't know (`known`, game-source/uniques.json,
+ * written with flavour.json): a unique newer than them may have a row there
+ * now, and a refresh without the game installed can't tell.
  * @param {string} name
  * @param {ReadonlySet<string>} stashed
+ * @param {ReadonlySet<string>} known
  */
-export const keepsBaseArt = (name, stashed) => !stashed.has(name);
+export const keepsBaseArt = (name, stashed, known) => known.has(name) && !stashed.has(name);
 
 /**
  * The picture a unique with no row in the stash shows where poe2db has none
@@ -87,11 +91,12 @@ export const keepsBaseArt = (name, stashed) => !stashed.has(name);
  * @param {string} name
  * @param {string | undefined} base
  * @param {ReadonlySet<string>} stashed
+ * @param {ReadonlySet<string>} known
  * @param {Record<string, string>} basePictures
  * @returns {string | null}
  */
-export const basePictureOf = (name, base, stashed, basePictures) =>
-  keepsBaseArt(name, stashed) && base && basePictures[base] ? basePictures[base].replace(/^Art\/2DItems\//, '').replace(/\.dds$/i, '.webp') : null;
+export const basePictureOf = (name, base, stashed, known, basePictures) =>
+  keepsBaseArt(name, stashed, known) && base && basePictures[base] ? basePictures[base].replace(/^Art\/2DItems\//, '').replace(/\.dds$/i, '.webp') : null;
 
 /** @param {string} s */
 const quote = (s) => `"${s.replace(/"/g, '\\"')}"`;

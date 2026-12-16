@@ -763,7 +763,12 @@ Palm's text for Guiding Palm of the Heart). `node scripts/game-files.mjs
 1.0 every one of its 517 found its text), and fetch-data puts it in place of
 poe2db's (`gameFlavour` in `scripts/fetch-stats.mjs`), naming each that
 differed. Run it before fetch-data when the game updates; a refresh without
-the game installed uses the file as it is.
+the game installed uses the file as it is. The same run writes
+`game-source/uniques.json`, the names of all the game's uniques: one of them
+with no row in the unique stash keeps the base's picture poe2db shows (Caged
+Mammoth), and a unique the file doesn't know yet is left out as having no
+picture until the files are read again (`keepsBaseArt` in
+`scripts/refresh-plan.mjs`).
 
 Where poe2db draws a tooltip its own way, fetch-data puts it in the game's
 words (`gameTooltip` in `scripts/fetch-stats.mjs`), from what `node

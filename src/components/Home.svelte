@@ -38,6 +38,7 @@
   import { circleAtPlace } from '../lib/circlePlaces';
   import { cameFromThisSite, countArrival, countStep, type JoinVia } from '../lib/count';
   import { withoutInvite } from '../lib/inviteAddress';
+  import { holdReload } from '../lib/staleRows';
 
   /** Keeps a room code's letters and digits, uppercased, up to its length. */
   const cleanCode = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
@@ -312,6 +313,10 @@
 
   /** The entry that set off the connection, whose row shows it ('rooms': a room tapped in the Open rooms list, which shows it in that room's place). */
   let busy = $state<Entry | 'rooms' | null>(null);
+  // (An entry open with its fields, a name being changed or an invite's room aren't lost to the tab loading again by itself: lib/staleRows.ts.)
+  $effect(() => {
+    if (open || renaming || invite) return holdReload();
+  });
   /** The entry whose row shows the connection under way (the one that set it off, or the one a resumed connection belongs to). */
   const busyEntry = $derived<Entry | 'rooms' | null>(connecting ? (busy ?? (session.mode === 'host' ? 'create' : 'join')) : null);
   // The cursor, lit while connecting, sits on the row that shows it, wherever

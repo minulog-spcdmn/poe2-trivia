@@ -65,6 +65,8 @@ const IDS_FILE = path.join(ROOT, 'signal', 'itemIds.json');
 const SOURCES_FILE = path.join(ROOT, 'art-source', 'sources.json');
 /** Each unique's flavour text from the game's files (node scripts/game-files.mjs --flavour), put in place of poe2db's. */
 const FLAVOUR_FILE = path.join(ROOT, 'game-source', 'flavour.json');
+/** The names of all the game's uniques, written with it (keepsBaseArt in refresh-plan.mjs). */
+const UNIQUES_FILE = path.join(ROOT, 'game-source', 'uniques.json');
 /** Whether a unique's mod lines are put in the game's order (modOrder; see where it's used). */
 const MOD_ORDER = true;
 
@@ -136,12 +138,16 @@ async function main() {
   // Each unique's own page: its picture where the list leaves it out, and
   // any other art it has (its variants, below). A box for another item, or
   // without a picture, counts for neither.
-  // The uniques the game's stash gives a picture of their own (keepsBaseArt).
+  // The uniques the game's stash gives a picture of their own, and all the uniques the game's files knew as last read (keepsBaseArt).
   const stashed = new Set(Object.keys(JSON.parse(await readFile(FLAVOUR_FILE, 'utf8'))));
   if (stashed.size < 400) throw new Error(`game-source/flavour.json names ${stashed.size} uniques: write it again (node scripts/game-files.mjs --flavour)`);
+  const known = new Set(await readFile(UNIQUES_FILE, 'utf8').then(JSON.parse, () => []));
+  const unknown = [...stashed].filter((name) => !known.has(name));
+  if (unknown.length)
+    throw new Error(`game-source/uniques.json is missing or older than flavour.json (${unknown.length} not in it, ${unknown.slice(0, 3).join(', ')}): write both again (node scripts/game-files.mjs --flavour)`);
   // And each base's picture, which such a unique shows where poe2db has none for it.
   const basePictures = JSON.parse(await readFile(TOOLTIPS_FILE, 'utf8')).basePictures ?? {};
-  const basePicture = (e) => basePictureOf(e.name, e.base, stashed, basePictures);
+  const basePicture = (e) => basePictureOf(e.name, e.base, stashed, known, basePictures);
   console.log(`Fetching each unique's page (${entries.length})`);
   const queue = [...entries];
   let read = 0;
@@ -155,7 +161,7 @@ async function main() {
           .map((b) => (b.art || !basePicture({ ...e, base: e.base ?? b.base }) ? b : { ...b, art: basePicture({ ...e, base: e.base ?? b.base }) }))
           .filter((b) => b.art);
         e.based = boxes.some((b) => baseArt(b.art));
-        e.boxes = keepsBaseArt(e.name, stashed) ? boxes : boxes.filter((b) => !baseArt(b.art));
+        e.boxes = keepsBaseArt(e.name, stashed, known) ? boxes : boxes.filter((b) => !baseArt(b.art));
         // An item off the list has its base from its page.
         e.base ??= e.boxes[0]?.base;
         if (++read % 100 === 0) console.log(`${read} pages`);
@@ -170,7 +176,7 @@ async function main() {
   // Of those, the ones with not even a base's picture: if many, the pages weren't read right.
   let artless = 0;
   for (const { name, base, slug, img, boxes, based, off } of entries) {
-    const src = (img && (!baseArt(img) || keepsBaseArt(name, stashed)) ? img : null) ?? (boxes[0] && ART + boxes[0].art);
+    const src = (img && (!baseArt(img) || keepsBaseArt(name, stashed, known)) ? img : null) ?? (boxes[0] && ART + boxes[0].art);
     if (!src) {
       noPicture.push(name);
       if (!img && !based) artless++;
@@ -292,12 +298,20 @@ async function main() {
   const corrections = [];
   for (const [name, fix] of Object.entries(CORRECTIONS)) {
     const it = listed.find((x) => x.name === name);
-    if (!it || !found.stats[it.id]) {
+    // On each of the item's pictures, as RANDOM_ROLLS below: a variant's tooltip has the line poe2db got wrong too.
+    const pics = it ? [it, ...(it.variants ?? [])].filter((pic) => found.stats[pic.id]) : [];
+    if (!pics.length) {
       corrections.push(`  ${name}: not in this refresh, nothing corrected`);
       continue;
     }
-    const { sections, done, already, failed } = corrected(found.stats[it.id], fix, game);
-    found.stats[it.id] = sections;
+    const results = pics.map((pic) => {
+      const result = corrected(found.stats[pic.id], fix, game);
+      found.stats[pic.id] = result.sections;
+      return result;
+    });
+    // (What it couldn't do and found done already, as the item's own picture says: a variant may not have the line at all.)
+    const { sections, already, failed } = results[0];
+    const done = [...new Set(results.flatMap((r) => r.done))];
     if (done.length) corrections.push(`  ${name}: ${done.join('; ')}`);
     if (failed.length) corrections.push(`  ${name}: COULDN'T: ${failed.join('; ')}`);
     // An entry's `order` is put in again after the game's order (below), so

@@ -371,11 +371,15 @@ const recorded = (r: DelveRecords, id: string) => r.runs.find((o) => runKey(o) =
 /** The release names `since` keeps at most (the newest), so it never grows without end. */
 const SINCE_LIMIT = 8;
 
+/** The longest release name `since` keeps (a league's may be long: "Conquerors of Wraeclast"); a longer key is a damaged record's. */
+const SINCE_NAME = 64;
+
 /** `since` of them all: each release's earliest, the newest SINCE_LIMIT releases (undefined for none). */
 function sinceOf(...all: (Record<string, number> | undefined)[]): Record<string, number> | undefined {
-  const out: Record<string, number> = {};
-  for (const one of all) for (const [k, at] of Object.entries(one ?? {})) out[k] = Math.min(out[k] ?? at, at);
-  const kept = Object.entries(out).sort((a, b) => a[1] - b[1]).slice(-SINCE_LIMIT);
+  // (A Map, so a name such as "constructor" reads nothing an object inherits.)
+  const out = new Map<string, number>();
+  for (const one of all) for (const [k, at] of Object.entries(one ?? {})) out.set(k, Math.min(out.get(k) ?? at, at));
+  const kept = [...out].sort((a, b) => a[1] - b[1]).slice(-SINCE_LIMIT);
   return kept.length ? Object.fromEntries(kept) : undefined;
 }
 
@@ -637,7 +641,7 @@ export function parseRecords(raw: string | null): DelveRecords | null {
   }
   // Records from before it have none: their next run since a release is its first.
   if (isObj(v.since)) {
-    const since = sinceOf(Object.fromEntries(Object.entries(v.since).filter(([k, at]) => k.length <= 20 && typeof at === 'number' && Number.isFinite(at) && at > 0)) as Record<string, number>);
+    const since = sinceOf(Object.fromEntries(Object.entries(v.since).filter(([k, at]) => k.length <= SINCE_NAME && typeof at === 'number' && Number.isFinite(at) && at > 0)) as Record<string, number>);
     if (since) r.since = since;
   }
   return r;

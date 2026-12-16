@@ -8,7 +8,10 @@
 // (before anything is tapped: a phone looks only then, its timers asleep in
 // the background), or in place of an answer to the old question
 // (DailyUnique.svelte holds a pick until the look is done: rowsChecked),
-// never in a room or a game.
+// never in a room or a game, nor over work a load would lose (holdReload).
+// Once an answer has stood on the tab's own row, it keeps that row for the
+// rest of the day: loaded again, the tab would show the answer against
+// another question.
 
 import { utcDay } from './daily.ts';
 import { dailyRow } from './dailyRows.ts';
@@ -29,16 +32,32 @@ export function reloadedUnseen(): boolean {
   return was;
 }
 
-/** `day`'s row in the rows' file (its text), as the file writes it, or null for a day it has none of, or a file that can't be read. */
-export function liveRow(text: string, day: number): string | null {
+/** `day`'s row in the rows' file (its text), as the file writes it; null for a day it has none of, undefined for a file (or a row) that can't be read. */
+export function liveRow(text: string, day: number): string | null | undefined {
   try {
     const { from, days } = JSON.parse(text) as { from?: unknown; days?: unknown };
-    if (typeof from !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(from) || !Array.isArray(days)) return null;
-    const row: unknown = days[day - utcDay(Date.parse(`${from}T00:00:00Z`))];
-    return row && typeof row === 'object' && typeof (row as { itemId?: unknown }).itemId === 'string' ? JSON.stringify(row) : null;
+    if (typeof from !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(from) || !Array.isArray(days)) return undefined;
+    const at = day - utcDay(Date.parse(`${from}T00:00:00Z`));
+    if (!(at >= 0 && at < days.length)) return null;
+    const row: unknown = days[at];
+    return row && typeof row === 'object' && typeof (row as { itemId?: unknown }).itemId === 'string' ? JSON.stringify(row) : undefined;
   } catch {
-    return null;
+    return undefined;
   }
+}
+
+/** Work on the page that a load would lose, held (holdReload). */
+const holds = new Set<object>();
+
+/**
+ * Holds the tab from loading again by itself while something on the page
+ * would be lost (a pairing under way, a panel with a name or a code typed
+ * in it, a practice question): the hold's end, to call once it is over.
+ */
+export function holdReload(): () => void {
+  const hold = {};
+  holds.add(hold);
+  return () => void holds.delete(hold);
 }
 
 /** The watching tab's check (rowsChecked); null while none watches. */
@@ -83,10 +102,12 @@ export function watchRows(
   const looks = new Map<number, Promise<boolean>>();
   let stale = false;
   let reloading = false;
+  /** The last day an answer was let stand on this tab's own row (rowsChecked): the tab keeps that row all day. */
+  let stood = -1;
   /** Loads again if today's row is stale and nothing is going on (`unseen`: only with the tab out of sight); whether it does. */
   const reloadIfIdle = (unseen: boolean): boolean => {
     if (reloading) return true;
-    if (!stale || !idle() || (unseen && document.visibilityState === 'visible')) return false;
+    if (!stale || holds.size || stood === utcDay(now()) || !idle() || (unseen && document.visibilityState === 'visible')) return false;
     const day = String(utcDay(now()));
     // (Nor where it can't note that it has: a tab whose storage is blocked or full never loads again by itself.)
     if (readStored(RELOADED, 'session') === day || !writeStored(RELOADED, day, 'session')) return false;
@@ -103,10 +124,10 @@ export function watchRows(
         const timer = setTimeout(() => stop.abort(), LOOK_MS);
         try {
           const res = await rows(stop.signal);
-          // (No file there, as on the dev server: nothing to look at. Another failure is asked again.)
-          if (res.status === 404) return true;
+          // (No file there, or not the rows: a deploy under way, a hotel's login page. Asked again, as any failure is.)
           if (!res.ok) throw new Error(String(res.status));
           const live = liveRow(await res.text(), day);
+          if (live === undefined) throw new Error('not the rows');
           const own = dailyRow(day);
           if (live && live !== (own && JSON.stringify(own))) stale = true;
           return !stale;
@@ -133,7 +154,12 @@ export function watchRows(
         .then((ok) => ok || over || !reloadIfIdle(false))
         .finally(() => clearTimeout(timer)),
       new Promise<boolean>((done) => (timer = setTimeout(() => done((over = true)), wait))),
-    ]);
+    ]).then((stands) => {
+      // (Answered on the row this tab has: a look that comes late, or a load
+      // let through later, would put another question under the answer.)
+      if (stands) stood = day;
+      return stands;
+    });
   };
   /** Looks once the day has turned, and loads again if stale: out of sight, or (`back`) as the tab comes back into sight. */
   const tick = (back = false) => {
