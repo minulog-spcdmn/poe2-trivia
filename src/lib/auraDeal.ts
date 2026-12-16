@@ -31,30 +31,34 @@ export interface AuraDrop {
  * Every aura Delve deals, in the order an offer rolls them: rarest tier
  * first, within a tier as the owner listed them. Delve (blacksun) has no
  * line; Karui, Ezomyte, Maraketh, Sanguar and the Lich have theirs but stay
- * undealt while benched (lib/auraKinds.ts BENCHED; dealAura).
+ * undealt while benched (lib/auraKinds.ts BENCHED; dealAura). The chances
+ * of the auras before those five were retuned for the Sulphite rush, so
+ * each takes as many runs to find as it did before the rush (the drop
+ * simulation's results4); Breach, Runic Seals and Azmeri Spirits kept
+ * theirs, and the five keep results3's.
  */
 export const AURA_DROPS: readonly AuraDrop[] = [
-  { kind: 'mirror', tier: 'mirror', chance: 0.00004242 },
-  { kind: 'abyss', tier: 'deep', chance: 0.002924 },
-  { kind: 'chayula', tier: 'deep', chance: 0.001502 },
-  { kind: 'ritual', tier: 'rare', chance: 0.005494 },
-  { kind: 'divine', tier: 'rare', chance: 0.002917 },
-  { kind: 'corrupted', tier: 'rare', chance: 0.002009 },
-  { kind: 'twilight', tier: 'rare', chance: 0.0007586 },
-  { kind: 'shadow', tier: 'rare', chance: 0.0006139 },
+  { kind: 'mirror', tier: 'mirror', chance: 0.00008443 },
+  { kind: 'abyss', tier: 'deep', chance: 0.01113 },
+  { kind: 'chayula', tier: 'deep', chance: 0.002427 },
+  { kind: 'ritual', tier: 'rare', chance: 0.005908 },
+  { kind: 'divine', tier: 'rare', chance: 0.007036 },
+  { kind: 'corrupted', tier: 'rare', chance: 0.00634 },
+  { kind: 'twilight', tier: 'rare', chance: 0.001451 },
+  { kind: 'shadow', tier: 'rare', chance: 0.001204 },
   { kind: 'sanguar', tier: 'rare', chance: 0.036 },
   { kind: 'breach', tier: 'uncommon', chance: 1 },
-  { kind: 'expedition', tier: 'uncommon', chance: 0.002556 },
-  { kind: 'ice', tier: 'uncommon', chance: 0.004236 },
-  { kind: 'delirium', tier: 'uncommon', chance: 0.005391 },
-  { kind: 'chronomancer', tier: 'uncommon', chance: 0.08853 },
-  { kind: 'slayer', tier: 'uncommon', chance: 0.1677 },
+  { kind: 'expedition', tier: 'uncommon', chance: 0.01258 },
+  { kind: 'ice', tier: 'uncommon', chance: 0.006879 },
+  { kind: 'delirium', tier: 'uncommon', chance: 0.01068 },
+  { kind: 'chronomancer', tier: 'uncommon', chance: 0.1453 },
+  { kind: 'slayer', tier: 'uncommon', chance: 0.2588 },
   { kind: 'karui', tier: 'uncommon', chance: 0.87 },
   { kind: 'ezomyte', tier: 'uncommon', chance: 0.135 },
   { kind: 'maraketh', tier: 'uncommon', chance: 0.2 },
   { kind: 'lich', tier: 'uncommon', chance: 0.082 },
   { kind: 'runeseal', tier: 'common', chance: 0.3 },
-  { kind: 'tower', tier: 'common', chance: 0.1994 },
+  { kind: 'tower', tier: 'common', chance: 0.3705 },
   { kind: 'azmeri', tier: 'common', chance: 0.007321 },
 ];
 

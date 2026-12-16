@@ -86,27 +86,27 @@ test('the table: every aura but Delve (blacksun) dealt once, the benched with th
   ]);
   const chance = Object.fromEntries(AURA_DROPS.map((d) => [d.kind, d.chance]));
   assert.deepEqual(chance, {
-    mirror: 0.00004242,
-    abyss: 0.002924,
-    chayula: 0.001502,
-    ritual: 0.005494,
-    divine: 0.002917,
-    corrupted: 0.002009,
-    twilight: 0.0007586,
-    shadow: 0.0006139,
+    mirror: 0.00008443,
+    abyss: 0.01113,
+    chayula: 0.002427,
+    ritual: 0.005908,
+    divine: 0.007036,
+    corrupted: 0.00634,
+    twilight: 0.001451,
+    shadow: 0.001204,
     sanguar: 0.036,
     breach: 1,
-    expedition: 0.002556,
-    ice: 0.004236,
-    delirium: 0.005391,
-    chronomancer: 0.08853,
-    slayer: 0.1677,
+    expedition: 0.01258,
+    ice: 0.006879,
+    delirium: 0.01068,
+    chronomancer: 0.1453,
+    slayer: 0.2588,
     karui: 0.87,
     ezomyte: 0.135,
     maraketh: 0.2,
     lich: 0.082,
     runeseal: 0.3,
-    tower: 0.1994,
+    tower: 0.3705,
     azmeri: 0.007321,
   });
   assert.equal(BREACH_MS, FAST_MS, 'Breach’s 2 s is the achievements’ fast answer');
@@ -183,7 +183,7 @@ test('the deal: rolled rarest first, within a tier in order, one draw each; the 
   assert.deepEqual(slow.rolled, ['mirror', 'abyss', 'ritual', 'twilight', 'expedition', 'delirium', 'slayer', 'runeseal', 'tower', 'azmeri']);
   assert.equal(slow.kind, null);
   // A roll at exactly its chance misses.
-  assert.equal(dealAura({ ...SIGNS, depth: 5 }, [TAKER], () => 0.00004242).kind, null);
+  assert.equal(dealAura({ ...SIGNS, depth: 5 }, [TAKER], () => 0.00008443).kind, null);
 });
 
 test('only auras the taker lacks are dealt, and a class aura only with its sigil', () => {

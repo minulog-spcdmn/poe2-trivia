@@ -390,33 +390,36 @@ the same thing for everyone.
 
     | Tier | Aura | When | Chance |
     |---|---|---|---|
-    | Mirror | Mirror of Kalandra | any offer | 0.004242% |
-    | Deep | Abyss | depths 50 to 59 or 80 to 89 | 0.2924% |
-    | Deep | Acolyte of Chayula (Monk) | past depth 50 | 0.1502% |
-    | Rare | Ritual | a zone's first offer, the zone before it (from 10 to 19 on; never the Mines) cleared without a miss | 0.5494% |
-    | Rare | Divinity | 10 right in a row, from depth 20 | 0.2917% |
-    | Rare | Corruption | depths 40 to 49 | 0.2009% |
-    | Rare | Twilight Order | on the last life, past depth 30, at least 5 depths after coming onto it | 0.07586% |
-    | Rare | Shadow (Assassin) | from depth 40; its question's art grey | 0.06139% |
+    | Mirror | Mirror of Kalandra | any offer | 0.008443% |
+    | Deep | Abyss | depths 50 to 59 or 80 to 89 | 1.113% |
+    | Deep | Acolyte of Chayula (Monk) | past depth 50 | 0.2427% |
+    | Rare | Ritual | a zone's first offer, the zone before it (from 10 to 19 on; never the Mines) cleared without a miss | 0.5908% |
+    | Rare | Divinity | 10 right in a row, from depth 20 | 0.7036% |
+    | Rare | Corruption | depths 40 to 49 | 0.634% |
+    | Rare | Twilight Order | on the last life, past depth 30, at least 5 depths after coming onto it | 0.1451% |
+    | Rare | Shadow (Assassin) | from depth 40; its question's art grey | 0.1204% |
     | Rare | Sanguar (benched) | right after a question that cost you a life (not one a ward took), from depth 30 | 3.6% |
     | Uncommon | Breach | after 2 right answers in a row, each within 2 s | 100% |
-    | Uncommon | Expedition | after you pressed Detonate this run | 0.2556% |
-    | Uncommon | Herald of Ice | depths 20 to 29 | 0.4236% |
-    | Uncommon | Delirium | from depth 14; its question's picture mirrored | 0.5391% |
-    | Uncommon | Chronomancer (Sorceress) | right after a right answer with under 1 s left | 8.853% |
-    | Uncommon | Slayer (Gladiator) | at the depth of the best of your last 10 runs, so the next right answer beats it | 16.77% |
+    | Uncommon | Expedition | after you pressed Detonate this run | 1.258% |
+    | Uncommon | Herald of Ice | depths 20 to 29 | 0.6879% |
+    | Uncommon | Delirium | from depth 14; its question's picture mirrored | 1.068% |
+    | Uncommon | Chronomancer (Sorceress) | right after a right answer with under 1 s left | 14.53% |
+    | Uncommon | Slayer (Gladiator) | at the depth of the best of your last 10 runs, so the next right answer beats it | 25.88% |
     | Uncommon | Karui (benched) | the first offer after an Azurite Vein dug to its third strike, all three right | 87% |
     | Uncommon | Ezomyte (benched) | as the streak reaches exactly 5, from depth 25, once a streak | 13.5% |
     | Uncommon | Maraketh (benched) | the first offer after a Sulphite rush answered all seven right | 20% |
     | Uncommon | Lich (Witch; benched) | the first offer after an Azurite Ward took a loss in place of a life | 8.2% |
     | Common | Runic Seals (Bound Djinn) | as the streak reaches exactly 3, once a streak | 30% |
-    | Common | Precursor Engine | a card on offer is the tablets' (Flasks, Charms, Jewels, Relics & Tablets); the aura sits on it and its question is a tablet | 19.94% |
+    | Common | Precursor Engine | a card on offer is the tablets' (Flasks, Charms, Jewels, Relics & Tablets); the aura sits on it and its question is a tablet | 37.05% |
     | Common | Azmeri Spirits | a run together of 3 or more players | 0.7321% |
 
     Delve (the black sun) has no line. Karui, Ezomyte, Maraketh, Sanguar
     and the Lich are on the bench (`BENCHED` in `src/lib/auraKinds.ts`):
     their lines stand, but `dealAura` passes each over, unrolled, until it
-    leaves the bench, so they start turning up that day.
+    leaves the bench, so they start turning up that day. The chances of the
+    others but Breach, Runic Seals and Azmeri Spirits were retuned for the
+    Sulphite rush, so each takes as many runs to find as it did before the
+    rush (the drop simulation's results4).
   - **Class auras** (the sigil in brackets) are only offered to, and only
     found by, a player wearing that sigil.
   - **What counts:** a miss for Ritual is any wrong answer or time-out,
