@@ -36,13 +36,13 @@ import {
   shownDepth,
   sulphiteCard,
 } from '../src/lib/delve.ts';
-import { RECENT_RUNS, emptyRecords, recentBest, type DelveRun } from '../src/lib/delveRecord.ts';
+import { RECENT_RUNS, emptyRecords, recentBest, runEndsFor, runEvent, type DelveRun } from '../src/lib/delveRecord.ts';
 import { DELVE_RULESET } from '../src/lib/delve.ts';
 import type { AuraHeld, GameState } from '../src/lib/game.ts';
 import { auraEvents } from '../src/lib/count.ts';
 import { parseClientMsg } from '../src/lib/protocol.ts';
 import type { PlayerClass } from '../src/lib/classSigils.ts';
-import { countDryRun, emptyAuras, keepRunAuras, loadAuraDry, loadAuras, parseAuraDry, wearAura } from '../src/lib/auraStore.ts';
+import { countDryRun, emptyAuras, keepRunAuras, loadAuraDry, loadAuraStreak, loadAuras, parseAuraDry, saveAuraStreak, wearAura } from '../src/lib/auraStore.ts';
 import { NONE, memoryStorage, right, room, seeded, wrong, wrongs } from './helpers.ts';
 
 const store = new Map<string, string>();
@@ -1202,4 +1202,35 @@ test('the hello carries the dry spell; what isn’t one is left out', () => {
   assert.equal((parseClientMsg({ ...hello, dry: 0 }) as { dry?: number }).dry, 0);
   assert.ok(!('dry' in parseClientMsg(hello)!), 'an older guest’s: none');
   for (const bad of [-1, 2.5, '9', 2_000_000]) assert.ok(!('dry' in parseClientMsg({ ...hello, dry: bad })!), `dry ${bad}`);
+});
+
+test('an older save, from before the dry spell: its auras and streak read as they were, the spell as none, and counting leaves them be', () => {
+  store.clear();
+  keepRunAuras([{ kind: 'ice', depth: 21, at: 1_700_000_000_000, to: ['p0'] }], 'p0', false);
+  saveAuraStreak(7);
+  const saved = new Map(store);
+  assert.ok(![...saved.keys()].some((k) => k.includes('aura-dry')), 'no spell in it');
+  assert.equal(loadAuraDry(), 0);
+  assert.ok(countDryRun(5_000, false));
+  assert.equal(loadAuraDry(), 1);
+  assert.deepEqual(loadAuras().owned.ice, { at: 1_700_000_000_000, mode: 'delve', depth: 21 });
+  assert.equal(loadAuraStreak(), 7);
+  for (const [k, v] of saved) assert.equal(store.get(k), v, k);
+});
+
+test('a run ends for the spell as for the records: alone at the fall, once; a page reading it afresh sees it again (the store counts it once)', () => {
+  const h = run({ depth: 15 });
+  let prev = structuredClone(h.s);
+  for (let lost = 0; lost < 3; lost++) {
+    prev = structuredClone(h.s);
+    assert.equal(runEndsFor(prev, h.s, 'p0'), null);
+    h.pick(h.plain());
+    h.answer(false);
+    if (lost < 2) h.act({ type: 'next' });
+  }
+  assert.equal(runEndsFor(prev, h.s, 'p0'), 'p0', 'the fall');
+  assert.equal(runEvent(prev, h.s, 'p0')?.id, h.s.delve!.startedAt, 'the records’ run, the same id');
+  assert.equal(runEndsFor(h.s, h.s, 'p0'), null, 'read again in the same page');
+  assert.equal(runEndsFor(null, h.s, 'p0'), 'p0', 'a reload');
+  assert.equal(runEndsFor(prev, h.s, 'p9'), null, 'not in it');
 });

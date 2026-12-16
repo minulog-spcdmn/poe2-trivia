@@ -283,18 +283,24 @@ function together(s: GameState, self: string, hotSeat: boolean): DelveRun {
  * player online; `hotSeat`: the game is on this device alone (its one player).
  */
 export function runEvent(prev: GameState | null, next: GameState, me: string | null, hotSeat = false): DelveRun | null {
+  const self = runEndsFor(prev, next, me, hotSeat);
+  if (!self) return null;
+  return isGroupRun(next) ? together(next, self, hotSeat) : base(next, self, fellAt(next, self)!, hotSeat);
+}
+
+/**
+ * Whose run ends in `next`, as runEvent records it (`me` and `hotSeat` as
+ * there), or null: alone their fall, together the run over. Reads nothing
+ * stored, so the host can ask it of a guest (the aura deal's dry spell).
+ */
+export function runEndsFor(prev: GameState | null, next: GameState, me: string | null, hotSeat = false): string | null {
   const d = next.delve;
   if (!d) return null;
   const self = selfIn(next, me, hotSeat);
   if (!self) return null;
   const same = prev?.delve?.startedAt === d.startedAt;
-  if (isGroupRun(next)) {
-    if (next.phase !== 'over' || (same && prev?.phase === 'over')) return null;
-    return together(next, self, hotSeat);
-  }
-  const depth = fellAt(next, self);
-  if (depth === null || (same && fellAt(prev!, self) !== null)) return null;
-  return base(next, self, depth, hotSeat);
+  if (isGroupRun(next)) return next.phase !== 'over' || (same && prev?.phase === 'over') ? null : self;
+  return fellAt(next, self) === null || (same && fellAt(prev!, self) !== null) ? null : self;
 }
 
 /**

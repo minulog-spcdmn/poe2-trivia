@@ -65,7 +65,7 @@ import { DELVE_FUSE_MS, LOOKALIKES_ASKED_FROM, awaitingReturn, clockLeft, dealIn
 import { GameCounts, RoomOff, Steps, countEvent, countFailure, countGameFrames, countStep, counting, hiddenSince, markActive, type Failure, type JoinVia } from './count';
 import { loadLooks } from './looks';
 import { loadTally, tallyAsked } from './tallyLoader';
-import { bestOf, loadRecords, recentBest, recordLeft, recordRun, runEvent } from './delveRecord';
+import { bestOf, loadRecords, recentBest, recordLeft, recordRun, runEndsFor, runEvent } from './delveRecord';
 import { nextDry } from './auraDeal';
 import { LEFT_KEY, forgiveLeaving, noteLeaving } from './versus';
 import { keeping } from './keptCopy';
@@ -3132,7 +3132,7 @@ class Session {
     if (this.isHost && next.delve) {
       const ids = new Set([...[...this.guests.values()].map((g) => g.playerId), ...this.guestAuras.keys()]);
       for (const id of ids) {
-        if (!id || !runEvent(prev, next, id)) continue;
+        if (!id || !runEndsFor(prev, next, id)) continue;
         const found = runAuras(next).some((a) => a.to.includes(id));
         for (const g of this.guests.values()) if (g.playerId === id && g.auras !== undefined) g.dry = nextDry(g.dry ?? 0, found);
         const was = this.guestAuras.get(id);
