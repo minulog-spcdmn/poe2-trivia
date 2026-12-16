@@ -7,7 +7,10 @@
 import type { PieceBench } from '../bench.ts';
 import { RUBY } from '../../lib/palette.ts';
 import { CLASSES, className } from '../../lib/classSigils.ts';
-import { AURAS, AURA_NAMES, BENCHED } from '../../lib/auraKinds.ts';
+import { AURAS as KNOWN, AURA_NAMES, BENCHED } from '../../lib/auraKinds.ts';
+
+// The benched auras whose looks aren't on this branch yet (lib/fx/auras/index.ts, unlit): nothing to show.
+const AURAS = KNOWN.filter((a) => !['karui', 'ezomyte', 'sanguar', 'maraketh'].includes(a));
 
 export const auras: PieceBench = {
   kind: 'piece',

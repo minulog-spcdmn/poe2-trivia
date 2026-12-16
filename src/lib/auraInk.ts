@@ -20,10 +20,11 @@ import type { AuraKind } from './auraKinds';
 
 /** Each aura's card ink: OKLCH lightness, chroma, hue (degrees). */
 export const AURA_INK: Record<AuraKind, readonly [number, number, number]> = {
-  // Reds (their lights alike): the Ritual's blood, the Vaal's dark crimson, the Slayer's pale rust.
+  // Reds (their lights alike): the Ritual's blood, the Vaal's dark crimson, the Slayer's pale rust, the Sanguar's wine-ruby.
   ritual: [0.66, 0.085, 28],
   corrupted: [0.52, 0.075, 12],
   slayer: [0.8, 0.06, 50],
+  sanguar: [0.58, 0.085, 6],
   // Violets: the Breach's magenta, the Lich's violet, Chayula's deep dusk, the Twilight Order's pale glass.
   breach: [0.7, 0.1, 330],
   lich: [0.73, 0.09, 296],
@@ -33,6 +34,7 @@ export const AURA_INK: Record<AuraKind, readonly [number, number, number]> = {
   abyss: [0.72, 0.075, 128],
   shadow: [0.79, 0.09, 160],
   azmeri: [0.68, 0.08, 182],
+  karui: [0.58, 0.095, 192],
   // Blues (the first two lights alike): the Remnants' deep cyan, the herald's pale ice, the Chronomancer's blue.
   expedition: [0.62, 0.08, 200],
   ice: [0.88, 0.055, 232],
@@ -42,9 +44,12 @@ export const AURA_INK: Record<AuraKind, readonly [number, number, number]> = {
   blacksun: [0.6, 0.08, 80],
   runeseal: [0.86, 0.045, 75],
   divine: [0.9, 0.095, 108],
-  // Near white: the Delirium's grey fog, the Mirror's silver.
+  // Near white: the Delirium's grey fog, the Mirror's silver, Ezomyr's moonlit steel.
   delirium: [0.66, 0.012, 250],
   mirror: [0.89, 0.03, 255],
+  ezomyte: [0.76, 0.05, 245],
+  // Vastiri terracotta and sun-baked gold: the Maraketh's banners and desert sand.
+  maraketh: [0.71, 0.095, 58],
 };
 
 /** sRGB (0 to 1 each) from OKLCH, clipped to the screen's colours. */

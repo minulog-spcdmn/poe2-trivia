@@ -24,6 +24,9 @@ import { GLSL as Twilight } from './twilight.glsl.ts';
 import { GLSL as Slayer } from './slayer.glsl.ts';
 import { GLSL as Shadow, SHADE as ShadowShade } from './shadow.glsl.ts';
 
+// A benched aura whose look isn't on this branch yet: a light of nothing, so its slot is there (never worn: auraKinds.ts BENCHED).
+const unlit = (kind: AuraKind) => `vec3 aura_${kind}(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) { return vec3(0.0); }`;
+
 // By kind, so none can be left out or set against another's name; put in slot order below (auraSlot: AURAS' order, from 1).
 const LIGHTS: Record<AuraKind, string> = {
   breach: Breach,
@@ -45,6 +48,10 @@ const LIGHTS: Record<AuraKind, string> = {
   twilight: Twilight,
   slayer: Slayer,
   shadow: Shadow,
+  karui: unlit('karui'),
+  ezomyte: unlit('ezomyte'),
+  sanguar: unlit('sanguar'),
+  maraketh: unlit('maraketh'),
 };
 
 /** Each aura's light, by slot less one: its function, and auraLight calling it. */

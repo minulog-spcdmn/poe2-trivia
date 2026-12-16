@@ -26,11 +26,15 @@ export const AURAS = [
   'twilight',
   'slayer',
   'shadow',
+  'karui',
+  'ezomyte',
+  'sanguar',
+  'maraketh',
 ] as const;
 export type AuraKind = (typeof AURAS)[number];
 
 /** Set aside to be reworked later: still on the bench's own list, but no one wears them (the desk's rooms, its every-aura view). */
-export const BENCHED: readonly AuraKind[] = ['lich', 'blacksun'];
+export const BENCHED: readonly AuraKind[] = ['lich', 'blacksun', 'karui', 'ezomyte', 'sanguar', 'maraketh'];
 /** The auras that can be worn now. */
 export const WORN = AURAS.filter((a) => !BENCHED.includes(a));
 
@@ -137,6 +141,10 @@ export const AURA_GLOW: Record<AuraKind, { main: [number, number, number]; pale:
   twilight: { main: [2.0, 0.9, 2.9], pale: [3.1, 2.4, 1.6] },
   slayer: { main: [3.0, 0.4, 0.35], pale: [3.1, 1.4, 1.2] },
   shadow: { main: [0.5, 2.8, 1.8], pale: [1.7, 3.1, 2.5] },
+  karui: { main: [0.35, 2.35, 2.25], pale: [1.85, 2.95, 2.75] },
+  ezomyte: { main: [1.35, 1.95, 3.0], pale: [2.45, 2.75, 3.15] },
+  sanguar: { main: [2.7, 0.25, 0.45], pale: [3.1, 1.85, 2.05] },
+  maraketh: { main: [3.0, 1.35, 0.35], pale: [3.2, 2.5, 1.3] },
 };
 
 /** Each aura's name, and a line on what it is. */
@@ -160,4 +168,8 @@ export const AURA_NAMES: Record<AuraKind, { name: string; about: string }> = {
   twilight: { name: 'Twilight Order', about: 'The Order’s lantern turning in incense, its stained glass casting violet and gold shafts into the dusk.' },
   slayer: { name: 'Slayer', about: 'The Duelist’s Slayer: a blade whirling in a rising wind of blood, every kill drawn in to feed its wearer.' },
   shadow: { name: 'Shadow', about: 'The Shadow’s living darkness: black smoke pouring off the wearer and round in front of them, thrown, drawn out and torn away, never the same twice; a right answer opens his Eclipse and one white cut of his blade, greater with each in a row.' },
+  karui: { name: 'Karui Sea', about: 'The Karui sea churning round the wearer: dark Ngamakanui swells coiling in a 3D maelstrom laced with seafoam over carved jade koru, lit from within by the bright blue of the ancestral spirits; a right answer draws the tide back and breaks a surging crest round them.' },
+  ezomyte: { name: 'Ezomyte', about: 'A spirit wolf of Ezomyr prowling round the wearer in cold moonlight and Ogham’s freezing mist; a right answer sends it lunging across the token with a crescent of Lunar Assault, and a streak sets it bounding round it.' },
+  sanguar: { name: 'Sanguar', about: 'The Sanguar’s living blood: glistening crimson streams orbiting the token in the blood moon’s shadow, drawn in and whipped outward as they feed.' },
+  maraketh: { name: 'Maraketh', about: 'The Vastiri’s sandstorm and the Ardura’s crimson-and-gold pennants whipping round the token from a bronze clasp; a right answer sounds the Horn of the Vastiri and parts the storm in golden light.' },
 };
