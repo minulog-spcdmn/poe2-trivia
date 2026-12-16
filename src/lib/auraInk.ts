@@ -48,8 +48,8 @@ export const AURA_INK: Record<AuraKind, readonly [number, number, number]> = {
   // Near white: the Delirium's grey fog, the Mirror's silver.
   delirium: [0.66, 0.012, 250],
   mirror: [0.89, 0.03, 255],
-  // Vastiri terracotta and sun-baked gold: the Maraketh's banners and desert sand.
-  maraketh: [0.71, 0.095, 58],
+  // Vastiri sun-baked amber-gold: mid-bright between Precursor copper/Delve gold and the djinn's pale sand.
+  maraketh: [0.76, 0.1, 68],
 };
 
 /** sRGB (0 to 1 each) from OKLCH, clipped to the screen's colours. */

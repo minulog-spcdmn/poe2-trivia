@@ -43,6 +43,7 @@ import { seals as shadow } from './auraSeals/shadow.ts';
 import { seals as karui } from './auraSeals/karui.ts';
 import { seals as ezomyte } from './auraSeals/ezomyte.ts';
 import { seals as sanguar } from './auraSeals/sanguar.ts';
+import { seals as maraketh } from './auraSeals/maraketh.ts';
 
 /** Each aura's seal and sign, null where it has none of its own yet. */
 const AURA_SEALS: Record<AuraKind, AuraSeal | null> = {
@@ -68,7 +69,7 @@ const AURA_SEALS: Record<AuraKind, AuraSeal | null> = {
   karui,
   ezomyte,
   sanguar,
-  maraketh: null,
+  maraketh,
 };
 
 // ---- the plates -----------------------------------------------------------------
