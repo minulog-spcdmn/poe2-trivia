@@ -93,7 +93,7 @@ export type ShapeSpec = {
   color: Vec3;
   /** t is 0-1 over the life (0 for endless shapes), age in seconds, box the anchor's box now. */
   update: (f: ShapeFrame, t: number, age: number, box: Box) => void;
-  /** Dim with the anchor element's opacity (ancestors included). */
+  /** Dim with the anchor element's opacity (ancestors included), and by what `dimmed` holds for it. */
   followOpacity?: boolean;
   /** Changes slowly enough to be drawn at 30fps on phones (see `calm` below). */
   calm?: boolean;
@@ -1049,6 +1049,13 @@ let frameNo = 0;
  */
 const opacities = new Map<Element, number>();
 
+/**
+ * Elements whose followed shapes are drawn dimmer than their own opacity says,
+ * by this much (0 to 1), their content left as it is: an aura fading in on a
+ * token without its face fading with it (lib/fx/playerAura.ts's auraLevel).
+ */
+export const dimmed = new WeakMap<Element, number>();
+
 /** Counts the frames effects are updated in, so values measured once per frame can be shared. */
 export function currentFrame() {
   return frameNo;
@@ -1119,7 +1126,7 @@ function simulate(dt: number, nowMs: number, render: boolean): boolean {
         s.seen.x = b.x;
         s.seen.y = b.y;
         s.scrollAt = scrollNow;
-        if (s.followOpacity) s.opacity = opacityOf(s.at, opacities);
+        if (s.followOpacity) s.opacity = opacityOf(s.at, opacities) * (dimmed.get(s.at) ?? 1);
       } else if (!s.stopped) {
         s.stopped = true;
         s.fade = s.fadeTotal = 0.2;

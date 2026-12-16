@@ -1053,8 +1053,8 @@
           onLine: (phase) => (fossilPhase = phase),
         });
       }
-      // An aura won: it kindles round the item, then goes to each winner's token (lib/auraWin.ts), this
-      // device's first. Held back from their avatars till then (auraHold.svelte, set as the state came).
+      // An aura won: its light streams from the item to each winner's token, where it fades in (lib/auraWin.ts),
+      // this device's first. Held back from their avatars till then (auraHold.svelte, set as the state came).
       const won = r.correct ? r.aura : undefined;
       if (won?.to.length) {
         const right = q.mode === 'art' ? (optionEls[r.correctIndex]?.querySelector('.pic') ?? null) : null;

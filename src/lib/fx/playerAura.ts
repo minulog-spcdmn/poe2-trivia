@@ -6,7 +6,7 @@
 // how often they'd show, and what they cost, is for later, once it's clear
 // which are worth having.
 
-import { boxOf, fxActive, onFxChange, task, type Handle } from './core';
+import { boxOf, dimmed, fxActive, onFxChange, task, type Handle } from './core';
 import { planeOf, type Plane } from './plane';
 import { auraSlot, type AuraKind } from '../auraKinds';
 import { BURNS } from './auras';
@@ -22,8 +22,48 @@ const feeling = new Map<HTMLElement, (e: AuraEvent) => void>();
 export function auraFeels(at: Element, e: AuraEvent) {
   if (!feeling.size) return;
   // (Or what wears one in an avatar's place: an aura's card, data-aura.)
+  const el = avatarOf(at);
+  if (el) feeling.get(el)?.(e);
+}
+
+/** The avatar that holds `at` (or is it), as auraFeels finds it. */
+const avatarOf = (at: Element): HTMLElement | null => {
   const el = at.closest('.avatar, [data-aura]') ?? at.querySelector('.avatar, [data-aura]');
-  if (el instanceof HTMLElement) feeling.get(el)?.(e);
+  return el instanceof HTMLElement ? el : null;
+};
+
+/**
+ * How strongly an avatar's aura is drawn, 0 to 1, where it isn't simply 1: going
+ * from `from` to `to` over `secs` from `t0` (performance.now()). Kept by the
+ * avatar, not by the aura burning on it, so it carries over as one aura gives
+ * way to the next (a won aura fading in where another faded out).
+ */
+const levels = new Map<HTMLElement, { from: number; to: number; t0: number; secs: number }>();
+
+function levelOf(node: HTMLElement): number {
+  const l = levels.get(node);
+  if (!l) return 1;
+  const t = l.secs > 0 ? Math.min(1, (performance.now() - l.t0) / (l.secs * 1000)) : 1;
+  return l.from + (l.to - l.from) * t * t * (3 - 2 * t);
+}
+
+/**
+ * Fades the aura on `at`'s avatar to `to` (0 to 1) over `secs`, from where it
+ * is now (lib/auraWin.ts: the one worn before fading out as a won one comes,
+ * then the won one fading in). All of it is dimmed (its light and its shade in
+ * the shader, its layers on the page), the face left as it is; particles it
+ * has already thrown fly on. Back to 1, it's no longer held.
+ */
+export function auraLevel(at: Element, to: number, secs: number) {
+  const node = avatarOf(at);
+  if (!node) return;
+  if (to >= 1 && secs <= 0) {
+    levels.delete(node);
+    dimmed.delete(node);
+    return;
+  }
+  levels.set(node, { from: levelOf(node), to, t0: performance.now(), secs });
+  dimmed.set(node, levelOf(node));
 }
 
 /** How far the layer under the face reaches past the avatar, in avatars (on each side). */
@@ -141,9 +181,23 @@ export function playerAura(node: HTMLElement, o: { kind: AuraKind | null; bare?:
     if (b0.react) feeling.set(node, (e) => b0.react?.(e));
     node.addEventListener('pointerdown', touched, { passive: true });
     // (Kept while the tab is away, as its endless shapes are: dropped, they would stand still for good once it's back.)
+    // (Its level, where an aura's moment sets one: the shapes on the avatar dimmed by it, its layers faded.)
+    const dim = () => {
+      if (!levels.has(node)) return;
+      const v = levelOf(node);
+      const l = levels.get(node)!;
+      const settled = performance.now() - l.t0 >= l.secs * 1000 && l.to >= 1;
+      if (settled) {
+        levels.delete(node);
+        dimmed.delete(node);
+      } else dimmed.set(node, v);
+      for (const x of layers) x.style.opacity = settled ? '' : v.toFixed(3);
+    };
+    dim();
     loop = task(
       (dt) => {
         if (burning !== b0 || !node.isConnected) return false;
+        dim();
         const b = on ? on.box() : boxOf(node);
         b0.step(dt, b, Math.max(0.3, b.w / 32));
         return true;
@@ -162,6 +216,8 @@ export function playerAura(node: HTMLElement, o: { kind: AuraKind | null; bare?:
     destroy() {
       off();
       end();
+      levels.delete(node);
+      dimmed.delete(node);
     },
   };
 }

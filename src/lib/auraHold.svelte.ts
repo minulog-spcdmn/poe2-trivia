@@ -1,9 +1,10 @@
 // An aura won (lib/auraDeal.ts): the engine puts it on the winner's token at
 // once (game.ts giveAura), and every screen draws it from that state. Its
-// moment (lib/auraWin.ts) brings it there: kindled round the question's
-// item, then flown to the token. Until it lands, this screen's avatars of
-// those who won it go on showing what they wore before, so the aura doesn't
-// burn on the token before it has come (cause before effect).
+// moment (lib/auraWin.ts) brings it there: its light streams from the
+// question's item to the token, where it fades in. Until the light lands,
+// this screen's avatars of those who won it go on showing what they wore
+// before, so the aura doesn't burn on the token before it has come (cause
+// before effect).
 //
 // View only: the state, what's saved and what's sent are the engine's, worn
 // at once. Held only where the moment plays (effects on, not the checks'

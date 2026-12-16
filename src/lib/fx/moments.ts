@@ -994,6 +994,87 @@ export function findGained(answer: Element, slot: Element, kind: FindKind, aim: 
   });
 }
 
+/**
+ * An aura won (lib/auraWin.ts): its light rises off the question's item
+ * (`from`) and streams to a winner's token (`to`), in the aura's own
+ * colours (`main`, `pale`: lib/auraKinds.ts's AURA_GLOW), as a find's sparks
+ * stream to its slot (findGained). Each mote lifts out of the item's edge,
+ * swings out and round, and goes to the token along its own bow, wherever
+ * the token has moved meanwhile; they land between `land` and `land + span`
+ * seconds from now, each landing shedding a spark, a soft flash as the last
+ * lands. `share`: this stream's part of the motes, with others going to other
+ * tokens at once (together), so the whole stays in budget.
+ */
+export function auraStream(from: Element, to: Element, main: Vec3, pale: Vec3, o: { land: number; span: number; share?: number }) {
+  if (!fxActive() || detached(from) || detached(to)) return;
+  const src = boxOf(from);
+  const dst = boxOf(to);
+  const ends = o.land + o.span;
+  const from0 = follow(from, ends);
+  const to0 = follow(to, ends);
+  const n = budget(56 * (o.share ?? 1));
+  const R = Math.min(src.w, src.h) * 0.5;
+  const arrivals: { t: number; x: number; y: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const u = n > 1 ? i / (n - 1) : 1;
+    // Landing easing in and out: a few first, the body, the last few trailing.
+    const arrive = o.land + (u * u * (3 - 2 * u) * 0.6 + u * 0.4) * o.span + rand(-0.03, 0.03);
+    const delay = Math.max(0, arrive - rand(0.6, 0.9));
+    // Born on the item's edge, all round it.
+    const a = Math.random() * Math.PI * 2;
+    const r = R * rand(0.7, 1.05);
+    const [ox, oy] = [Math.cos(a), Math.sin(a)];
+    const x = src.x + ox * r;
+    const y = src.y + oy * r;
+    const tx = dst.x + (Math.random() - 0.5) * dst.w * 0.5;
+    const ty = dst.y + (Math.random() - 0.5) * dst.h * 0.5;
+    // Out from the item first, then bowed to one side on its way: the stream swirls off and gathers on the token.
+    const dx = tx - x;
+    const dy = ty - y;
+    const len = Math.hypot(dx, dy) || 1;
+    const side = rand(-0.3, 0.3);
+    const cx = (x + tx) / 2 + (-dy / len) * len * side + ox * R * rand(0.8, 1.6);
+    const cy = (y + ty) / 2 + (dx / len) * len * side + oy * R * rand(0.8, 1.6) - len * 0.1;
+    const mote = i % 3 !== 0;
+    particle({
+      x,
+      y,
+      life: arrive - delay,
+      delay,
+      size: mote ? rand(1.5, 2.6) : rand(0.8, 1.3),
+      sizeEnd: mote ? 1.1 : 0.7,
+      color: mote ? k3(main, 0.6) : pale,
+      colorEnd: pale,
+      shape: mote ? Shape.Ember : Shape.Spark,
+      stretch: 0.014,
+      fadeIn: 0.3,
+      seek: { cx, cy, tx, ty, from: from0, to: to0 },
+    });
+    arrivals.push({ t: arrive, x: tx, y: ty });
+  }
+  arrivals.sort((p, q) => p.t - q.t);
+  let k = 0;
+  task((_, age) => {
+    while (k < arrivals.length && arrivals[k].t <= age) {
+      const p = landed(arrivals[k++], to0);
+      if (k % 3 === 0) particle({ x: p.x, y: p.y, life: 0.35, size: 3, sizeEnd: 8, color: k3(main, 0.22), shape: Shape.Glow, fadeIn: 0.1 });
+      sparks(p, { count: 2, colors: [pale, main], cool: k3(main, 0.3), speed: [40, 170], angle: -Math.PI / 2, spread: 2.6, life: [0.15, 0.4], size: [0.5, 0.9], gravity: 300 });
+    }
+    return k < arrivals.length;
+  }, { life: arrivals.at(-1)?.t ?? 0 });
+  after(ends, () => {
+    if (detached(to)) return;
+    flash(to, { radius: Math.max(dst.w, dst.h) * 0.6 + 10, color: main, intensity: 0.3, life: 0.55 });
+    glints(to, { count: 2, area: 'centre', size: [5, 9], color: pale, life: [0.4, 0.7], delay: [0, 0.2] });
+  });
+}
+
+/** An aura won: its light stirring on the question's item (`at`) as it rises off it (auraStream), a glint or two on it. */
+export function auraRises(at: Element, pale: Vec3) {
+  if (!fxActive() || detached(at)) return;
+  glints(at, { count: 3, area: 'edge', size: [5, 9], color: pale, life: [0.4, 0.7], delay: [0, 0.35] });
+}
+
 /** Delve: a flare found (`icon`, its engraving in the player's entry): it catches and settles. */
 export function flareFound(icon: Element) {
   if (!fxActive() || detached(icon)) return;

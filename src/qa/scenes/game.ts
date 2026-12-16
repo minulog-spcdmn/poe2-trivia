@@ -193,8 +193,8 @@ function auraPicked(t: Table, kind: AuraKind, art: boolean) {
   }
   return t;
 }
-/** Delve Deeper, pressed as the aura goes to its token (lib/auraWin.ts, AURA_WIN: 2.7 to 3.4 s). */
-const auraEarly = (v: Values): Step[] => (v.early ? [{ wait: 3000 }, { click: '[data-cursor="next"]' }] : []);
+/** Delve Deeper, pressed as the aura's light streams to its token (lib/auraWin.ts, AURA_WIN: about 0.5 to 1.65 s). */
+const auraEarly = (v: Values): Step[] => (v.early ? [{ wait: 1000 }, { click: '[data-cursor="next"]' }] : []);
 /** How long a scene played on through an answer shows it before Next (ms). */
 const REVEAL_FOR = 2400;
 const BLOWS: Control = {
@@ -1081,9 +1081,10 @@ export function gameScenes(): Scene[] {
    * Precursor Engine on the tablets' card. Its question is the depth's own,
    * but Delirium's picture mirrored, Shadow's art grey and Precursor
    * Engine's a tablet (auraForcing), asked by picking the card here. Answered
-   * as it happens (lib/auraWin.ts): right, the aura kindles round the item,
-   * plays out large, and goes to Kalguur's token, which wears it from then;
-   * wrong, it is lost. Asked by pictures, it burns round the right one.
+   * as it happens (lib/auraWin.ts): right, the aura's light rises off the
+   * item and streams to Kalguur's token, where the aura fades in (any he
+   * wore before fading out as it comes: `worn`); wrong, it is lost. Asked by
+   * pictures, it rises off the right one.
    */
   function delveAuraScene(): Scene {
     const answered = { at: ['right', 'wrong'] };
@@ -1098,6 +1099,7 @@ export function gameScenes(): Scene[] {
         { kind: 'choice', key: 'kind', label: 'Its aura', default: 'breach', options: AURA_DROPS.map((d) => ({ value: d.kind, label: AURA_NAMES[d.kind].name })) },
         { kind: 'choice', key: 'asked', label: 'Asked by', default: 'name', when: { at: ['question', 'right', 'wrong'] }, options: [{ value: 'name', label: 'Names' }, { value: 'art', label: 'Pictures' }] },
         { kind: 'toggle', key: 'early', label: 'Delve Deeper mid-flight', default: false, when: answered },
+        { kind: 'toggle', key: 'worn', label: 'Wearing Ice before', default: false, when: answered },
         RIM,
       ],
       states: [
@@ -1106,7 +1108,8 @@ export function gameScenes(): Scene[] {
         { label: 'Delirium’s question, mirrored', values: { kind: 'delirium', at: 'question' } },
         { label: 'Shadow’s question, grey', values: { kind: 'shadow', at: 'question' } },
         { label: 'Precursor Engine’s question, a tablet', values: { kind: 'tower', at: 'question' } },
-        { label: 'Answered right: the aura kindles round the item and goes to the token', values: { kind: 'breach', at: 'right' }, key: 'game/delve-aura-won' },
+        { label: 'Answered right: its light streams to the token, where the aura fades in', values: { kind: 'breach', at: 'right' }, key: 'game/delve-aura-won' },
+        { label: 'Won wearing Ice: Ice fades out as the light comes', values: { kind: 'breach', at: 'right', worn: true } },
         { label: 'The Mirror of Kalandra won', values: { kind: 'mirror', at: 'right' } },
         { label: 'Asked by pictures, won', values: { kind: 'ritual', at: 'right', asked: 'art' } },
         { label: 'Delve Deeper mid-flight: worn at once', values: { kind: 'breach', at: 'right', early: true } },
@@ -1122,6 +1125,7 @@ export function gameScenes(): Scene[] {
         }
         auraPicked(t, kind, v.asked === 'art');
         if (at === 'question') return shown(t, v);
+        if (v.worn) t.s.players[0].aura = kind === 'ice' ? 'ritual' : 'ice';
         const before = t.s;
         const when = t.clock.now + INTO;
         const after = t.answer(null, at === 'right', INTO + BLOW_AFTER).s;
@@ -1131,10 +1135,10 @@ export function gameScenes(): Scene[] {
   }
 
   /**
-   * An aura on the team's cards, and its question cleared as it happens: it
-   * kindles round the item and goes to every token standing that lacked it,
-   * each a beat after the last (Doryani's none if he has it already); or
-   * answered wrong, lost.
+   * An aura on the team's cards, and its question cleared as it happens: its
+   * light rises off the item and streams to every token standing that
+   * lacked it, each a beat after the last, the aura fading in on each
+   * (Doryani's none if he has it already); or answered wrong, lost.
    */
   function togetherAuraScene(): Scene {
     const answered = { at: ['right', 'wrong'] };
@@ -1179,9 +1183,9 @@ export function gameScenes(): Scene[] {
    * seat), the middle card, or for Precursor Engine the tablets'. The game at
    * Merciless, or Eternal for Shadow's and Delirium's (only there dealt). Its
    * question is the room's own, but Delirium's picture mirrored, Shadow's art
-   * grey and Precursor Engine's a tablet; answered right (as it happens), it
-   * kindles round the item and goes to his token, on every screen
-   * (lib/auraWin.ts); wrong, it is lost.
+   * grey and Precursor Engine's a tablet; answered right (as it happens), its
+   * light streams from the item to his token and the aura fades in there, on
+   * every screen (lib/auraWin.ts); wrong, it is lost.
    */
   function turnsAuraScene(): Scene {
     const dealt = (v: Values) => {
@@ -1210,7 +1214,7 @@ export function gameScenes(): Scene[] {
         { label: 'Delirium’s question, mirrored', values: { kind: 'delirium', at: 'question' } },
         { label: 'Shadow’s question, grey', values: { kind: 'shadow', at: 'question' } },
         { label: 'Precursor Engine’s question, a tablet', values: { kind: 'tower', at: 'question' } },
-        { label: 'Won: it kindles round the item and goes to his token, on every screen', values: { kind: 'breach', at: 'right' }, key: 'game/turns-aura-won' },
+        { label: 'Won: its light streams to his token, where the aura fades in, on every screen', values: { kind: 'breach', at: 'right' }, key: 'game/turns-aura-won' },
         { label: 'Answered wrong: the aura lost', values: { kind: 'breach', at: 'wrong' }, key: 'game/turns-aura-lost' },
       ],
       build: (v = {}) => {

@@ -2415,8 +2415,8 @@
     filter: none;
   }
   .aura-sign {
-    width: 84%;
-    height: 84%;
+    width: 76%;
+    height: 76%;
   }
   .aura-sign path {
     fill: none;
@@ -2449,13 +2449,13 @@
   .aura-name {
     color: var(--a-lead);
   }
-  /* One won: its sign as large as a fossil kept, out of the marks' column, lit in its aura's light as a kept fossil is. */
+  /* One won: its sign out of the marks' column, a little smaller than a fossil kept, lit in its aura's light as a kept fossil is. */
   .kept-sign {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 40px;
-    height: 40px;
+    width: 34px;
+    height: 34px;
     translate: -50% -50%;
     --drop-shadow: 0 0 2px color-mix(in srgb, var(--ink) 90%, transparent), 0 0 11px color-mix(in srgb, var(--ink) 70%, transparent);
   }
