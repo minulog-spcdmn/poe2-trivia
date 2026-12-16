@@ -7,7 +7,7 @@
   import AuraPicker from '../../components/AuraPicker.svelte';
   import SigilPicker from '../../components/SigilPicker.svelte';
   import type { PieceProps } from '../bench.ts';
-  import { WORN, type AuraKind } from '../../lib/auraKinds.ts';
+  import { AURAS, BENCHED, type AuraKind } from '../../lib/auraKinds.ts';
   import { serializeAuras, type AuraStore } from '../../lib/auraStore.ts';
   import { writeStored } from '../../lib/storage.ts';
 
@@ -17,8 +17,9 @@
   /** The auras as stored, by their controls: the picker reads them as it mounts. */
   let stored = $state('');
   $effect.pre(() => {
-    const kinds = WORN.slice(0, Number(v.found));
-    const s: AuraStore = { owned: Object.fromEntries(kinds.map((k, i) => [k, { at: AT + i * 60_000 }])), worn: v.worn ? (kinds.at(-1) ?? null) : null };
+    const kinds = AURAS.slice(0, Number(v.found));
+    const wear = kinds.findLast((k) => !BENCHED.includes(k)) ?? null;
+    const s: AuraStore = { owned: Object.fromEntries(kinds.map((k, i) => [k, { at: AT + i * 60_000 }])), worn: v.worn ? wear : null };
     writeStored('auras', serializeAuras(s));
     stored = `${v.found}:${v.worn}`;
   });
@@ -30,14 +31,14 @@
 <div class="page" class:strip>
   {#key stored}{#if stored}
       <SigilPicker achievements={0} {strip} {aura} />
-      <AuraPicker {strip} head={strip ? head : undefined} bind:worn={aura} bind:found />
+      <AuraPicker {strip} kinds={AURAS} head={strip ? head : undefined} bind:worn={aura} bind:found />
     {/if}{/key}
 </div>
 
 {#snippet head()}
   <header class="head">
     <h2>Auras</h2>
-    <span class="count">{found} / {WORN.length}</span>
+    <span class="count">{found} / {AURAS.length}</span>
   </header>
 {/snippet}
 
