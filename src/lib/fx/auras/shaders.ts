@@ -24,6 +24,7 @@ import { GLSL as Twilight } from './twilight.glsl.ts';
 import { GLSL as Slayer } from './slayer.glsl.ts';
 import { GLSL as Shadow, SHADE as ShadowShade } from './shadow.glsl.ts';
 import { GLSL as Karui, SHADE as KaruiShade } from './karui.glsl.ts';
+import { GLSL as Ezomyte, SHADE as EzomyteShade } from './ezomyte.glsl.ts';
 
 // A benched aura whose look isn't on this branch yet: a light of nothing, so its slot is there (never worn: auraKinds.ts BENCHED).
 const unlit = (kind: AuraKind) => `vec3 aura_${kind}(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) { return vec3(0.0); }`;
@@ -50,7 +51,7 @@ const LIGHTS: Record<AuraKind, string> = {
   slayer: Slayer,
   shadow: Shadow,
   karui: Karui,
-  ezomyte: unlit('ezomyte'),
+  ezomyte: Ezomyte,
   sanguar: unlit('sanguar'),
   maraketh: unlit('maraketh'),
 };
@@ -75,7 +76,7 @@ vec3 auraLight(vec2 p, float time, float seed, vec4 q, vec4 r, vec3 s) {
 // first time the aura shows: SHADE holds all it needs (the shapes' shared
 // helpers are there, as for the light), so what its light and its shade
 // share is written once in the file and put into both.
-const SHADES: Partial<Record<AuraKind, string>> = { shadow: ShadowShade, karui: KaruiShade };
+const SHADES: Partial<Record<AuraKind, string>> = { shadow: ShadowShade, karui: KaruiShade, ezomyte: EzomyteShade };
 
 /** Each aura's shade, by slot less one (null: it has none): its function, and auraShade calling it. */
 export const SHADE_FNS: (string | null)[] = AURAS.map((kind) => {

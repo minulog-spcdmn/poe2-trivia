@@ -35,19 +35,19 @@ export const AURA_INK: Record<AuraKind, readonly [number, number, number]> = {
   shadow: [0.79, 0.09, 160],
   azmeri: [0.68, 0.08, 182],
   karui: [0.64, 0.1, 144],
-  // Blues (the first two lights alike): the Remnants' deep cyan, the herald's pale ice, the Chronomancer's blue.
+  // Blues (the first two lights alike): the Remnants' deep cyan, the herald's pale ice, the Chronomancer's blue, Ezomyr's midnight steel.
   expedition: [0.62, 0.08, 200],
   ice: [0.88, 0.055, 232],
   chronomancer: [0.67, 0.1, 264],
+  ezomyte: [0.55, 0.08, 264],
   // Golds: Precursor copper, the black sun's old gold, the djinn's pale sand, the Arbiter's lightning.
   tower: [0.6, 0.08, 45],
   blacksun: [0.6, 0.08, 80],
   runeseal: [0.86, 0.045, 75],
   divine: [0.9, 0.095, 108],
-  // Near white: the Delirium's grey fog, the Mirror's silver, Ezomyr's moonlit steel.
+  // Near white: the Delirium's grey fog, the Mirror's silver.
   delirium: [0.66, 0.012, 250],
   mirror: [0.89, 0.03, 255],
-  ezomyte: [0.76, 0.05, 245],
   // Vastiri terracotta and sun-baked gold: the Maraketh's banners and desert sand.
   maraketh: [0.71, 0.095, 58],
 };
