@@ -10,8 +10,8 @@
 // writes each unique's picture as the game links it (uniquePictures), as JSON.
 //   node scripts/game-files.mjs --flavour [outFile]
 // writes each unique's flavour text (uniqueFlavour) to game-source/flavour.json,
-// which fetch-data puts in its tooltip in place of poe2db's, and beside it
-// uniques.json, the names of all the game's uniques (uniqueNames).
+// which fetch-data puts in its tooltip in place of poe2db's, and notes the day
+// in game-source/read.json (fetch-data's keepsBaseArt goes by it).
 //   node scripts/game-files.mjs --tooltips [outFile]
 // writes the game's own wording fetch-data puts tooltips in (tooltipText) to
 // game-source/tooltips.json.
@@ -176,18 +176,6 @@ async function uniqueRows(fl) {
     if (!row.IsAlternateArt) rows.push({ name: word.Text2 || word.Text, art: visual.DDSFile, id: visual.Id });
   }
   return rows;
-}
-
-/**
- * The names of all the game's uniques (Words' list of them, as players see
- * them), a stash row or none: the uniques flavour.json, written with it,
- * knew of. fetch-data takes one of them with no stash row as keeping its
- * base's picture (Caged Mammoth), and a unique not among them as newer than
- * the files (refresh-plan.mjs keepsBaseArt).
- */
-export async function uniqueNames(dir) {
-  const words = await table(await loaderOf(dir), 'Words', true);
-  return [...new Set(words.filter((w) => w.Wordlist === UNIQUE_NAMES && (w.Text2 || w.Text)).map((w) => w.Text2 || w.Text))].sort();
 }
 
 /**
@@ -891,10 +879,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === '-
   const flavour = await uniqueFlavour(gameDir());
   await writeFile(file, JSON.stringify(flavour, null, 1) + '\n');
   console.log(`${Object.keys(flavour).length} uniques' flavour text written to ${file}`);
-  const names = await uniqueNames(gameDir());
-  const namesFile = path.join(path.dirname(file), 'uniques.json');
-  await writeFile(namesFile, JSON.stringify(names, null, 1) + '\n');
-  console.log(`${names.length} uniques' names written to ${namesFile}`);
+  // The day the game's files were read for it: a unique that came out later may have a stash row they don't show (refresh-plan.mjs keepsBaseArt).
+  const readFile_ = path.join(path.dirname(file), 'read.json');
+  const read = await readFile(readFile_, 'utf8').then(JSON.parse, () => ({}));
+  await writeFile(readFile_, JSON.stringify({ ...read, flavour: new Date().toISOString().slice(0, 10) }, null, 1) + '\n');
 } else if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === '--unique-pictures') {
   await writeFile(process.argv[3], JSON.stringify(await uniquePictures(gameDir()), null, 1) + '\n');
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {

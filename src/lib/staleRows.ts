@@ -62,6 +62,8 @@ export function holdReload(): () => void {
 
 /** The watching tab's check (rowsChecked); null while none watches. */
 let checked: ((day: number, wait: number) => Promise<boolean> | null) | null = null;
+/** The watching tab's note of an answer saved (rowAnswered). */
+let answered: ((day: number) => void) | null = null;
 
 /**
  * Whether today's question as this tab has it may be answered: true when it
@@ -74,6 +76,11 @@ let checked: ((day: number, wait: number) => Promise<boolean> | null) | null = n
  */
 export function rowsChecked(day: number, wait = LOOK_MS): Promise<boolean> | null {
   return checked?.(day, wait) ?? null;
+}
+
+/** Today's question as this tab has it was answered (and the answer saved): the tab keeps its row for the rest of `day`. */
+export function rowAnswered(day: number) {
+  answered?.(day);
 }
 
 /**
@@ -102,7 +109,7 @@ export function watchRows(
   const looks = new Map<number, Promise<boolean>>();
   let stale = false;
   let reloading = false;
-  /** The last day an answer was let stand on this tab's own row (rowsChecked): the tab keeps that row all day. */
+  /** The last day an answer was saved on this tab's own row (rowAnswered): the tab keeps that row all day. */
   let stood = -1;
   /** Loads again if today's row is stale and nothing is going on (`unseen`: only with the tab out of sight); whether it does. */
   const reloadIfIdle = (unseen: boolean): boolean => {
@@ -154,13 +161,10 @@ export function watchRows(
         .then((ok) => ok || over || !reloadIfIdle(false))
         .finally(() => clearTimeout(timer)),
       new Promise<boolean>((done) => (timer = setTimeout(() => done((over = true)), wait))),
-    ]).then((stands) => {
-      // (Answered on the row this tab has: a look that comes late, or a load
-      // let through later, would put another question under the answer.)
-      if (stands) stood = day;
-      return stands;
-    });
+    ]);
   };
+  // (Answered on the row this tab has: a look that comes late, or a load let through later, would put another question under the answer.)
+  answered = (day) => void (stood = day);
   /** Looks once the day has turned, and loads again if stale: out of sight, or (`back`) as the tab comes back into sight. */
   const tick = (back = false) => {
     const day = today();

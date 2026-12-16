@@ -313,9 +313,9 @@
 
   /** The entry that set off the connection, whose row shows it ('rooms': a room tapped in the Open rooms list, which shows it in that room's place). */
   let busy = $state<Entry | 'rooms' | null>(null);
-  // (An entry open with its fields, a name being changed or an invite's room aren't lost to the tab loading again by itself: lib/staleRows.ts.)
+  // (A code or a name typed in an open entry, or a name being changed, isn't lost to the tab loading again by itself: lib/staleRows.ts.)
   $effect(() => {
-    if (open || renaming || invite) return holdReload();
+    if ((open && (code || nameInput.trim())) || renaming) return holdReload();
   });
   /** The entry whose row shows the connection under way (the one that set it off, or the one a resumed connection belongs to). */
   const busyEntry = $derived<Entry | 'rooms' | null>(connecting ? (busy ?? (session.mode === 'host' ? 'create' : 'join')) : null);

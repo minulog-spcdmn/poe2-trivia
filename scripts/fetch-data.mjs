@@ -65,8 +65,8 @@ const IDS_FILE = path.join(ROOT, 'signal', 'itemIds.json');
 const SOURCES_FILE = path.join(ROOT, 'art-source', 'sources.json');
 /** Each unique's flavour text from the game's files (node scripts/game-files.mjs --flavour), put in place of poe2db's. */
 const FLAVOUR_FILE = path.join(ROOT, 'game-source', 'flavour.json');
-/** The names of all the game's uniques, written with it (keepsBaseArt in refresh-plan.mjs). */
-const UNIQUES_FILE = path.join(ROOT, 'game-source', 'uniques.json');
+/** The day flavour.json was read out of the game (keepsBaseArt in refresh-plan.mjs). */
+const READ_FILE = path.join(ROOT, 'game-source', 'read.json');
 /** Whether a unique's mod lines are put in the game's order (modOrder; see where it's used). */
 const MOD_ORDER = true;
 
@@ -138,16 +138,18 @@ async function main() {
   // Each unique's own page: its picture where the list leaves it out, and
   // any other art it has (its variants, below). A box for another item, or
   // without a picture, counts for neither.
-  // The uniques the game's stash gives a picture of their own, and all the uniques the game's files knew as last read (keepsBaseArt).
+  // The uniques the game's stash gives a picture of their own, as the game's files were when read, and the items before this run (keepsBaseArt).
   const stashed = new Set(Object.keys(JSON.parse(await readFile(FLAVOUR_FILE, 'utf8'))));
   if (stashed.size < 400) throw new Error(`game-source/flavour.json names ${stashed.size} uniques: write it again (node scripts/game-files.mjs --flavour)`);
-  const known = new Set(await readFile(UNIQUES_FILE, 'utf8').then(JSON.parse, () => []));
-  const unknown = [...stashed].filter((name) => !known.has(name));
-  if (unknown.length)
-    throw new Error(`game-source/uniques.json is missing or older than flavour.json (${unknown.length} not in it, ${unknown.slice(0, 3).join(', ')}): write both again (node scripts/game-files.mjs --flavour)`);
+  const files = {
+    stashed,
+    had: new Set((await readFile(DATA_FILE, 'utf8').then(JSON.parse, () => [])).map((it) => it.name)),
+    read: await readFile(READ_FILE, 'utf8').then((t) => JSON.parse(t).flavour ?? null, () => null),
+    day: args.day ?? new Date().toISOString().slice(0, 10),
+  };
   // And each base's picture, which such a unique shows where poe2db has none for it.
   const basePictures = JSON.parse(await readFile(TOOLTIPS_FILE, 'utf8')).basePictures ?? {};
-  const basePicture = (e) => basePictureOf(e.name, e.base, stashed, known, basePictures);
+  const basePicture = (e) => basePictureOf(e.name, e.base, files, basePictures);
   console.log(`Fetching each unique's page (${entries.length})`);
   const queue = [...entries];
   let read = 0;
@@ -161,7 +163,7 @@ async function main() {
           .map((b) => (b.art || !basePicture({ ...e, base: e.base ?? b.base }) ? b : { ...b, art: basePicture({ ...e, base: e.base ?? b.base }) }))
           .filter((b) => b.art);
         e.based = boxes.some((b) => baseArt(b.art));
-        e.boxes = keepsBaseArt(e.name, stashed, known) ? boxes : boxes.filter((b) => !baseArt(b.art));
+        e.boxes = keepsBaseArt(e.name, files) ? boxes : boxes.filter((b) => !baseArt(b.art));
         // An item off the list has its base from its page.
         e.base ??= e.boxes[0]?.base;
         if (++read % 100 === 0) console.log(`${read} pages`);
@@ -172,14 +174,18 @@ async function main() {
   const items = [];
   // Left out: a unique with no picture yet, and one whose art folder no rule sorts (the summary names them).
   const noPicture = [];
+  // Of those, new ones poe2db shows only with a base's picture and the game's stash has no row for, as its files were when read.
+  const waitsForFiles = [];
   const unsorted = [];
   // Of those, the ones with not even a base's picture: if many, the pages weren't read right.
   let artless = 0;
   for (const { name, base, slug, img, boxes, based, off } of entries) {
-    const src = (img && (!baseArt(img) || keepsBaseArt(name, stashed, known)) ? img : null) ?? (boxes[0] && ART + boxes[0].art);
+    const src = (img && (!baseArt(img) || keepsBaseArt(name, files)) ? img : null) ?? (boxes[0] && ART + boxes[0].art);
     if (!src) {
       noPicture.push(name);
       if (!img && !based) artless++;
+      // (One the game's files as read would give its base's picture, had they been read since it came: keepsBaseArt.)
+      if ((based || (img && baseArt(img))) && !stashed.has(name)) waitsForFiles.push(name);
       continue;
     }
     const cat = categorize(src);
@@ -461,6 +467,10 @@ async function main() {
   for (const line of summaryLines({ added, older: args.older, renamed: plan.renamed, dropped: plan.dropped, changed: changedItems(beforeItems, out), leftOut, noPicture, unsorted, newArt, day, categories: perCat, stamps: out.flatMap((it) => (it.added ? [it.added] : [])) }))
     console.log(line);
   if (plan.renamed.length || added.length) console.log('src/data/fakes.json is by name: a new or renamed item needs its two fakes (tests/fakes.test.ts).');
+  if (waitsForFiles.length)
+    console.log(
+      `New, shown by poe2db only with their base's picture, and left out until the game's files are read again (last ${files.read ?? 'never'}: node scripts/game-files.mjs --flavour, then this run again; they keep that picture if the stash still has no row for them): ${waitsForFiles.join(', ')}`,
+    );
 }
 
 main().catch((err) => {

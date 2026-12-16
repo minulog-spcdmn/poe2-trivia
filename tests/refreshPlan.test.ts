@@ -44,30 +44,30 @@ test('the options: --rename takes "Old=>New", --drop and --older a name, either 
 
 test("a unique poe2db shows with a base's picture keeps it only where the game's unique stash has no picture of its own for it", () => {
   const stashed = new Set(['Molten Tenet', 'Headhunter']);
-  const known = new Set([...stashed, 'Caged Mammoth']);
+  // The game's files read on the day of the run that first saw Caged Mammoth.
+  const files = { stashed, had: new Set(['Headhunter']), read: '2026-12-16', day: '2026-12-14' };
   // Caged Mammoth: no stash row; its listed copies carry Gloves/Basetypes/GlovesStr07.
-  assert.equal(keepsBaseArt('Caged Mammoth', stashed, known), true);
+  assert.equal(keepsBaseArt('Caged Mammoth', files), true);
   // Molten Tenet: the stash gives it Infernoclasp; poe2db's Belt05 was a picture not drawn yet.
-  assert.equal(keepsBaseArt('Molten Tenet', stashed, known), false);
-  // A unique newer than the game's files as last read (a refresh without the game installed): it may have a stash row now, so no picture yet.
-  assert.equal(keepsBaseArt('Next League Gloves', stashed, known), false);
+  assert.equal(keepsBaseArt('Molten Tenet', files), false);
+  // A unique new in a run on a later day than the files were read (a refresh without the game installed): it may have a stash row now.
+  const stale = { ...files, day: '2027-03-01' };
+  assert.equal(keepsBaseArt('Next League Gloves', stale), false, 'new and the files older: no picture yet');
+  assert.equal(keepsBaseArt('Next League Gloves', { ...stale, read: null }), false, 'nor with no date for them');
+  assert.equal(keepsBaseArt('Caged Mammoth', { ...stale, had: new Set(['Caged Mammoth']) }), true, 'one kept before keeps it');
+  assert.equal(keepsBaseArt('Next League Gloves', { ...stale, read: '2027-03-01' }), true, 'once the files are read again');
   const pictures = { 'Titan Mitts': 'Art/2DItems/Armours/Gloves/Basetypes/GlovesStr07.dds' };
-  assert.equal(basePictureOf('Caged Mammoth', 'Titan Mitts', stashed, known, pictures), 'Armours/Gloves/Basetypes/GlovesStr07.webp');
-  assert.equal(basePictureOf('Molten Tenet', 'Titan Mitts', stashed, known, pictures), null, 'a unique with a stash row waits for its own');
-  assert.equal(basePictureOf('Next League Gloves', 'Titan Mitts', stashed, known, pictures), null, 'and so does one the files don’t know');
-  assert.equal(basePictureOf('Caged Mammoth', 'Plate Gauntlets', stashed, known, pictures), null, 'a base the game gave no picture');
+  assert.equal(basePictureOf('Caged Mammoth', 'Titan Mitts', files, pictures), 'Armours/Gloves/Basetypes/GlovesStr07.webp');
+  assert.equal(basePictureOf('Molten Tenet', 'Titan Mitts', files, pictures), null, 'a unique with a stash row waits for its own');
+  assert.equal(basePictureOf('Next League Gloves', 'Titan Mitts', stale, pictures), null, 'and so does a new one the files may not know');
+  assert.equal(basePictureOf('Caged Mammoth', 'Plate Gauntlets', files, pictures), null, 'a base the game gave no picture');
   assert.equal(baseArt('https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Basetypes/GlovesStr07.webp'), true);
   assert.equal(baseArt('https://cdn.poe2db.tw/image/Art/2DItems/Belts/Uniques/Infernoclasp.webp'), false);
 });
 
-test("the game's unique names (game-source/uniques.json) are written with its stash's, and know every unique the items have", () => {
-  const read = (file: string) => JSON.parse(readFileSync(new URL(`../game-source/${file}`, import.meta.url), 'utf8'));
-  const known = new Set<string>(read('uniques.json'));
-  const stashed = Object.keys(read('flavour.json'));
-  assert.deepEqual(stashed.filter((name) => !known.has(name)), [], 'every unique with a stash row');
-  assert.ok(known.has('Caged Mammoth') && !stashed.includes('Caged Mammoth'), 'Caged Mammoth: known, no stash row, so it keeps its base’s picture');
-  const items: { name: string; kind: string }[] = JSON.parse(readFileSync(new URL('../src/data/items.json', import.meta.url), 'utf8'));
-  assert.deepEqual(items.filter((it) => it.kind === 'unique' && !known.has(it.name)).map((it) => it.name), []);
+test('the day the game’s files were read for flavour.json is noted (game-source/read.json), for keepsBaseArt', () => {
+  const { flavour } = JSON.parse(readFileSync(new URL('../game-source/read.json', import.meta.url), 'utf8'));
+  assert.match(flavour, /^\d{4}-\d{2}-\d{2}$/);
 });
 
 test('nothing gone: the new items are added, the rest kept', () => {

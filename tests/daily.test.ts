@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { Engine, TWINS, allArt, answerDrawn, isFake, type Item, type Question } from '../src/lib/game.ts';
-import { DAILY_LAUNCH, DAILY_NEW_WEEK, GRACE_DAYS, askable, GRACE_SINCE, TOO_THIN, dailyEngine, graceOn, aTopic, answerDaily, answerLog, askOne, daysOf, dailyGame, answeredOn, cutoffDay, dailyQuestion, dealLive, hoursLeft, minutesLeft, nextIn, parseDaily, parseLog, replay, streakOn, untilNextMinute, newWeek, upTo, utcDay, type DailyRecord } from '../src/lib/daily.ts';
+import { DAILY_LAUNCH, DAILY_NEW_WEEK, GRACE_DAYS, askable, GRACE_SINCE, TOO_THIN, dailyEngine, graceOn, aTopic, answerDaily, answerLog, askOne, daysOf, dailyGame, answeredOn, cutoffDay, dailyQuestion, dealLive, hoursLeft, minutesLeft, nextIn, parseDaily, parseLog, replay, streakOn, shownPick, untilNextMinute, newWeek, upTo, utcDay, type DailyRecord } from '../src/lib/daily.ts';
 import { NEW_FADE_DAYS, NEW_HALF_DAYS, RELEASES, dayNumber, newShare, newStrength } from '../src/lib/releases.ts';
 import { fakes, items, seeded } from './helpers.ts';
 import dailyArt from '../src/data/dailyArt.json' with { type: 'json' };
@@ -399,4 +399,18 @@ test("the legend names the item's kind with its article, by the sound, and none 
   assert.equal(aTopic('Boots'), 'Boots');
   assert.equal(aTopic('Gloves or Boots'), 'Gloves or boots');
   assert.equal(aTopic('Helmet'), 'A helmet');
+});
+
+test('today’s answer shows right or wrong as it was answered, even on a row changed since', () => {
+  const rec = (picked: number, ok: boolean): DailyRecord => ({ day: 20_800, picked, ok, streak: ok ? 1 : 0, ended: 0, grace: 0 });
+  // The row as it was answered: the pick as it was.
+  assert.equal(shownPick(rec(2, true), 2), 2);
+  assert.equal(shownPick(rec(1, false), 2), 1);
+  // An older build's run: right, the option not known.
+  assert.equal(shownPick(rec(-1, true), 3), 3);
+  // A row changed since (a tab open from an earlier day loaded again, another device): a right answer stays right,
+  assert.equal(shownPick(rec(0, true), 3), 3);
+  // and a miss stays a miss, marking no option wrong where its pick is now the answer.
+  assert.equal(shownPick(rec(3, false), 3), -1);
+  assert.equal(shownPick(rec(0, false), 3), 0);
 });

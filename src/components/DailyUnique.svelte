@@ -20,10 +20,10 @@
   import { answerDrawn, isFake, questionTopic, type Item, type Question } from '../lib/game';
   import { clock } from '../lib/clock';
   import { newestLean } from '../lib/releases';
-  import { holdReload, rowsChecked } from '../lib/staleRows';
+  import { holdReload, rowAnswered, rowsChecked } from '../lib/staleRows';
   import { countDaily, countStep } from '../lib/count';
   import { loadTally } from '../lib/tallyLoader';
-  import { DAILY_KEY, DAYS_KEY, type DailyRecord, answerLog, answeredOn, askOne, dailyEngine, dailyGame, dailyQuestion, aTopic, dropAhead, graceOn, loadLog, mergeLogs, nextIn, replay, saveLog, settleDays, streakOn, untilNextMinute, upTo, utcDay } from '../lib/daily';
+  import { DAILY_KEY, DAYS_KEY, answerLog, answeredOn, askOne, dailyEngine, dailyGame, dailyQuestion, aTopic, dropAhead, graceOn, loadLog, mergeLogs, nextIn, replay, saveLog, settleDays, streakOn, shownPick, untilNextMinute, upTo, utcDay } from '../lib/daily';
   import { itemImage } from '../lib/ui';
   import { sfx } from '../lib/sound';
   import { toasts } from '../lib/toasts.svelte';
@@ -156,24 +156,15 @@
   const practiceGame = dailyGame();
   let practice = $state<Question | null>(null);
   let practicePicked = $state<number | null>(null);
-  // (A practice question isn't lost to the tab loading again by itself: lib/staleRows.ts.)
+  // (A practice question still to answer isn't lost to the tab loading again by itself: lib/staleRows.ts.)
   $effect(() => {
-    if (practice) return holdReload();
+    if (practice && practicePicked === null) return holdReload();
   });
 
   const q = $derived(practice ?? daily);
   const rightIdx = $derived(q.options.indexOf(q.itemId));
-  /**
-   * Today's answer as the question shown takes it: right or wrong as it was
-   * answered, and the option picked where the question still says so. An
-   * older build's run (lib/daily daysOf) knows only that it was right; and a
-   * row changed since it was answered (a tab open from an earlier day that
-   * loaded again, or another device's, lib/staleRows.ts) never shows a right
-   * answer as a miss or a miss as right: a miss whose pick is this question's
-   * answer marks no option wrong (-1).
-   */
-  const todaysPick = (t: DailyRecord, right: number) => (t.ok ? right : t.picked === right ? -1 : t.picked);
-  const picked = $derived(practice ? practicePicked : todays ? todaysPick(todays, rightIdx) : null);
+  // (Today's as it was answered, right or wrong, whatever row the tab has now: lib/daily shownPick.)
+  const picked = $derived(practice ? practicePicked : todays ? shownPick(todays, rightIdx) : null);
   const answered = $derived(picked !== null);
   const right = $derived(answered && picked === rightIdx);
   const item = $derived(engine.byId.get(q.itemId));
@@ -293,6 +284,7 @@
       const before = streakOn(rec, today);
       log = next;
       saveLog(log);
+      rowAnswered(today);
       countDaily(good);
       justMissed = !good && before > 0;
       // Yesterday's fire catches as the badge comes in, and grows into today's a moment later.

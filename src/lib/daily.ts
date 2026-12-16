@@ -347,6 +347,17 @@ export function streakOn(rec: DailyRecord | null, today: number): number {
 /** Today's answer, once given. */
 export const answeredOn = (rec: DailyRecord | null, today: number) => (rec && rec.day === today ? rec : null);
 
+/**
+ * The option a day's answer shows as picked on the question shown (`right`
+ * its answer): right or wrong as it was answered, and the option picked
+ * where the question still says so. An older build's run (daysOf) knows
+ * only that it was right; and a row changed since it was answered (a tab
+ * open from an earlier day that loaded again, another device's:
+ * lib/staleRows.ts) never shows a right answer as a miss, nor a miss as
+ * right: a miss whose pick is this question's answer marks none wrong (-1).
+ */
+export const shownPick = (rec: DailyRecord, right: number) => (rec.ok ? right : rec.picked === right ? -1 : rec.picked);
+
 /** The record after answering today's question (the same record if today's was answered already). */
 export function answerDaily(rec: DailyRecord | null, today: number, picked: number, ok: boolean): DailyRecord {
   if (rec && rec.day >= today) return rec;

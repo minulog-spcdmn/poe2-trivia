@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { holdReload, liveRow, reloadedUnseen, rowsChecked, watchRows } from '../src/lib/staleRows.ts';
+import { holdReload, liveRow, reloadedUnseen, rowAnswered, rowsChecked, watchRows } from '../src/lib/staleRows.ts';
 import { LIVE_ROWS } from '../src/lib/liveRows.ts';
 import { ROWS_FROM, ROWS_TO, dailyRow } from '../src/lib/dailyRows.ts';
 import { memoryStorage } from './helpers.ts';
@@ -110,12 +110,13 @@ test('a tab open since an earlier day looks at today’s row, holds an answer to
   await busy.turn(true);
   assert.equal(busy.state.reloads, 1, 'but once out of it');
 
-  // Answered in a room's lobby, where it couldn't load again: the answer stands, and the tab keeps its row that day.
+  // Answered in a room's lobby, where it couldn't load again: the answer stands, and once saved the tab keeps its row that day.
   g.sessionStorage = memoryStorage();
   idle = false;
   const kept = tab(day, changed, { idle: () => idle, hidden: true });
   kept.state.now += DAY_MS;
   assert.equal(await rowsChecked(day + 1), true, 'where it can’t load again, the answer stands');
+  rowAnswered(day + 1);
   idle = true;
   await kept.turn(true);
   await kept.turn(false);
@@ -173,9 +174,20 @@ test('a tab open since an earlier day looks at today’s row, holds an answer to
   const late = tab(day, () => (up ? changed : 503));
   late.state.now += DAY_MS;
   assert.equal(await rowsChecked(day + 1), true, 'the site down: the answer stands');
+  rowAnswered(day + 1);
   up = true;
   await late.turn(true);
   assert.equal(late.state.reloads, 0, 'and the look that succeeds later loads nothing over it');
+
+  // Let through but never saved (the tap found the clock off): nothing to keep, so the tab still loads again.
+  g.sessionStorage = memoryStorage();
+  up = false;
+  const unsaved = tab(day, () => (up ? changed : 503));
+  unsaved.state.now += DAY_MS;
+  assert.equal(await rowsChecked(day + 1), true);
+  up = true;
+  await unsaved.turn(true);
+  assert.equal(unsaved.state.reloads, 1, 'no answer saved: it loads again');
 });
 
 test('an answer waits for the look only so long, and a tab that can’t note its loading again never loads again by itself', async (t) => {
@@ -193,6 +205,7 @@ test('an answer waits for the look only so long, and a tab that can’t note its
   const slow = tab(day, changed, { slow: 100 });
   slow.state.now += DAY_MS;
   assert.equal(await rowsChecked(day + 1, 20), true, 'past the wait: the answer stands');
+  rowAnswered(day + 1);
   await new Promise((done) => setTimeout(done, 150));
   assert.equal(slow.state.reloads, 0, 'and the look, come late, loads nothing over it');
   await slow.turn(true);

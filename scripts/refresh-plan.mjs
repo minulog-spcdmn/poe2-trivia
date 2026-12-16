@@ -74,15 +74,18 @@ export const baseArt = (src) => src.includes('/Basetypes/');
  * from UniqueStashLayout). Caged Mammoth has none, and all 5 of its listed
  * copies carry its base's picture (Gloves/Basetypes/GlovesStr07,
  * listings/out/04.json); Molten Tenet had a row, its own picture, Infernoclasp,
- * which poe2db showed later: such a unique has no picture yet. So has one the
- * game's files as last read don't know (`known`, game-source/uniques.json,
- * written with flavour.json): a unique newer than them may have a row there
- * now, and a refresh without the game installed can't tell.
+ * which poe2db showed later: such a unique has no picture yet.
+ *
+ * The stash speaks only for the game as it was when its files were read
+ * (`read`, the day game-source/read.json notes for flavour.json): a unique
+ * new in this run (not among `had`, items.json's names) and first seen on
+ * a later day (`day`, the run's --day or today) may have come with a patch
+ * that gave it a row; a refresh without the game installed can't tell. It
+ * has no picture yet, until the files are read again (the run names it).
  * @param {string} name
- * @param {ReadonlySet<string>} stashed
- * @param {ReadonlySet<string>} known
+ * @param {{ stashed: ReadonlySet<string>, had: ReadonlySet<string>, read: string | null, day: string }} files
  */
-export const keepsBaseArt = (name, stashed, known) => known.has(name) && !stashed.has(name);
+export const keepsBaseArt = (name, { stashed, had, read, day }) => !stashed.has(name) && (had.has(name) || (read !== null && read >= day));
 
 /**
  * The picture a unique with no row in the stash shows where poe2db has none
@@ -90,13 +93,12 @@ export const keepsBaseArt = (name, stashed, known) => known.has(name) && !stashe
  * ItemVisualIdentity), as a path under poe2db's Art/2DItems/; else null.
  * @param {string} name
  * @param {string | undefined} base
- * @param {ReadonlySet<string>} stashed
- * @param {ReadonlySet<string>} known
+ * @param {{ stashed: ReadonlySet<string>, had: ReadonlySet<string>, read: string | null, day: string }} files
  * @param {Record<string, string>} basePictures
  * @returns {string | null}
  */
-export const basePictureOf = (name, base, stashed, known, basePictures) =>
-  keepsBaseArt(name, stashed, known) && base && basePictures[base] ? basePictures[base].replace(/^Art\/2DItems\//, '').replace(/\.dds$/i, '.webp') : null;
+export const basePictureOf = (name, base, files, basePictures) =>
+  keepsBaseArt(name, files) && base && basePictures[base] ? basePictures[base].replace(/^Art\/2DItems\//, '').replace(/\.dds$/i, '.webp') : null;
 
 /** @param {string} s */
 const quote = (s) => `"${s.replace(/"/g, '\\"')}"`;
