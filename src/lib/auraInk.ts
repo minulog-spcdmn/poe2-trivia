@@ -29,11 +29,11 @@ export const AURA_INK: Record<AuraKind, readonly [number, number, number]> = {
   lich: [0.73, 0.09, 296],
   chayula: [0.55, 0.06, 285],
   twilight: [0.86, 0.045, 300],
-  // Greens: the Abyss's sick green, the Shadow's jade, the Azmeri spirits' teal.
+  // Greens: the Abyss's sick green, the Shadow's pale jade, the Azmeri spirits' teal, the Karui's pounamu jade.
   abyss: [0.72, 0.075, 128],
   shadow: [0.79, 0.09, 160],
   azmeri: [0.68, 0.08, 182],
-  karui: [0.58, 0.095, 192],
+  karui: [0.64, 0.1, 144],
   // Blues (the first two lights alike): the Remnants' deep cyan, the herald's pale ice, the Chronomancer's blue.
   expedition: [0.62, 0.08, 200],
   ice: [0.88, 0.055, 232],

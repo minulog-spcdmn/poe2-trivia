@@ -34,8 +34,9 @@
     strip = false,
     hue,
     aura = null,
+    allAuras = false,
     token = false,
-  }: { achievements: number; unlocked?: number; strip?: boolean; hue?: number; aura?: AuraKind | null; token?: boolean } = $props();
+  }: { achievements: number; unlocked?: number; strip?: boolean; hue?: number; aura?: AuraKind | null; allAuras?: boolean; token?: boolean } = $props();
   const name = savedName() || NAMELESS;
   // The colour picked (lib/colour.ts), or the one kept for the name, unless
   // the page that has it says (the settings, as it's picked there).
@@ -84,7 +85,7 @@
 
 <div class="sigils" class:strip class:asking={!!ask} class:token>
   <div class="you">
-    <Avatar {name} hue={hue ?? picked} size={64} sigil={shown} aura={shownAura(aura, shown)} />
+    <Avatar {name} hue={hue ?? picked} size={64} sigil={shown} aura={allAuras ? (aura ?? undefined) : shownAura(aura, shown)} />
     <p class="line">
       {#if ask && strip}
         Unlock the {className(ask)}’s sigil for good?

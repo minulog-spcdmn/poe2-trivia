@@ -20,7 +20,7 @@ import { Table } from '../build/play.ts';
 import type { Built, Scene, Seat, Step } from '../scene.ts';
 import { FOSSILS, fossilMask, type FossilId, type FossilTier } from '../../lib/fossils.ts';
 import { serializeFossils, type FossilStore } from '../../lib/fossilStore.ts';
-import { AURA_NAMES, WORN, type AuraKind } from '../../lib/auraKinds.ts';
+import { AURAS, AURA_NAMES, BENCHED, WORN, type AuraKind } from '../../lib/auraKinds.ts';
 import { AURA_DROPS, TABLETS, TURNS_AURA_DROPS } from '../../lib/auraDeal.ts';
 import backdrops from '../../data/backdrops.json' with { type: 'json' };
 
@@ -1006,7 +1006,7 @@ export function gameScenes(): Scene[] {
     const shown5: AuraKind[] = ['chronomancer', 'breach', 'ritual', 'shadow', 'mirror'];
     return scene('delve-aura-card', 'Delve alone', 'An aura on a card (try-out)', [ALONE], delveAlone, {
       controls: [
-        { kind: 'choice', key: 'cardaura', label: 'Its aura', default: 'chronomancer', options: WORN.map((a) => ({ value: a, label: AURA_NAMES[a].name })) },
+        { kind: 'choice', key: 'cardaura', label: 'Its aura', default: 'chronomancer', options: AURAS.map((a) => ({ value: a, label: AURA_NAMES[a].name + (BENCHED.includes(a) ? ' (set aside)' : '') })) },
         // (Its circle where the face's rays begin, 132 px across: cardEngraving's glory.)
         { kind: 'range', key: 'cardsize', label: 'Its circle', min: 60, max: 180, step: 4, default: 132, unit: 'px' },
         FOSSIL_CAT,
