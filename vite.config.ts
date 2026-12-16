@@ -5,15 +5,17 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { hostname, userInfo } from 'node:os';
 import { channelOf } from './src/lib/channel.ts';
-import { COUNTER_ORIGIN } from './src/lib/counter.ts';
+import { COUNTER_ORIGIN, COUNTS_ORIGIN } from './src/lib/counter.ts';
 import { RELAY_URL } from './src/lib/relayUrl.ts';
 import { OWN_SIGNAL_HOST } from './src/lib/signalHost.ts';
+import { LIVE_ROWS } from './src/lib/liveRows.ts';
 import type { AtRule, Node, Rule } from 'postcss';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { backdropsErrors, formatBackdrops, type Backdrops } from './src/lib/backdropData.ts';
 import { PROFILE_NAMES } from './src/lib/emberProfiles.ts';
 import { preloadedWith } from './src/lib/retriedPages.ts';
 import { glslMinify } from './glslMinify.ts';
+import { itemCount } from './itemCount.ts';
 import { keyframesFirst } from './keyframesFirst.ts';
 import { polyfillsFirst, polyfillsScript, readableRegexes } from './polyfillsFirst.ts';
 import { peerjsProbe } from './peerjsProbe.ts';
@@ -46,8 +48,8 @@ function csp(env: Record<string, string>): Plugin {
     // The counts (lib/count.ts) go out as a beacon, or an image where a beacon can't.
     `img-src 'self' data: blob: ${COUNTER_ORIGIN}`,
     "font-src 'self'",
-    // And the relay's logins (lib/relay.ts), once its Worker is there.
-    `connect-src 'self' ${signalling} ${COUNTER_ORIGIN}${RELAY_URL ? ` ${new URL(RELAY_URL).origin}` : ''}`,
+    // And the relay's logins (lib/relay.ts), once its Worker is there; and the counts round a blocker (lib/countRelay.ts).
+    `connect-src 'self' ${signalling} ${COUNTER_ORIGIN}${RELAY_URL ? ` ${new URL(RELAY_URL).origin}` : ''}${COUNTS_ORIGIN ? ` ${COUNTS_ORIGIN}` : ''}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -102,6 +104,20 @@ function betaPages(env: Record<string, string>): Plugin {
           // The home screen's name on iOS, as the manifest's short_name is Android's.
           .replace(/(name="apple-mobile-web-app-title" content=")[^"]*/, '$1PoE2 Beta')
       );
+    },
+  };
+}
+
+/**
+ * Today's unique's rows beside the page too, as dailies.json, for a tab open
+ * since before a deal changed them to look at (src/lib/staleRows.ts).
+ */
+function dailyRowsFile(): Plugin {
+  return {
+    name: 'daily-rows-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: LIVE_ROWS, source: readFileSync(new URL('./src/data/dailies.json', import.meta.url), 'utf8') });
     },
   };
 }
@@ -365,7 +381,7 @@ export default defineConfig(({ command, mode }) => {
   return {
     // Relative base so the build works on any GitHub Pages sub-path.
     base: './',
-    plugins: [svelte(), glslMinify(), peerjsProbe(), polyfillsFirst(), csp(env), errorsFirst(), readableRegexes(), betaPages(env), preloadFonts(), fontinNotice(), keyframesFirst(), backdropSave(), devHub(env), weaveTile(), whereMaps(), qaServer(process.cwd())],
+    plugins: [svelte(), glslMinify(), itemCount(), dailyRowsFile(), peerjsProbe(), polyfillsFirst(), csp(env), errorsFirst(), readableRegexes(), betaPages(env), preloadFonts(), fontinNotice(), keyframesFirst(), backdropSave(), devHub(env), weaveTile(), whereMaps(), qaServer(process.cwd())],
     css: { postcss: { plugins: [hoverOnlyWhereHoverable, themedCursors, stillMark] } },
     // Not the scripts' builds, runs and profiles, nor other worktrees: walking them held up a cold start (unwatched.ts).
     // From this checkout down, where the config is (the QA desk's "before" server loads its own from elsewhere).

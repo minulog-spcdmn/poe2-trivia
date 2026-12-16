@@ -115,21 +115,12 @@ const BACK: Control[] = [
   },
 ];
 
-/**
- * After a refresh brings a release's new items (lib/releases.ts): the Codex line says how many came with it
- * while any is still to meet. How many came, how many are met, and whether a Delve run shares the line.
- */
-const RELEASED: Control[] = [
-  { kind: 'toggle', key: 'release', label: 'After a release', default: false },
-  { kind: 'range', key: 'count', label: 'New with the release', min: 0, max: 120, default: 39, unit: 'items', when: { release: [true] } },
-  { kind: 'range', key: 'met', label: 'Of them met', min: 0, max: 120, default: 3, unit: 'items', when: { release: [true] } },
-  { kind: 'toggle', key: 'delved', label: 'A Delve run played', default: true },
-];
+/** Whether a Delve run shares the Codex line. */
+const DELVED: Control[] = [{ kind: 'toggle', key: 'delved', label: 'A Delve run played', default: true }];
 
-/** A returning player's start page, and a release's new items if one came. */
+/** A returning player's start page. */
 function back(v: Values = {}): Built {
-  const count = Number(v.count ?? 39);
-  return returning(v, { ...(v.release ? { released: { count, met: Math.min(count, Number(v.met ?? 3)) } } : {}), ...(v.delved === false ? { runs: [] } : {}) });
+  return returning(v, v.delved === false ? { runs: [] } : {});
 }
 
 /** A guest joining room KXR4QT. */
@@ -343,7 +334,7 @@ export function homeScenes(): Scene[] {
       build: first,
     }),
     home('returning', 'Back again', {
-      controls: [...BACK, ...RELEASED],
+      controls: [...BACK, ...DELVED],
       states: [
         { label: 'Back again: a codex, runs, a streak, open rooms', values: {} },
         { label: 'Back again, no rooms open', values: { rooms: 0 }, listed: false },
@@ -359,10 +350,7 @@ export function homeScenes(): Scene[] {
         { label: "Today's unique missed, a streak of a year ended: on a phone, Practice more beside it still", values: { today: 'missed', days: 365 }, listed: false },
         { label: 'Practice more pressed, then a practice question answered', values: { then: 'practise' }, listed: false },
         { key: 'home/to-codex', label: 'Into the Codex', values: { then: 'codex' }, listed: false },
-        { key: 'home/new-release', label: 'After a release, 39 items new with 1.0, 3 of them met: the Codex line counts them', values: { release: true }, listed: false },
-        { label: 'After a release, no Delve run yet: the count without the deepest', values: { release: true, delved: false }, listed: false },
-        { label: 'After a release, all 39 met: the line as before', values: { release: true, met: 39 }, listed: false },
-        { label: 'After a release, none new (as today, before the refresh): the line as before', values: { release: true, count: 0, met: 0 }, listed: false },
+        { label: 'No Delve run yet: the Codex line without the deepest', values: { delved: false }, listed: false },
       ],
       build: back,
     }),

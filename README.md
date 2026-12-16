@@ -4,8 +4,10 @@
 
 A multiplayer Path of Exile 2 trivia game: name the unique item or lineage gem
 from its art. It runs entirely in the browser and is hosted as a static site on
-GitHub Pages. No game server needed; only a small Worker hands out relay
-logins (see "Relay").
+GitHub Pages. No game server needed; two small Cloudflare Workers help players
+meet and hand out relay logins (see "Matchmaking server" and "Relay").
+
+[![The project map: your PC, GitHub, the player’s browser, the services it reaches and the jobs that watch the live site, with every connection between them](docs/project-map.svg)](docs/project-map.svg)
 
 ## How to play
 
@@ -83,7 +85,8 @@ third-party service.
 
 The visitor counts' opt-out is one flag in the browser
 (`src/lib/countOptOut.ts`, shared by every channel) that `src/lib/count.ts`
-checks before every count, as it does Global Privacy Control. The privacy
+checks before every count, and the item
+tally (`src/lib/itemTally.ts`) before every batch. The privacy
 page's switch sets it (`src/legal/countToggle.ts`), and so does opening
 poe2.quest/#toggle-goatcounter. An iPhone's home-screen app keeps storage
 apart from Safari's, so there, and only there, the privacy link in a room
@@ -96,6 +99,10 @@ campaign and taken out of the address, and Analytics lists the tagged links
 with the sites people came from.
 
 ## Development
+
+The map at the top shows the whole project on one page, for a first look at
+how its parts fit together: [docs/project-map.svg](docs/project-map.svg) (a PNG
+copy beside it).
 
 ```sh
 npm install
@@ -120,12 +127,16 @@ owner's iPhone, driven from the PC).
 
 ### Refreshing item data
 
-Item names, art and tooltips are scraped from [poe2db.tw](https://poe2db.tw/)
-and committed, so the game doesn't depend on poe2db being up. After a refresh,
-rebuild what depends on the art:
+Item names and tooltips are scraped from [poe2db.tw](https://poe2db.tw/), the
+art and flavour text are taken from the game's own files (`docs/development.md`),
+and all of it is committed, so the game doesn't depend
+on poe2db being up. After a refresh, rebuild what depends on the art:
 
 ```sh
+node scripts/game-files.mjs --flavour        # the game's flavour text, game-source/flavour.json (needs the game installed)
+node scripts/game-files.mjs --tooltips       # the game's tooltip wording, game-source/tooltips.json (needs the game installed)
 npm run fetch-data                           # src/data/items.json, itemStats.json, art-source/items/
+.venv-art/bin/python scripts/game-art.py     # the game's own pictures in art-source/items/ (needs the game installed)
 .venv-art/bin/python scripts/upscale-art.py  # upscaled copies in public/items/ (venv setup in its header)
 npm run looks                                # look-alike table, src/data/looks.json (needs ffmpeg)
 .venv-art/bin/python scripts/daily-art.py    # items too thin for Today's unique, src/data/dailyArt.json
@@ -137,12 +148,41 @@ Today's unique asks each day from its row in `src/data/dailies.json`, one
 day a line from the first day to a year past the last deal, so a refresh
 never changes a day already played. `npm run deal` keeps every row before
 the cutoff as the live site has them (a week ahead, or a week from tomorrow
-in the last two hours of a UTC day: `cutoffDay` in `src/lib/daily.ts`) and
+in the last three hours of a UTC day: `cutoffDay` in `src/lib/daily.ts`,
+and an hour more than the deploy's check, `MARGIN_MS`) and
 deals the rest again from the item data as it is, so new items reach the
 days to come. Each day is dealt from the answers of the days before it: an
 answer isn't asked again until as many days have gone by as three quarters
 of the items the daily may ask (`repeatGap`, about ten months), nor its
-twins (`TWINS`, the same picture turned or recoloured). The live
+twins (`TWINS`, the same picture turned or recoloured). A new release's
+items (`RELEASES`, `src/lib/releases.ts`) have a week of their own: seven
+days that each ask one of them, from the first day the refresh that brings
+them can deal (`dealFrom`: tomorrow, or the day after once it is past 22:00
+UTC, as the deal keeps an hour more than the deploy's check). After it, a
+day is one of theirs twice as often as their share of the items would make
+it, fading to as often as any other item's by the end of their first month,
+the other days none (`newShare`). The games lean to them harder: at first,
+in each category, as much likelier as makes half its answers theirs (as
+near as a few of them can come, at most 12 times as likely), back to as
+likely over the three weeks after their first (`newBoost`, `newStrength`).
+Delve leans its own way (`delveLean`): as hard for each player's first three
+days from their own first run since the items came, whenever that is, then
+to twice their share as the games' lean eases, and not at all once it is
+over. Most players come once, for a few runs, some only after playing the
+release's first week in the game; the few who come back learn the items in
+about three days of play, and a lean to items they know would set bests
+deeper than they'll go again. When that first run was is kept in the
+player's Delve records (`since`, `src/lib/delveRecord.ts`), synced with
+their other devices; in a run together, the host's says.
+Wrong options lean to them too, but less (the look-alikes, a few names
+closest to the answer's, only a little), so in the first weeks a name
+nobody knows is likelier than another to be the answer.
+A tab open since
+before such a deal went live loads again once its day has turned: out of
+sight, as it comes back into sight, or in place of an answer to the old
+question, never in a room or a
+game (`src/lib/staleRows.ts`, against the rows the build puts beside the
+page as `dailies.json`). The live
 site's rows are those of the newest github-pages deployment that went up
 (`scripts/live-dailies.mjs`, through the GitHub CLI; `origin/main`'s when
 that can't be reached). Run it last, after
@@ -241,6 +281,36 @@ protocol, one Durable Object holding every peer's socket in memory.
   room to whoever asks next. What waits for an id nobody holds is capped at
   4 MB, and 256 KB from one address. Nothing of matchmaking is stored or
   logged; the progress players keep with a passkey is (“Keeping progress”).
+- It also adds up how every item fares, to find the items hardly anyone
+  recognises (`POST /tally`, the `Tally` Object): every answer a player
+  gives, in every mode, practice and the Daily, goes with its item, name or
+  art, right or wrong (a time-out, a ward's save and their own blast too),
+  the rules it was asked under (`d1`..`d20` a Delve run alone by the depth
+  band its rules came from, `g1`..`g20` together, `t-`/`r-` and the preset
+  for Take turns and Race, `practice`, `daily`) and whether this device met
+  the item for the first time. A page sends at a game's end, as it is
+  hidden or left and every 40 answers, trying a failed batch twice more,
+  counted where the visit counts are and not otherwise (`lib/itemTally.ts`,
+  datenschutz.html section 7). The Object keeps sums only, no time and no
+  address, at most 200,000 of them. It stays within its own share of the
+  free plan's daily allowances, which the matchmaking and the passkey
+  backups need too: at most 850 rows written a UTC hour (about 20,000 a
+  day; past it a batch is let go, and the Worker turns the rest of the
+  hour's away without waking the Object) and 1,000,000 rows read a UTC day
+  in full reads of the table, which it keeps in memory once read, so a
+  read while it's awake costs nothing. An address may send 30 batches a
+  minute, held to that before matchmaking's limit is touched. A version
+  number in each sum keeps answers apart once what the game deals changes;
+  the Worker takes only versions the game has used, and only the items in
+  `signal/itemIds.json` (written by `npm run fetch-data` beside items.json,
+  in `signal/` so a data refresh redeploys the Worker), an unknown one let
+  go of alone. Each batch carries a random id, kept a day, so one sent
+  again after a lost answer counts once.
+  `GET /tally` reads them (any page could, which is fine for sums);
+  `npm run item-tally` and the stats page's Items view list the items most
+  missed against what their rules would expect, or least missed with
+  `--easiest` and the view's Order (all answers in one pool, or first
+  meetings only).
 - Cloudflare's free plan gives a Durable Object 100,000 requests a day, a
   socket's messages counting 20 to one (a peer on ours sends a heartbeat
   every 25 s, not PeerJS's 5), and the account 100,000 Worker requests a
@@ -434,9 +504,77 @@ Unlike the matchmaking server, the relay stays deployed by hand. The session
 that changes it opens an issue with its PR (“Deploy the relay after #N”),
 deploys it once the PR merges, from `main` itself, fetched first (`git fetch
 origin main`, `git worktree add --detach <dir> origin/main`, and `git -C <dir>
-log -1` shows the merge; then `npx --yes wrangler@4.158.0 deploy` in
-`<dir>/relay`), checks it live as before, and closes the issue. A session
-that ends first leaves the issue for the next.
+log -1` shows the merge; then `npx --yes wrangler@4.158.0 deploy --config
+<dir>/relay/wrangler.toml`), checks that `npx --yes wrangler@4.158.0 versions
+secret list --config <dir>/relay/wrangler.toml` still lists `ANALYTICS_TOKEN`,
+`TURN_KEY_API_TOKEN` and `TURN_KEY_ID` (if not, `wrangler rollback` to the
+version before, which has them), checks it live as before, and closes the
+issue. A session that ends first leaves the issue for the next.
+
+Never run `wrangler deploy` in the project's root. With no config there,
+wrangler sets up the whole site as a Worker named after `package.json`,
+`poe2-trivia`, the relay's own name, and replaces the relay with it, its
+secrets gone. It happened once (25 Nov 2026); a rollback to the relay's
+version brought it back, then `wrangler triggers deploy` its schedule.
+
+### Counts round a blocker
+
+The visitor counts (`lib/count.ts`) go from the page to GoatCounter, and
+EasyPrivacy, which uBlock Origin and Brave use, blocks all of
+`goatcounter.com` from another site and every beacon to another site: a page
+with a blocker would count nothing. Its counts go round it, through a Worker
+of their own (`counts/worker.js`, at `poe2-counts.poe2quest.workers.dev`),
+apart from the matchmaking server, so a list that names its address costs
+players their counts, never their games:
+
+- A page load's first count goes as a request that says whether it got there
+  (`lib/countRelay.ts`, `arrives`; the rest go as beacons, which never say),
+  and those counted meanwhile wait for its answer, 3 s at most.
+- If it didn't get there, it and the load's later counts go to the Worker in
+  batches, a few seconds' worth each and at once as the page is hidden or
+  left, and a visit that went this way sends `visit/blocked` with it. A count
+  goes round only if its own request failed.
+- The Worker checks each count's shape and sends it on to GoatCounter's
+  counting API with the player's address and browser string (as GoatCounter
+  has them from a page that reaches it), an event counted each time under a
+  session of its own, the id the page gave it (`countId`), and keeps
+  nothing. An address may send 60 batches a minute.
+- Nothing counts twice where it's sent twice in one session: GoatCounter
+  counts a path once a session (its `memstore.go` session and the `cron/`
+  stats, which count first visits only; read in its source, not tried live).
+  A visit's or a step's session is the address and browser string, an
+  event's its id, kept however often its batch goes again. What's left: a
+  first count that got to GoatCounter though its request failed goes round
+  as well, and counts twice if it's an event (a load from the site's own
+  pages, a reload say, counts no visit, so its first can be one) or its two
+  copies came from two addresses.
+- GoatCounter's API checks a count's browser string only, where its own
+  `/count` also calls one from a cloud or hosting provider's address a bot.
+  So the Worker marks those itself, from the same ranges
+  (`counts/botRanges.js`, made by `node scripts/bot-ranges.mjs` from the
+  isbot version GoatCounter's `go.mod` names; run it again when that moves).
+- If the Worker answers 404 (no key) or can't be reached (a batch turned down
+  three times), the load sends its counts straight again, those that never
+  left first.
+
+To set it up:
+
+1. At poe2quest.goatcounter.com, under its API settings, make an API key
+   allowed only to record pageviews.
+2. From the project's root, naming the Worker's config (so the folder it's
+   run in can't matter): `npx --yes wrangler@4.158.0 deploy --config
+   counts/wrangler.toml`, then `npx --yes wrangler@4.158.0 secret put
+   GOATCOUNTER_KEY --config counts/wrangler.toml`, pasting the key when it
+   asks (the key is the secret's value; its name stays `GOATCOUNTER_KEY`).
+
+Without the key the Worker answers 404, and a page sends its counts straight
+again (a blocked page's are lost, as before). Put the Worker live before the
+pages that use it, key or none: with no Worker there, a page hears only that
+the network failed, and drops what it sent round, the visit among them. It
+isn't deployed by Workers Builds: the deploy in step 2 puts a change to it
+live. To turn it off: delete the secret (pages go straight
+again at once), or empty `COUNTS_ORIGIN` in `src/lib/counter.ts` (pages
+loaded after the deploy).
 
 ## Deploying
 
@@ -510,10 +648,20 @@ live. It has its own rooms, saves and invite links (`VITE_CHANNEL=beta`).
 
 ### Daily health check
 
-`.github/workflows/daily-health.yml` runs `scripts/daily-health.mjs` once a
-day: stats.html’s own checks (`healthOf`, `troubleOf`) on yesterday against
-the 7 days before. A check that fires fails the run, and GitHub emails the
-owner.
+`.github/workflows/daily-health.yml` runs `scripts/daily-health.mjs` twice a
+day: stats.html’s own checks (`healthOf`, `troubleOf`) after midnight on
+yesterday against the 7 days before, and at midday (`--last-24h`) on the 24
+hours to then against the same hours of the 7 days before, cut from
+GoatCounter’s hours, so a fault in the morning shows half a day sooner. A
+check that fires fails the run, and GitHub emails the owner.
+
+Each run also reports how many visits went round a blocker (`visit/blocked`,
+“Counts round a blocker”) of all visits over its day and the 7 before, from
+27 Nov 2026, the first whole day they could. It’s a line, never a check that
+fails: at a few visits a day a test would never fire or fire falsely. It says
+so at both ends, with 10 visits or more: none gone round can mean the way
+round is dead, 80% or more that the page’s first count fails for everyone. A
+backtest ends with the same line over all its days.
 
 It needs the read-only GoatCounter key as the Actions secret
 `GOATCOUNTER_KEY`. Switch it on with `gh secret set GOATCOUNTER_KEY` (it asks
@@ -524,9 +672,99 @@ broke; a day GoatCounter can’t be read passes with a warning. Its checks are t
 mails when stats.html would warn: in a dry run over the 13 days that could be
 checked (6 Nov 2026), once, on 5 Nov, when joining failures rose with the
 matchmaking server’s first day. A dry run over past days: `GOATCOUNTER_KEY=...
-node --experimental-strip-types scripts/daily-health.mjs --backtest 60`.
+node --experimental-strip-types scripts/daily-health.mjs --backtest 60` (add
+`--last-24h` for the midday check’s).
+
+### Live site check
+
+Daily health can’t see a site that’s down: a day with nothing counted fires
+nothing. `scripts/live-check.mjs` can, with no Claude in it; a failed run is
+the alarm, and GitHub emails the owner.
+
+- After each deploy, the deploy workflow’s `live-check` job checks that
+  poe2.quest serves the `index.html` just deployed (its hashed entry scripts and styles are the
+  build’s) and that every file it names answers 200. It tries for about six
+  minutes while the CDN catches up, whichever try put the site up.
+- Once a day, `.github/workflows/live-check.yml` checks that poe2.quest and its
+  files answer 200, that its TLS certificate has at least 14 days left, and
+  that the matchmaking server hands out a peer id (`/peerjs/id`), and that
+  the counts Worker answers 400 to a batch that isn’t JSON sent from the
+  page’s origin: up, with its key, and nothing counted. A 404 is the Worker
+  without its `GOATCOUNTER_KEY`; the error says how to redeploy it. Scheduled
+  runs here start hours late, so an outage is mailed within about a day. It
+  stays apart from Daily health, whose failures wake the Claude responder,
+  and reads neither the tally nor GoatCounter.
+
+By hand: `node scripts/live-check.mjs daily`, or run the workflow from the
+Actions tab.
+
+### Item tally readiness
+
+`.github/workflows/tally-ready.yml` asks once a day whether the item tally
+holds enough answers to tell which items players miss far more than the
+rest, for a balance change that keeps them out of Delve’s shallow depths.
+`scripts/tally-ready.mjs` reads the tally and sorts every item as clearly
+above a score of 1.5, clearly below or undecided (ranked as the Items view
+ranks them, without the sums for ids items.json doesn’t have), which says
+how settled the tally is, and lists the first 20 of Hardest first so
+ranked, which says which items stand out: where most
+answers miss, even an item nobody recognises can stay under 1.5, as players
+guess right one time in as many as there are options. Its summary is on
+each run’s page. Once at most a quarter of the items are undecided, Claude
+weighs the summary on the API credit (`scripts/claude-in-ci.sh`, no tools)
+and answers ready or not yet, by whether those 20 are settled; ready opens
+an issue for the owner, and the check then stops until `TALLY_VERSION`
+changes. Days below that floor cost nothing. The same summary by hand:
+`node --experimental-strip-types scripts/tally-ready.mjs`.
+
+### New-items watch
+
+`.github/workflows/items-watch.yml` reads poe2db’s two list pages, the
+uniques and the lineage gems, and holds them against `src/data/items.json`
+(`scripts/items-watch.mjs`, no Claude): items new with the game’s art, which
+a refresh can take; items GGG has announced, which a refresh can’t take
+until the patch is out (poe2db lists them with the announcement’s picture),
+whether new or already in the game; and items gone from poe2db. When what it
+finds differs from the last issue it opened, it opens an issue for the
+owner, or updates the open one; when the lists and the game agree again, it
+closes it. The refresh stays the owner’s to start. It runs once a day,
+every 6 hours from December 4 to 14 and every hour from December 10 to 14,
+around PoE2 1.0’s launch, and stops after December 31. Both read the list
+pages through `scripts/poe2db-lists.mjs`, and the watch reads a few item
+pages too, as the refresh does. When poe2db’s layout changes, which breaks
+`npm run fetch-data` too (or a page moves, or poe2db turns the runner
+away), nobody is mailed: Claude, on the API credit (`scripts/claude-in-ci.sh`),
+mends the reading, at most once a day, and it lands as a pull request with
+auto-merge; what Claude can’t mend becomes an issue for the owner. Claude
+reads pages anyone at poe2db can write, so it holds no GitHub credentials:
+another job, on its own machine, takes only its changes to the reading and
+its tests and opens the pull request (the workflow’s header says how). By
+hand: `node scripts/items-watch.mjs report.md`.
+
+### Search engines
+
+What crawlers read, none of it shown to a player whose browser runs the game:
+`public/robots.txt` (everything allowed, and where the sitemap is),
+`public/sitemap.xml` (the game’s page; the beta, the stats and the legal pages
+are noindex), and in `index.html` a JSON-LD block (the site’s name, the one
+Google shows above a result, and the game) and a `<noscript>` describing the
+game, the only text in the page for a crawler that doesn’t run it. The item
+count in them is `{{items}}` in `index.html`, filled in from
+`src/data/items.json` by the build (`itemCount.ts`), so a data refresh needs
+no edit; the other numbers (achievements, room size, lives) are typed in, and
+`tests/indexCounts.test.ts` fails when the game’s change.
+
+`.github/workflows/indexnow.yml` tells the engines that take IndexNow (Bing,
+and so DuckDuckGo, Yahoo and Ecosia; Yandex, Seznam, Naver, Yep, Amazon) when
+a deploy of `main` changed `index.html` or the sitemap since the last one that
+went through, so they read the page again within days. No account: the key is
+public by design, proved by the file of its name in `public/`. Google takes no
+part; it reads the sitemap from `robots.txt`. A ping IndexNow refuses fails
+the run, and GitHub emails the owner; its own trouble only warns. By hand: run
+the workflow from the Actions tab.
 
 ---
 
-Fan project. Not affiliated with Grinding Gear Games. Item data and art from
-poe2db.tw; Path of Exile is a trademark of Grinding Gear Games.
+Fan project. Not affiliated with Grinding Gear Games. Item data from poe2db.tw,
+item art from the game's files; Path of Exile is a trademark of Grinding Gear
+Games.
