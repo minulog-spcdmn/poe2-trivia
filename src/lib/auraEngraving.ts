@@ -40,6 +40,7 @@ import { seals as runeseal } from './auraSeals/runeseal.ts';
 import { seals as twilight } from './auraSeals/twilight.ts';
 import { seals as slayer } from './auraSeals/slayer.ts';
 import { seals as shadow } from './auraSeals/shadow.ts';
+import { seals as maraketh } from './auraSeals/maraketh.ts';
 
 /** Each aura's seal and sign, null where it has none of its own yet. */
 const AURA_SEALS: Record<AuraKind, AuraSeal | null> = {
@@ -62,7 +63,7 @@ const AURA_SEALS: Record<AuraKind, AuraSeal | null> = {
   twilight,
   slayer,
   shadow,
-  maraketh: null,
+  maraketh,
 };
 
 // ---- the plates -----------------------------------------------------------------

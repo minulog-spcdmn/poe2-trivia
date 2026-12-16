@@ -5,7 +5,7 @@
 // touches the game's.
 
 import type { PieceBench } from '../bench.ts';
-import { WORN } from '../../lib/auraKinds.ts';
+import { AURAS } from '../../lib/auraKinds.ts';
 
 export const aurapicker: PieceBench = {
   kind: 'piece',
@@ -15,7 +15,7 @@ export const aurapicker: PieceBench = {
   files: ['src/components/AuraPicker.svelte', 'src/components/SigilPicker.svelte', 'src/lib/auraKinds.ts', 'src/lib/auraStore.ts', 'src/lib/auraEngraving.ts', 'src/lib/auraInk.ts'],
   cell: 560,
   controls: [
-    { kind: 'range', key: 'found', label: 'Auras found', min: 0, max: WORN.length, default: 4 },
+    { kind: 'range', key: 'found', label: 'Auras found', min: 0, max: AURAS.length, default: 4 },
     { kind: 'toggle', key: 'worn', label: 'Wearing the last one found', default: true },
     { kind: 'toggle', key: 'strip', label: 'In a row (the settings, wide)', default: false, view: true },
   ],
@@ -23,7 +23,7 @@ export const aurapicker: PieceBench = {
     { label: 'None found', values: { found: 0, worn: false } },
     { label: 'A few found, one worn', values: { found: 4, worn: true } },
     { label: 'A few found, none worn', values: { found: 4, worn: false } },
-    { label: 'Every one found', values: { found: WORN.length, worn: true } },
+    { label: 'Every one found', values: { found: AURAS.length, worn: true } },
   ],
   view: () => import('./AurapickerView.svelte'),
 };
