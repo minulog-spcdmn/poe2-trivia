@@ -72,7 +72,10 @@ if compgen -G "$dir/*.deb" > /dev/null; then echo "The cached packages weren't e
 
 mkdir -p "$dir"
 sudo apt-get clean
-tries apt-get update
+# (A source the shell needs nothing from can fail the update alone: packages.microsoft.com answered 403 on
+# 16 December 2026, three times in three seconds, for one job of eighteen. What apt fetched is used; the
+# install below and the check after it say whether that was enough.)
+tries apt-get update || echo "apt-get update had errors: going on with the lists it fetched."
 # (What dpkg left half done from the cache is set right first: with packages named, apt won't.)
 if $broken; then
   tries apt-get install -f -y --no-install-recommends --download-only
