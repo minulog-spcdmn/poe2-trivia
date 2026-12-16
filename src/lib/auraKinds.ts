@@ -66,8 +66,8 @@ export function shownAura(aura: unknown, _sigil: unknown): AuraKind | undefined 
 }
 
 /**
- * How each aura that can be worn is found, in the player's words, shown on
- * one not found yet (components/AuraPicker.svelte): each a line that reads
+ * How each aura that can be worn is found, in the player's words, in the
+ * title of one not found yet (components/AuraPicker.svelte): each a line that reads
  * alone. What decides a find is the game's, so a change there changes its
  * line here. A class aura's names its sigil (CLASS_AURAS).
  */

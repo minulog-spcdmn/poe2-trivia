@@ -1,10 +1,12 @@
 // The aura picker's words and pictures (components/AuraPicker.svelte): a
 // line on how each aura that can be worn is found (lib/auraKinds.ts
 // AURA_HINTS), and each one's sign drawn alone (lib/auraEngraving.ts
-// auraSign), inside the box the picker shows it in.
+// auraSign), inside the box the picker shows it in; and one not found yet
+// can't be picked, as a locked class sigil can't (components/SigilPicker.svelte).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { AURA_HINTS, AURA_NAMES, CLASS_AURAS, WORN } from '../src/lib/auraKinds.ts';
 import { className } from '../src/lib/classSigils.ts';
 import { SIGN_BOX, auraSign } from '../src/lib/auraEngraving.ts';
@@ -39,4 +41,15 @@ test('each sign is drawn, and inside its box', () => {
     const [lo, hi] = [Math.min(...nums), Math.max(...nums)];
     assert.ok(lo >= -0.5 && hi <= 2 * SIGN_BOX + 0.5, `${k}: within the box (${lo} to ${hi})`);
   }
+});
+
+test('an aura not found yet can’t be picked: disabled, no hover, greyed as a locked sigil', () => {
+  const src = readFileSync('src/components/AuraPicker.svelte', 'utf8');
+  assert.match(src, /disabled=\{!have\}/, 'not found: disabled');
+  assert.doesNotMatch(src, /\basked?\b/, 'nothing asked about');
+  assert.match(src, /\.kind:hover:not\(:disabled\)/, 'no hover border on one not found');
+  assert.doesNotMatch(src, /\.kind:hover\s*\{/, 'no hover rule for every tile');
+  assert.match(src, /\.kind:disabled\s*\{\s*cursor: default;/, 'its cursor the default');
+  const sigil = readFileSync('src/components/SigilPicker.svelte', 'utf8').match(/\.class:not\(\.have\) \.art \{[^}]*?(filter: [^;]+;)/)![1];
+  assert.ok(src.includes(sigil), `greyed as a locked sigil (${sigil})`);
 });
