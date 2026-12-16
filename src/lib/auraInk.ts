@@ -20,11 +20,11 @@ import type { AuraKind } from './auraKinds';
 
 /** Each aura's card ink: OKLCH lightness, chroma, hue (degrees). */
 export const AURA_INK: Record<AuraKind, readonly [number, number, number]> = {
-  // Reds (their lights alike): the Ritual's blood, the Vaal's dark crimson, the Slayer's pale rust, the Sanguar's wine-ruby.
+  // Reds (their lights alike): the Ritual's blood, the Vaal's dark crimson, the Slayer's pale rust, the Sanguar's pale rose.
   ritual: [0.66, 0.085, 28],
   corrupted: [0.52, 0.075, 12],
   slayer: [0.8, 0.06, 50],
-  sanguar: [0.58, 0.085, 6],
+  sanguar: [0.82, 0.07, 3],
   // Violets: the Breach's magenta, the Lich's violet, Chayula's deep dusk, the Twilight Order's pale glass.
   breach: [0.7, 0.1, 330],
   lich: [0.73, 0.09, 296],
