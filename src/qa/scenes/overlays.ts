@@ -96,6 +96,7 @@ const NOTICES: Control = {
     { value: 'news', label: 'A burst of news' },
     { value: 'link', label: 'The link to the host lost' },
     { value: 'backup', label: 'The offer to keep it safe, and kept' },
+    { value: 'player', label: 'A player joins, then drops' },
     ...TIERS.map((t) => ({ value: String(t), label: `Achievements in ${METALS[t].name}` })),
   ],
   default: 'news',
@@ -120,6 +121,15 @@ function notices(v: Values = {}): Built {
       { wait: 2600 },
       { toast: 'Your progress is kept with your passkey from now on, saved as you play.', opts: { title: 'Kept safe' } },
     ]);
+  // A player's notices, worded as lib/session.svelte.ts words them: Una joins, then her link drops, each with her token
+  // (and the aura she wears: the auras bench's toast, benches/auras.ts).
+  if (v.notices === 'player') {
+    const built = inGame([]);
+    const players = built.state!.players;
+    const p = players.find((x) => x.name === 'Una of the Vaal') ?? players.at(-1)!;
+    const who = { name: p.name, hue: p.hue, sigil: p.sigil, aura: p.aura };
+    return { ...built, steps: [{ toast: p.name, kind: 'info', opts: { title: 'Player joined', who } }, { wait: 1200 }, { toast: p.name, kind: 'warn', opts: { title: 'Player disconnected', who } }] };
+  }
   // Achievements earned mid-question, worded as lib/achievementToasts.ts words them: one alone, and three as one notice under the first's seal, all of the metal picked.
   if (v.notices !== undefined && v.notices !== 'news') return achievementNotices(Number(v.notices) as Tier);
   // A burst of news during a question: wide screens (and a phone on its side) stack it bottom right, upright phones at the top, as many as they keep.
@@ -199,6 +209,7 @@ export function overlayScenes(): Scene[] {
         { label: 'News during a question: a burst of notices', values: {} },
         { label: 'A guest’s link to the host lost: reconnecting, given up, back', values: { notices: 'link' }, key: 'overlay/lost', listed: false },
         { label: 'The offer to keep progress safe, then kept', values: { notices: 'backup' }, key: 'overlay/backup-offer', listed: false },
+        { label: 'A player joins, then drops', values: { notices: 'player' }, key: 'overlay/player', listed: false },
         ...TIERS.map((t, i) => ({ label: `Achievements in ${METALS[t].name}`, values: { notices: String(t) }, listed: false as const, ...(i ? {} : { key: 'overlay/achievement' }) })),
       ],
       build: notices,

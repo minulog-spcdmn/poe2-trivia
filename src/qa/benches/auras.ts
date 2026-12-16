@@ -26,11 +26,11 @@ export const AURA_PLACES: Record<string, { label: string; scene: string; k?: Rec
   // ChooseCategory.svelte's vote pips on a card, 22 px.
   votes: { label: 'The votes on the cards (22 px), Delve together', scene: 'game/delve-together-votes', wears: 'Kalguur' },
   // QuestionView.svelte's faces by an answer once it shows, 22 px.
-  answers: { label: 'Who picked an answer (22 px), a Race', scene: 'game/race-reveal', wears: 'Kalguur' },
+  answers: { label: 'Who picked an answer (22 px), a Race', scene: 'game/race-reveal', wears: 'Una of the Vaal' },
   // Game.svelte's deathmatch opening, 40 to 72 px by the window.
   deathmatch: { label: 'The deathmatch’s opening (40 to 72 px)', scene: 'game/deathmatch', wears: 'Kalguur' },
   // Toasts.svelte, 28 px.
-  toast: { label: 'A toast: a player goes and comes back (28 px)', scene: 'over/n-coming-going', wears: 'Alva' },
+  toast: { label: 'A notice: a player joins, then drops (28 px)', scene: 'overlay/player', wears: 'Una of the Vaal' },
   // GameOver.svelte: the winner's medallion, the ranking's rows (28 px), Your game (30 px), its lines' icons (22 px), the finds' badges (20 px).
   won: { label: 'The end screen, you won', scene: 'over/n-won', wears: 'Kalguur' },
   'end-full': { label: 'The end screen, twelve players (you Dannig)', scene: 'over/n-twelve', wears: 'Dannig' },
