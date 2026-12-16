@@ -565,6 +565,7 @@ export function gameScenes(): Scene[] {
           ['miss', 'Kalguur misses'],
           ['fallen', 'Una perishes'],
           ['perish', 'Una perishes, from her seat'],
+          ['news', 'Una perishes, the question open'],
           ['votes', 'The votes coming in'],
         ]),
         players(2, 3),
@@ -608,6 +609,7 @@ export function gameScenes(): Scene[] {
         { label: 'Kalguur brings her back with his second life', values: { at: 'fallen', gives: true }, listed: false },
         { label: 'Una perishes, from her seat: her line slides in', values: { at: 'perish' }, key: 'game/delve-together-perish', listed: false },
         { label: 'Kalguur brings her back: the line slides out', values: { at: 'perish', gives: true }, listed: false },
+        { label: 'Una perishes, the question still open: the news over Kalguur’s miss', values: { at: 'news' }, key: 'game/delve-together-news', listed: false },
         { label: 'The votes coming in one at a time', values: { at: 'votes' }, key: 'game/delve-together-votes', listed: false },
       ],
       build: (v = {}) => {
@@ -671,6 +673,7 @@ export function gameScenes(): Scene[] {
         const t = delveTogether({ ...v, players: Math.max(3, Number(v.players ?? 3)) });
         const una = 'Una of the Vaal';
         const perish = when === 'perish';
+        const news = when === 'news';
         for (let depth = 1; depth <= 3; depth++) {
           for (const p of t.s.players) if (livesOf(t.s, p.id) > 0) t.act({ type: 'vote', category: t.s.offered[0] }, p.name);
           if (t.s.phase === 'choosing') t.act({ type: 'expire' }, null);
@@ -678,7 +681,10 @@ export function gameScenes(): Scene[] {
           t.answer(una, false);
           // (Another wrong pick than hers: a pick struck out can't be made again.)
           const struck = new Set((t.q.struck ?? []).map((x) => x.index));
-          if (depth === 1) t.answer('Kalguur', t.q.options.findIndex((o, i) => o !== t.q.itemId && !struck.has(i)));
+          if (depth === 1 || (news && depth === 3)) t.answer('Kalguur', t.q.options.findIndex((o, i) => o !== t.q.itemId && !struck.has(i)));
+          // Her last life gone and Kalguur's miss on the same question, Doryani still
+          // answering: what befell the team over his own line, the most that row says.
+          if (news && depth === 3) return { state: t.s, act: t.room, at: t.clock.now } satisfies Built;
           if (depth < 3) t.answer('Doryani', true).wait(1000).next();
         }
         if (!perish) {
@@ -817,7 +823,7 @@ export function gameScenes(): Scene[] {
           default: 'as',
           options: [
             { value: 'as', label: 'As they fall' },
-            { value: '81', label: 'Seed 81: a long base type at Depth 15' },
+            { value: '40', label: 'Seed 40: a long base type at Depth 15' },
           ],
           when: played,
         },
@@ -836,12 +842,12 @@ export function gameScenes(): Scene[] {
         { label: 'A card picked by a click, then its question’s words as the clock starts', values: { at: 'pick' }, key: 'game/delve-pick', listed: false },
         { label: 'A question', values: { at: 'question' }, key: 'game/delve-question', listed: false },
         { label: 'Answered wrong: a life lost', values: { at: 'wrong' }, key: 'game/delve-wrong', listed: false },
-        // Depth 15, the seed's: Ratha's Assault, its picture mirrored, six names
-        // beside it. A phone on its side under 336 tall gives the names more of the
+        // Depth 15, the seed's: Silas' Hunger (a Dexterity Lineage Support),
+        // its picture mirrored, six names beside it. A phone on its side under 336 tall gives the names more of the
         // width, and an iPhone's notch takes more of it again, so there the plate's
         // base type wraps (centred) between the name and the Mirrored line.
         // (tests/qaScenes.test.ts says so if new items or a new curve change it.)
-        { label: 'Answered wrong deeper down: a long base type and the Mirrored line on the plate', values: { at: 'wrong', depth: 15, dice: '81' }, key: 'game/delve-long-base' },
+        { label: 'Answered wrong deeper down: a long base type and the Mirrored line on the plate', values: { at: 'wrong', depth: 15, dice: '40' }, key: 'game/delve-long-base' },
         { label: 'Answered right as it happens, then on to the next depth', values: { at: 'right' }, key: 'game/delve-answer', listed: false },
         { label: '1 to 2: the same width', values: { at: 'right', depth: 1 }, key: 'game/delve-depth', listed: false },
         { label: '9 to 10 with no zone card: a figure more, eased', values: { at: 'right', depth: 9 }, listed: false },
@@ -865,7 +871,8 @@ export function gameScenes(): Scene[] {
       build: (v = {}) => {
         const when = v.at ?? 'cards';
         if (when === 'end') return runEnds();
-        const t = delveSeeded(v.dice === '81' ? 81 : undefined);
+        // A seed's number (the long base type's, which tests/qaScenes.test.ts finds again when new items move it).
+        const t = delveSeeded(/^\d+$/.test(String(v.dice)) ? Number(v.dice) : undefined);
         if (Number(v.lives ?? 3) < 3) t.pick().answer(null, false).wait(1000).next();
         // (The round is a depth on: the line shows round 2 as Depth 1, shownDepth.)
         t.playTo((s) => s.round >= Number(v.depth ?? 0) + 1 && s.phase === 'choosing');

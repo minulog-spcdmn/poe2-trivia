@@ -15,7 +15,7 @@ const ICON_ITEM: Record<string, string> = {
   'Two-Handed Weapons': "Death's Harp",
   'Off-Hands': "Cadiro's Gambit",
   'Body Armours': "Cospri's Will",
-  Helmets: 'Horns of Bynden',
+  Helmets: 'Horns of Brynden',
   'Gloves & Boots': 'Decree of Flight',
   Rings: "Ming's Heart",
   'Amulets & Belts': 'Mageblood',
@@ -30,7 +30,7 @@ const ICON_FIT: Record<string, Partial<Tweak>> = {
   "Adonia's Ego": { k: 1.2 },
   // Its tip on the card's middle (it stands 58% of the way across).
   "Death's Harp": { k: 1.22, left: 4 },
-  'Horns of Bynden': { up: 8 },
+  'Horns of Brynden': { up: 8 },
   "Oisín's Oath": { k: 0.94 },
   "Cadiro's Gambit": { k: 1.08 },
   "Cospri's Will": { k: 1.08 },
@@ -71,6 +71,17 @@ const COMPANIONS: Record<string, [group: string, name: string][]> = {
 // fits the brooch alone (lib/iconFit); ICON_FIT's k sets its size there.
 const GEM_ICON = 'icons/lineage-gems.avif';
 const GEM_GLYPH = 'icons/128/lineage-gems.avif';
+
+/**
+ * Every item named here (emblems, their tweaks and companions): a refresh
+ * that renames one would quietly put another in its place on the card
+ * (tests/iconFits.test.ts holds them to the items).
+ */
+export const NAMED_ITEMS: readonly string[] = [
+  ...Object.values(ICON_ITEM),
+  ...Object.keys(ICON_FIT),
+  ...Object.values(COMPANIONS).flatMap((list) => list.map(([, name]) => name)),
+];
 
 /** An item of another kind a category names, shown behind its icon: the kind (its group) and the item's picture. */
 export type CompanionArt = { kind: string; icon: string };
