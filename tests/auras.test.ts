@@ -38,9 +38,9 @@ const store = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = memoryStorage(store);
 beforeEach(() => store.clear());
 
-test('the class auras pair with classes, and none is benched', () => {
-  assert.deepEqual(CLASS_AURAS, { chronomancer: 'sorceress', slayer: 'gladiator', shadow: 'assassin', chayula: 'monk' });
-  for (const k of Object.keys(CLASS_AURAS)) assert.ok(WORN.includes(k as never), k);
+test('the class auras pair with classes; each can be worn but the Lich, still on the bench', () => {
+  assert.deepEqual(CLASS_AURAS, { chronomancer: 'sorceress', slayer: 'gladiator', shadow: 'assassin', chayula: 'monk', lich: 'witch' });
+  for (const k of Object.keys(CLASS_AURAS)) assert.equal(WORN.includes(k as never), k !== 'lich', k);
 });
 
 test('the one rule for what is shown: any aura owned, a class one with any sigil, none for unknown or benched', () => {

@@ -49,6 +49,7 @@ export const CLASS_AURAS: Partial<Record<AuraKind, PlayerClass>> = {
   slayer: 'gladiator',
   shadow: 'assassin',
   chayula: 'monk',
+  lich: 'witch',
 };
 
 /** Whether a player wearing the class sigil `sigil` (none: undefined or null) can find `aura`: any aura but a class one, and that only with its own sigil. */
@@ -70,9 +71,9 @@ export function shownAura(aura: unknown, _sigil: unknown): AuraKind | undefined 
 }
 
 /**
- * How each aura that can be worn is found, in the player's words, shown on
- * one not found yet (components/AuraPicker.svelte): each a line that reads
- * alone. What decides a find is the game's, so a change there changes its
+ * How each aura is found, in the player's words, shown on one not found
+ * yet (components/AuraPicker.svelte, which shows only those that can be
+ * worn; a benched one's line waits for it): each a line that reads alone. What decides a find is the game's, so a change there changes its
  * line here. A class aura's names its sigil (CLASS_AURAS).
  */
 export const AURA_HINTS: Partial<Record<AuraKind, string>> = {
@@ -93,6 +94,11 @@ export const AURA_HINTS: Partial<Record<AuraKind, string>> = {
   abyss: 'Found in the Abyssal Depths or the Abyssal City.',
   chayula: 'Found past depth 50, wearing the Monk sigil.',
   mirror: 'Found on any card, very rarely.',
+  karui: 'Found by digging an Azurite Vein to its third strike.',
+  ezomyte: 'Found by getting 5 right in a row, from depth 25 in Delve.',
+  maraketh: 'Found by answering all seven of a Sulphite rush right.',
+  sanguar: 'Found deep in Delve just after losing a life, or by taking the lead in an online game.',
+  lich: 'Found when an Azurite Ward saves a life, wearing the Witch sigil.',
 };
 
 /** Its number in the effects shader: 1 for the first. */

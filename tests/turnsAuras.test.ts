@@ -6,7 +6,7 @@
 // Delve too.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_AURAS, auraMask, type AuraKind } from '../src/lib/auraKinds.ts';
+import { ALL_AURAS, BENCHED, auraMask, type AuraKind } from '../src/lib/auraKinds.ts';
 import {
   AURA_DROPS,
   SLAYER_TARGET,
@@ -37,10 +37,10 @@ const TURNS: Settings = { ...DEFAULT_SETTINGS, mode: 'turns', difficulty: 'merci
 
 // ---- the table and the conditions ----------------------------------------------------
 
-test('the table: Take turns’ ten, rarest tier first in the owner’s order, at its own chances; none of Delve’s others', () => {
+test('the table: Take turns’ eleven, rarest tier first in the owner’s order, at its own chances; none of Delve’s others', () => {
   assert.deepEqual(
     TURNS_AURA_DROPS.map((d) => d.kind),
-    ['mirror', 'shadow', 'divine', 'breach', 'delirium', 'chronomancer', 'slayer', 'runeseal', 'tower', 'azmeri'],
+    ['mirror', 'shadow', 'sanguar', 'divine', 'breach', 'delirium', 'chronomancer', 'slayer', 'runeseal', 'tower', 'azmeri'],
   );
   const tiers = ['mirror', 'deep', 'rare', 'uncommon', 'common'];
   const order = TURNS_AURA_DROPS.map((d) => tiers.indexOf(d.tier));
@@ -50,6 +50,7 @@ test('the table: Take turns’ ten, rarest tier first in the owner’s order, at
   assert.deepEqual(Object.fromEntries(TURNS_AURA_DROPS.map((d) => [d.kind, d.chance])), {
     mirror: 0.00004242,
     shadow: 0.0006139,
+    sanguar: 0.0045,
     divine: 0.0057,
     breach: 1,
     delirium: 0.005391,
@@ -59,7 +60,7 @@ test('the table: Take turns’ ten, rarest tier first in the owner’s order, at
     tower: 0.1994,
     azmeri: 0.007321,
   });
-  for (const k of ['expedition', 'ice', 'ritual', 'corrupted', 'twilight', 'abyss', 'chayula'] as const) assert.ok(!TURNS_AURA_DROPS.some((d) => d.kind === k), `${k} is Delve’s only`);
+  for (const k of ['expedition', 'ice', 'ritual', 'corrupted', 'twilight', 'abyss', 'chayula', 'karui', 'ezomyte', 'maraketh', 'lich'] as const) assert.ok(!TURNS_AURA_DROPS.some((d) => d.kind === k), `${k} is Delve’s only`);
 });
 
 test('counted: Take turns at Merciless or Eternal; never Cruel, Custom, Race or Delve', () => {
@@ -69,7 +70,7 @@ test('counted: Take turns at Merciless or Eternal; never Cruel, Custom, Race or 
   for (const mode of ['race', 'delve']) assert.ok(!countedTurns({ mode, difficulty: 'eternal' }), mode);
 });
 
-const SIGNS: TurnsSigns = { eternal: false, streak: 0, carried: 0, quick: 0, close: false, timer: true, sealsRolled: false, score: 0, target: 10, players: 2, tablets: false };
+const SIGNS: TurnsSigns = { eternal: false, streak: 0, carried: 0, quick: 0, close: false, timer: true, sealsRolled: false, score: 0, target: 10, players: 2, tablets: false, lead: false };
 const holds = (kind: AuraKind, g: Partial<TurnsSigns> = {}) => turnsAuraHolds(kind, { ...SIGNS, ...g });
 
 test('each condition, at its edges', () => {
@@ -97,7 +98,10 @@ test('each condition, at its edges', () => {
   assert.ok(!holds('tower'));
   assert.ok(!holds('azmeri', { players: 2 }));
   assert.ok(holds('azmeri', { players: 3 }));
-  for (const k of ['expedition', 'ice', 'ritual', 'corrupted', 'twilight', 'abyss', 'chayula'] as const) assert.ok(!holds(k, { eternal: true, carried: 99, streak: 3 }), k);
+  assert.ok(holds('sanguar', { lead: true }));
+  assert.ok(!holds('sanguar'));
+  for (const k of ['expedition', 'ice', 'ritual', 'corrupted', 'twilight', 'abyss', 'chayula', 'karui', 'ezomyte', 'maraketh', 'lich'] as const)
+    assert.ok(!holds(k, { eternal: true, carried: 99, streak: 5, lead: true }), k);
 });
 
 test('the deal: rolled in order, one draw each, only auras the taker lacks, a class aura only with its sigil', () => {
@@ -608,3 +612,55 @@ test('Delve: an aura won is worn on the winner’s token at once, alone and toge
   assert.deepEqual(worn, { p0: 'mirror', p1: 'mirror', p2: 'breach' });
 });
 
+
+// ---- Sanguar (benched: dealt only once off the bench) ---------------------------------
+
+/** Runs `fn` with `kinds` off the bench, as the day they leave it (dealTurnsAura reads BENCHED as it deals). */
+function offBench<T>(kinds: AuraKind[], fn: () => T): T {
+  const bench = BENCHED as AuraKind[];
+  const was = [...bench];
+  bench.splice(0, bench.length, ...was.filter((k) => !kinds.includes(k)));
+  try {
+    return fn();
+  } finally {
+    bench.splice(0, bench.length, ...was);
+  }
+}
+
+test('Sanguar benched: never dealt, though the lead is taken', () => {
+  assert.ok(BENCHED.includes('sanguar'));
+  const g = { ...SIGNS, lead: true };
+  assert.equal(dealTurnsAura(g, { owned: onlyLacks('sanguar'), sigil: null }, () => 0).kind, null);
+  assert.ok(!dealTurnsAura(g, { owned: onlyLacks('sanguar'), sigil: null }, () => 0).rolled.includes('sanguar'));
+  assert.equal(dealTurnsAura(g, { owned: onlyLacks('sanguar'), sigil: null }, () => 0, []).kind, 'sanguar');
+});
+
+test('Sanguar: the next offer of a player whose right answer broke a tie at the top (1 or more) to put them first alone', () => {
+  /** Two online, the scores set as `scores` (the first player on turn's, then the other's) before the first player answers right. */
+  const at = (scores: [number, number]) =>
+    offBench(['sanguar'], () => {
+      const h = game({ players: ['Ash', 'Brea'], owned: () => onlyLacks('sanguar'), aura: () => 0.99 });
+      const me = h.on();
+      h.edit((c) => c.players.forEach((p) => (p.score = p.id === me ? scores[0] : scores[1])));
+      h.step(true);
+      const took = !!h.s.turnAuras?.lead?.includes(me);
+      h.step(false); // the other's turn
+      assert.equal(h.on(), me);
+      return { took, left: h.s.turnAuras?.lead };
+    });
+  assert.equal(at([1, 1]).took, true, 'tied at 1, first alone');
+  assert.equal(at([1, 1]).left, undefined, 'used up by their next offer');
+  assert.equal(at([0, 0]).took, false, 'the 0-0 start');
+  assert.equal(at([0, 1]).took, false, 'level, not first');
+  assert.equal(at([2, 1]).took, false, 'first already');
+  // Dealt on that offer, off the bench.
+  offBench(['sanguar'], () => {
+    const h = game({ players: ['Ash', 'Brea'], owned: () => onlyLacks('sanguar') });
+    const me = h.on();
+    h.edit((c) => c.players.forEach((p) => (p.score = 3)));
+    h.step(true);
+    h.step(false);
+    assert.equal(h.on(), me);
+    assert.equal(h.dealt(), 'sanguar');
+  });
+});

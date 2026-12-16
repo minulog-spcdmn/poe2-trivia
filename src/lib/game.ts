@@ -8,7 +8,10 @@ import { auraMask, isAuraKind, isWornAura, type AuraKind } from './auraKinds.ts'
 import {
   BREACH_MS,
   CLOSE_MS,
+  EZOMYTE_STREAK,
+  KARUI_STRIKE,
   RITUAL_FROM_ZONE,
+  SANGUAR_TIED_FROM,
   SEALS_STREAK,
   TABLETS,
   auraForcing,
@@ -672,7 +675,15 @@ export interface MissedAura {
  * with under CLOSE_MS on its clock; `seals`, Runic Seals rolled at this
  * streak of 3; `missed`, the zones (delve.ts zoneOf) with a miss in them (a
  * wrong answer or a time-out, a ward's taken too); `zone`, the zone of the
- * last offer dealt; `detonated`, who set off dynamite (Detonate).
+ * last offer dealt; `detonated`, who set off dynamite (Detonate);
+ * `ezomyte`, Ezomyte rolled at this streak of 5. Each of the rest is for
+ * the first offer after it, which uses it up: `dug`, an Azurite Vein dug to
+ * its KARUI_STRIKE (Karui); `rushed`, a Sulphite rush with every question
+ * right, together cleared with nobody missing (Maraketh), `rushMissed`
+ * noting a miss in the rush under way; `warded`, whose Azurite Ward took a
+ * loss in place of a life (the Lich); `bled`, who lost a life on the
+ * question just before (Sanguar: each question's reveal sets it anew from
+ * `hurt`, who lost one on the question in play).
  */
 export interface AuraFacts {
   quick?: number;
@@ -681,6 +692,13 @@ export interface AuraFacts {
   missed?: number[];
   zone?: number;
   detonated?: string[];
+  ezomyte?: true;
+  dug?: true;
+  rushed?: true;
+  rushMissed?: true;
+  warded?: string[];
+  hurt?: string[];
+  bled?: string[];
 }
 
 /** What the aura deal knows of a player's device (Engine.setAurasHeld): the auras it owns, as a mask (auraKinds.ts auraMask), and the deepest of its last Delve runs (delveRecord.ts recentBest, the engine's depth), if any. */
@@ -718,6 +736,8 @@ export interface TurnsAuras {
   quick?: Record<string, number>;
   close?: string[];
   seals?: string[];
+  /** Sanguar: those whose last answer, right, broke a tie at the top to put them first alone; for their next offer. */
+  lead?: string[];
 }
 
 /** A fossil card a Delve run picked and missed: at which depth, its tier, and who could have taken one (alone the answerer; together everyone in it who could). */
@@ -1796,9 +1816,16 @@ export class Engine {
     const zone = zoneOf(s.round);
     const watched = facts.zone;
     facts.zone = zone;
+    // What only the first offer after it goes by (Karui, Maraketh, the Lich, Sanguar): this one, free card or not.
+    const { dug, rushed, warded, bled } = facts;
+    delete facts.dug;
+    delete facts.rushed;
+    delete facts.warded;
+    delete facts.bled;
     const coop = isGroupRun(s);
     const streak = coop ? (dm.teamStreak ?? 0) : (s.players[s.turn]?.streak ?? 0);
     if (streak !== SEALS_STREAK) delete facts.seals;
+    if (streak !== EZOMYTE_STREAK) delete facts.ezomyte;
     const sulphite = sulphiteCard(s);
     const taken = new Set([...(dm.finds ?? []).map((f) => f.category), ...(dm.fossil ? [dm.fossil.category] : []), ...(sulphite ? [sulphite] : [])]);
     const free = s.offered.filter((c) => !taken.has(c) && !isWayOut(c));
@@ -1815,9 +1842,14 @@ export class Engine {
       ritual,
       players: coop ? s.players.length : 1,
       tablets: !!this.tablets && free.includes(this.tablets),
+      dug: !!dug,
+      ezomyteRolled: !!facts.ezomyte,
+      rushed: !!rushed,
     };
-    const { kind, rolled } = dealAura(signs, this.auraTakers(s, takers), this.auraRng);
+    const ts = this.auraTakers(s, takers).map((t, i) => ({ ...t, bled: !!bled?.includes(takers[i]), warded: !!warded?.includes(takers[i]) }));
+    const { kind, rolled } = dealAura(signs, ts, this.auraRng);
     if (rolled.includes('runeseal')) facts.seals = true;
+    if (rolled.includes('ezomyte')) facts.ezomyte = true;
     if (!kind) return undefined;
     const category = kind === 'tower' ? this.tablets! : free[Math.min(free.length - 1, Math.floor(this.auraRng() * free.length))];
     return { category, kind };
@@ -1893,6 +1925,12 @@ export class Engine {
       if (!t.seals.length) delete t.seals;
     }
     const [taker] = this.auraTakers(s, [p.id]);
+    // Sanguar: the lead taken goes with this offer, the first after it.
+    const lead = !!t.lead?.includes(p.id);
+    if (lead) {
+      t.lead = t.lead!.filter((id) => id !== p.id);
+      if (!t.lead.length) delete t.lead;
+    }
     const signs = {
       eternal: s.settings.difficulty === 'eternal',
       streak,
@@ -1905,6 +1943,7 @@ export class Engine {
       target: s.settings.targetScore,
       players: s.players.length,
       tablets: !!this.tablets && s.offered.includes(this.tablets),
+      lead,
     };
     const { kind, rolled } = dealTurnsAura(signs, taker, this.auraRng);
     if (rolled.includes('runeseal') && !t.seals?.includes(p.id)) (t.seals ??= []).push(p.id);
@@ -1917,7 +1956,9 @@ export class Engine {
    * After a reveal in a counted Take turns game, for the player who
    * answered (if it deals to them): Divinity's carried streak (one more
    * right, or none on a miss), their right answers in a row within
-   * BREACH_MS, and whether it was right with under CLOSE_MS left.
+   * BREACH_MS, whether it was right with under CLOSE_MS left, and whether
+   * it broke a tie at the top (Sanguar: SANGUAR_TIED_FROM or more, the
+   * others' best) to put them first alone.
    */
   private noteTurnsAura(s: GameState, r: Reveal, sent: number | undefined) {
     const t = turnsAuras(s);
@@ -1936,15 +1977,27 @@ export class Engine {
     if (r.correct && q.deadline !== null && q.deadline - now < CLOSE_MS) close.push(id);
     if (close.length) t.close = close;
     else delete t.close;
+    // (A deathmatch scores nothing: no lead is taken in one.)
+    const lead = (t.lead ?? []).filter((l) => l !== id);
+    const p = s.players[s.turn];
+    if (r.correct && !s.deathmatch && p) {
+      const was = p.score - 1;
+      const top = Math.max(...s.players.filter((o) => o.id !== id).map((o) => o.score));
+      if (was >= SANGUAR_TIED_FROM && was === top) lead.push(id);
+    }
+    if (lead.length) t.lead = lead;
+    else delete t.lead;
   }
 
   /**
    * After a reveal in Delve, what the aura deal goes by (AuraFacts): the
    * right answers in a row within BREACH_MS (the answer's time as the recap
    * holds it: Engine.note), whether it was right with under CLOSE_MS left,
-   * and a miss in this zone. Together, the team's: a question cleared with
-   * nobody missing on its offer keeps it going, as the team's streak does.
-   * Only where auras are dealt (setAurasHeld).
+   * a miss in this zone, who lost a life on it (Sanguar), an Azurite Vein
+   * dug to its KARUI_STRIKE, and a Sulphite rush ending with every question
+   * right. Together, the team's: a question cleared with nobody missing on
+   * its offer keeps it going, as the team's streak does. Only where auras
+   * are dealt (setAurasHeld).
    */
   private noteAuraFacts(s: GameState, r: Reveal, sent: number | undefined) {
     const dm = s.delve;
@@ -1962,6 +2015,20 @@ export class Engine {
     if (!r.correct || r.hits?.length || dm.missedHere) {
       const zone = zoneOf(s.round);
       if (!facts.missed?.includes(zone)) (facts.missed ??= []).push(zone);
+    }
+    // Sanguar: those who lost a life on this question (loseLife), for the offer next; none, and it is gone.
+    if (facts.hurt?.length) facts.bled = facts.hurt;
+    else delete facts.bled;
+    delete facts.hurt;
+    // Karui: the vein's last strike right (any miss before it caved the vein in).
+    if (r.correct && r.strike === KARUI_STRIKE) facts.dug = true;
+    // Maraketh: a rush's question answered right (together, with nobody missing), and at its end whether every one was.
+    if (q.rush) {
+      if (!r.correct || r.hits?.length) facts.rushMissed = true;
+      if (!rushOf(s)?.on) {
+        if (!facts.rushMissed) facts.rushed = true;
+        delete facts.rushMissed;
+      }
     }
   }
 
@@ -2913,7 +2980,16 @@ export class Engine {
     if (livesOf(s, id) <= 0) return null;
     const p = s.players.find((p) => p.id === id);
     if (p) p.streak = 0;
-    if (this.spend(s, id, 'wards', 'ward')) return 'ward';
+    // What the aura deal goes by (only where auras are dealt): a ward's save for the Lich, a life lost for Sanguar.
+    const facts = this.heldAuras ? (s.delve!.auraFacts ??= {}) : null;
+    const note = (key: 'warded' | 'hurt') => {
+      if (facts && !facts[key]?.includes(id)) (facts[key] ??= []).push(id);
+    };
+    if (this.spend(s, id, 'wards', 'ward')) {
+      note('warded');
+      return 'ward';
+    }
+    note('hurt');
     (s.delve!.losses[id] ??= []).push(s.round);
     if (livesOf(s, id) === 0 && s.delve!.inventory?.[id]) s.delve!.inventory[id] = { wards: 0, flares: 0, dynamite: 0 };
     return 'life';

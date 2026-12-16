@@ -5,14 +5,16 @@
 // Each aura turns up only while something the run did, or the depth, calls
 // for it (auraHolds), at its own chance; each offer rolls for them rarest
 // tier first, within a tier in AURA_DROPS' order, and the first hit is the
-// card. The rolls come from a random source of their own (the engine's
+// card. An aura on the bench (auraKinds.ts BENCHED) is never dealt, though
+// its line stands here: it starts turning up the day it leaves the bench.
+// The rolls come from a random source of their own (the engine's
 // auraRng), so no deal of the rest of the game draws differently for them.
 //
 // Depths here are the ones players see (delve.ts shownDepth); the engine
 // hands them over that way. Nothing here reads or writes storage: the
 // engine (game.ts) asks the session what each player owns.
 
-import { findableWith, holdsAura, type AuraKind } from './auraKinds.ts';
+import { BENCHED, findableWith, holdsAura, type AuraKind } from './auraKinds.ts';
 import type { PlayerClass } from './classSigils.ts';
 
 /** How rare an aura is, rarest first. */
@@ -27,8 +29,9 @@ export interface AuraDrop {
 
 /**
  * Every aura Delve deals, in the order an offer rolls them: rarest tier
- * first, within a tier as the owner listed them. The Lich and Delve are
- * benched (lib/auraKinds.ts BENCHED) and not dealt.
+ * first, within a tier as the owner listed them. Delve (blacksun) has no
+ * line; Karui, Ezomyte, Maraketh, Sanguar and the Lich have theirs but stay
+ * undealt while benched (lib/auraKinds.ts BENCHED; dealAura).
  */
 export const AURA_DROPS: readonly AuraDrop[] = [
   { kind: 'mirror', tier: 'mirror', chance: 0.00004242 },
@@ -39,12 +42,17 @@ export const AURA_DROPS: readonly AuraDrop[] = [
   { kind: 'corrupted', tier: 'rare', chance: 0.002009 },
   { kind: 'twilight', tier: 'rare', chance: 0.0007586 },
   { kind: 'shadow', tier: 'rare', chance: 0.0006139 },
+  { kind: 'sanguar', tier: 'rare', chance: 0.036 },
   { kind: 'breach', tier: 'uncommon', chance: 1 },
   { kind: 'expedition', tier: 'uncommon', chance: 0.002556 },
   { kind: 'ice', tier: 'uncommon', chance: 0.004236 },
   { kind: 'delirium', tier: 'uncommon', chance: 0.005391 },
   { kind: 'chronomancer', tier: 'uncommon', chance: 0.08853 },
   { kind: 'slayer', tier: 'uncommon', chance: 0.1677 },
+  { kind: 'karui', tier: 'uncommon', chance: 0.87 },
+  { kind: 'ezomyte', tier: 'uncommon', chance: 0.135 },
+  { kind: 'maraketh', tier: 'uncommon', chance: 0.2 },
+  { kind: 'lich', tier: 'uncommon', chance: 0.082 },
   { kind: 'runeseal', tier: 'common', chance: 0.3 },
   { kind: 'tower', tier: 'common', chance: 0.1994 },
   { kind: 'azmeri', tier: 'common', chance: 0.007321 },
@@ -82,6 +90,13 @@ export const CHAYULA_PAST = 50;
 export const AZMERI_PLAYERS = 3;
 /** Ritual: zones count from the Fissure (shown 10 to 19); the Mines (0 to 9) never do. */
 export const RITUAL_FROM_ZONE = 1;
+/** Karui: the first offer after an Azurite Vein's strike this far (its last: delve.ts VEIN_MAX_STRIKES) answered right, every strike before it right too (a miss caves the vein in). */
+export const KARUI_STRIKE = 3;
+/** Ezomyte: the streak at exactly this, from this depth (rolled once a streak, as Runic Seals). */
+export const EZOMYTE_STREAK = 5;
+export const EZOMYTE_FROM = 25;
+/** Sanguar in Delve: from this depth, on the offer right after a question that cost the taker a life. */
+export const SANGUAR_FROM = 30;
 
 /** What the run says as an offer is dealt, shown depths. Alone the player's, together the team's. */
 export interface AuraSigns {
@@ -101,6 +116,12 @@ export interface AuraSigns {
   players: number;
   /** A card free to hold an aura is the tablets' category (Precursor Engine sits on it). */
   tablets: boolean;
+  /** Karui: the first offer after an Azurite Vein dug to its KARUI_STRIKE, every strike right. */
+  dug: boolean;
+  /** Ezomyte was rolled already at this streak. */
+  ezomyteRolled: boolean;
+  /** Maraketh: the first offer after a Sulphite rush with every question answered right (together: cleared with nobody missing). */
+  rushed: boolean;
 }
 
 /** One who could take an aura on this offer: alone the player, together each standing. */
@@ -117,6 +138,10 @@ export interface AuraTaker {
   lives: number;
   /** The depth (shown) they came onto their last life at, if they're on it. */
   lastLife?: number;
+  /** Sanguar: the question just before this offer cost them a life (a ward taking the loss doesn't). */
+  bled?: boolean;
+  /** The Lich: an Azurite Ward of theirs took a loss in place of a life since the last offer. */
+  warded?: boolean;
 }
 
 const within = (d: number, [lo, hi]: readonly [number, number]) => d >= lo && d <= hi;
@@ -141,6 +166,8 @@ export function auraHolds(kind: AuraKind, g: AuraSigns, t: AuraTaker): boolean {
       return t.lives === 1 && d > TWILIGHT_PAST && t.lastLife !== undefined && d - t.lastLife >= TWILIGHT_AFTER;
     case 'shadow':
       return d >= SHADOW_FROM;
+    case 'sanguar':
+      return !!t.bled && d >= SANGUAR_FROM;
     case 'breach':
       return g.quick >= BREACH_IN_A_ROW;
     case 'expedition':
@@ -153,6 +180,14 @@ export function auraHolds(kind: AuraKind, g: AuraSigns, t: AuraTaker): boolean {
       return g.close;
     case 'slayer':
       return t.best !== undefined && d === t.best;
+    case 'karui':
+      return g.dug;
+    case 'ezomyte':
+      return g.streak === EZOMYTE_STREAK && d >= EZOMYTE_FROM && !g.ezomyteRolled;
+    case 'maraketh':
+      return g.rushed;
+    case 'lich':
+      return !!t.warded;
     case 'runeseal':
       return g.streak === SEALS_STREAK && !g.sealsRolled;
     case 'tower':
@@ -170,12 +205,19 @@ export const canTake = (kind: AuraKind, t: Pick<AuraTaker, 'owned' | 'sigil'>) =
 /**
  * The aura an offer deals, if any: each in AURA_DROPS' order whose
  * condition holds for a taker who could take it is rolled (one draw of
- * `rand` each) at its chance, and the first hit is the one. `rolled`: the
- * auras rolled, in order.
+ * `rand` each) at its chance, and the first hit is the one. One on the
+ * bench (`benched`, BENCHED but in tests) is passed over unrolled.
+ * `rolled`: the auras rolled, in order.
  */
-export function dealAura(g: AuraSigns, takers: readonly AuraTaker[], rand: () => number): { kind: AuraKind | null; rolled: AuraKind[] } {
+export function dealAura(
+  g: AuraSigns,
+  takers: readonly AuraTaker[],
+  rand: () => number,
+  benched: readonly AuraKind[] = BENCHED,
+): { kind: AuraKind | null; rolled: AuraKind[] } {
   const rolled: AuraKind[] = [];
   for (const { kind, chance } of AURA_DROPS) {
+    if (benched.includes(kind)) continue;
     if (!takers.some((t) => canTake(kind, t) && auraHolds(kind, g, t))) continue;
     rolled.push(kind);
     if (rand() < chance) return { kind, rolled };
@@ -208,12 +250,14 @@ export const countedTurns = (settings: { mode: string; difficulty: string }) =>
 
 /**
  * Every aura Take turns deals, in the order an offer rolls them: rarest tier
- * first, within a tier as the owner listed them for Take turns (Shadow before
- * Divinity, unlike Delve's), at Take turns' own chances.
+ * first, within a tier as the owner listed them for Take turns (Shadow,
+ * then Sanguar, before Divinity, unlike Delve's), at Take turns' own
+ * chances. Benched ones stay undealt (dealTurnsAura), as in Delve.
  */
 export const TURNS_AURA_DROPS: readonly AuraDrop[] = [
   { kind: 'mirror', tier: 'mirror', chance: 0.00004242 },
   { kind: 'shadow', tier: 'rare', chance: 0.0006139 },
+  { kind: 'sanguar', tier: 'rare', chance: 0.0045 },
   { kind: 'divine', tier: 'rare', chance: 0.0057 },
   { kind: 'breach', tier: 'uncommon', chance: 1 },
   { kind: 'delirium', tier: 'uncommon', chance: 0.005391 },
@@ -226,6 +270,8 @@ export const TURNS_AURA_DROPS: readonly AuraDrop[] = [
 
 /** Slayer in Take turns: only with a target of at least this many. */
 export const SLAYER_TARGET = 10;
+/** Sanguar in Take turns: the tie at the top their right answer broke stood at least this high (never the 0-0 start). */
+export const SANGUAR_TIED_FROM = 1;
 
 /** What a Take turns game says of the player on turn as their offer is dealt. */
 export interface TurnsSigns {
@@ -250,6 +296,8 @@ export interface TurnsSigns {
   players: number;
   /** The tablets' card is on their offer (Precursor Engine sits on it). */
   tablets: boolean;
+  /** Sanguar: their last answer, right, broke a tie at the top (from SANGUAR_TIED_FROM) to put them first alone. */
+  lead: boolean;
 }
 
 /** Whether `kind`'s condition holds on this Take turns offer (whether they could take it aside: canTake). */
@@ -260,6 +308,8 @@ export function turnsAuraHolds(kind: AuraKind, g: TurnsSigns): boolean {
     case 'shadow':
     case 'delirium':
       return g.eternal;
+    case 'sanguar':
+      return g.lead;
     case 'divine':
       return g.carried >= DIVINE_STREAK;
     case 'breach':
@@ -279,10 +329,16 @@ export function turnsAuraHolds(kind: AuraKind, g: TurnsSigns): boolean {
   }
 }
 
-/** The aura a Take turns offer deals to `t`, the player on turn, if any: as dealAura, by TURNS_AURA_DROPS and turnsAuraHolds. */
-export function dealTurnsAura(g: TurnsSigns, t: Pick<AuraTaker, 'owned' | 'sigil'>, rand: () => number): { kind: AuraKind | null; rolled: AuraKind[] } {
+/** The aura a Take turns offer deals to `t`, the player on turn, if any: as dealAura, by TURNS_AURA_DROPS and turnsAuraHolds, the benched passed over. */
+export function dealTurnsAura(
+  g: TurnsSigns,
+  t: Pick<AuraTaker, 'owned' | 'sigil'>,
+  rand: () => number,
+  benched: readonly AuraKind[] = BENCHED,
+): { kind: AuraKind | null; rolled: AuraKind[] } {
   const rolled: AuraKind[] = [];
   for (const { kind, chance } of TURNS_AURA_DROPS) {
+    if (benched.includes(kind)) continue;
     if (!canTake(kind, t) || !turnsAuraHolds(kind, g)) continue;
     rolled.push(kind);
     if (rand() < chance) return { kind, rolled };

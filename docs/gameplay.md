@@ -398,17 +398,25 @@ the same thing for everyone.
     | Rare | Corruption | depths 40 to 49 | 0.2009% |
     | Rare | Twilight Order | on the last life, past depth 30, at least 5 depths after coming onto it | 0.07586% |
     | Rare | Shadow (Assassin) | from depth 40; its question's art grey | 0.06139% |
+    | Rare | Sanguar (benched) | right after a question that cost you a life (not one a ward took), from depth 30 | 3.6% |
     | Uncommon | Breach | after 2 right answers in a row, each within 2 s | 100% |
     | Uncommon | Expedition | after you pressed Detonate this run | 0.2556% |
     | Uncommon | Herald of Ice | depths 20 to 29 | 0.4236% |
     | Uncommon | Delirium | from depth 14; its question's picture mirrored | 0.5391% |
     | Uncommon | Chronomancer (Sorceress) | right after a right answer with under 1 s left | 8.853% |
     | Uncommon | Slayer (Gladiator) | at the depth of the best of your last 10 runs, so the next right answer beats it | 16.77% |
+    | Uncommon | Karui (benched) | the first offer after an Azurite Vein dug to its third strike, all three right | 87% |
+    | Uncommon | Ezomyte (benched) | as the streak reaches exactly 5, from depth 25, once a streak | 13.5% |
+    | Uncommon | Maraketh (benched) | the first offer after a Sulphite rush answered all seven right | 20% |
+    | Uncommon | Lich (Witch; benched) | the first offer after an Azurite Ward took a loss in place of a life | 8.2% |
     | Common | Runic Seals (Bound Djinn) | as the streak reaches exactly 3, once a streak | 30% |
     | Common | Precursor Engine | a card on offer is the tablets' (Flasks, Charms, Jewels, Relics & Tablets); the aura sits on it and its question is a tablet | 19.94% |
     | Common | Azmeri Spirits | a run together of 3 or more players | 0.7321% |
 
-    The Lich and Delve are benched, and not dealt.
+    Delve (the black sun) has no line. Karui, Ezomyte, Maraketh, Sanguar
+    and the Lich are on the bench (`BENCHED` in `src/lib/auraKinds.ts`):
+    their lines stand, but `dealAura` passes each over, unrolled, until it
+    leaves the bench, so they start turning up that day.
   - **Class auras** (the sigil in brackets) are only offered to, and only
     found by, a player wearing that sigil.
   - **What counts:** a miss for Ritual is any wrong answer or time-out,
@@ -419,11 +427,18 @@ the same thing for everyone.
     alone and together, and need at least one. Twilight Order's last life
     begins with the loss that left one, a teammate bringing you back, or a
     life you gave one. Together a wrong answer on a question then blasted
-    away is a miss of the zone's too.
+    away is a miss of the zone's too. Karui's third strike is the vein's
+    last (a miss on any strike caves it in). Maraketh counts every question
+    of the rush (its length, seven), each answered right. Sanguar's
+    question is the one just before the offer: after a rush, only the
+    rush's last. The Lich's ward may be any loss's, a vein's cave-in too;
+    if the loss came in a rush, the first offer after the rush. "The first
+    offer after" is that offer alone, a card free for the aura or not.
   - **Together:** a card is offered if anyone standing meets its condition
     and lacks it (a class aura: wearing its sigil); the streak, the
-    answer times and Ritual's misses are the team's (a question cleared with
-    nobody missing on its offer), Detonate, Slayer's runs and the last life
+    answer times, Ritual's misses, Karui's vein and Maraketh's rush are the
+    team's (a question cleared with nobody missing on its offer), Detonate,
+    Slayer's runs, the last life, Sanguar's lost life and the Lich's ward
     each player's own. Azmeri Spirits counts the players seated. On the
     team's right answer everyone standing who lacks it and could find it
     keeps it. The host learns what each guest owns and their Slayer best
@@ -453,6 +468,7 @@ the same thing for everyone.
     |---|---|---|---|
     | Mirror | Mirror of Kalandra | any offer | 0.004242% |
     | Rare | Shadow (Assassin) | Eternal only; its question's art grey | 0.06139% |
+    | Rare | Sanguar (benched) | your next offer after your right answer broke a tie at the top (1 or more) to put you first alone | 0.45% |
     | Rare | Divinity | 10 right in a row, the streak carried across counted games | 0.57% |
     | Uncommon | Breach | after 2 right answers in a row, each within 2 s | 100% |
     | Uncommon | Delirium | Eternal only; its question's picture mirrored | 0.5391% |
@@ -462,8 +478,9 @@ the same thing for everyone.
     | Common | Precursor Engine | the tablets' card is on your offer; the aura sits on it and its question is a tablet | 19.94% |
     | Common | Azmeri Spirits | a game of 3 or more players | 0.7321% |
 
-    Expedition, Herald of Ice, Ritual, Corruption, Twilight Order, Abyss
-    and Acolyte of Chayula are Delve's only. Divinity's streak is carried
+    Expedition, Herald of Ice, Ritual, Corruption, Twilight Order, Abyss,
+    Acolyte of Chayula, Karui, Ezomyte, Maraketh and the Lich are Delve's
+    only; Sanguar, benched, is dealt in neither until it leaves the bench. Divinity's streak is carried
     by each device in a key of its own (`aura-streak`, `src/lib/auraStore.ts`
     loadAuraStreak; never synced, since a run of one device's answers
     can't be joined to another's): a right answer in a counted game adds
@@ -904,9 +921,10 @@ they're worth more sigils than are unlocked already. Kept in this browser (`src/
 (and where, a mode and a depth, when that's known); one owned can be worn,
 and everyone in the room sees it burn round the player's avatar (it comes
 with their join and changes in the lobby, as a sigil does; mid-game the one
-worn as it began stays, but for one the game itself gives, worn at once). The four class auras are found only while their
+worn as it began stays, but for one the game itself gives, worn at once). The class auras are found only while their
 class's sigil is worn (Chronomancer with the Sorceress, Slayer with the
-Gladiator, Shadow with the Assassin, Acolyte of Chayula with the Monk;
+Gladiator, Shadow with the Assassin, Acolyte of Chayula with the Monk, the
+Lich, still benched, with the Witch;
 `findableWith` in `src/lib/auraKinds.ts`), but once owned show with any
 sigil, as the others do; `shownAura` there decides what is shown, for
 everything sent and drawn. Erasing the codex keeps them, as it keeps the sigils. Paired
