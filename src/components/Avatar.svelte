@@ -56,10 +56,11 @@
   const creator = $derived(creatorShown(name));
   // Face down, her ring gives way to the wrong verdict's sign.
   const crowned = $derived(creator && !wrong);
-  // An aura burns while they're here (not offline, not greyed out), and not
-  // on her: she wears her own. (On the QA desk, everyone can wear one.) One
-  // just won shows once its moment brings it (lib/auraHold.svelte.ts).
-  const glow = $derived(creator || dim ? null : (heldBack(name, aura) ?? trialAura(name)));
+  // An aura burns while they're here (not offline, not greyed out); on her,
+  // on top of her own (the owner, 17 Dec 2026). (On the QA desk, everyone
+  // can wear one.) One just won shows once its moment brings it
+  // (lib/auraHold.svelte.ts).
+  const glow = $derived(dim ? null : (heldBack(name, aura) ?? trialAura(name)));
 
   /** How long the token takes to turn over (or back up): edge on halfway, where its faces swap. */
   const TURN_MS = 500;

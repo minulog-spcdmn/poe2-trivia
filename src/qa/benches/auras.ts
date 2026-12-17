@@ -10,6 +10,7 @@ import type { PieceBench } from '../bench.ts';
 import { RUBY } from '../../lib/palette.ts';
 import { CLASSES, className } from '../../lib/classSigils.ts';
 import { AURAS, AURA_NAMES, BENCHED } from '../../lib/auraKinds.ts';
+import { CREATOR } from '../../lib/site.ts';
 
 /**
  * The places, each a scene as one of its seats sees it (`seat`, 0 unless
@@ -21,6 +22,8 @@ export const AURA_PLACES: Record<string, { label: string; scene: string; k?: Rec
   // Lobby.svelte's seats, 32 px.
   lobby: { label: 'The lobby’s seats (32 px), three players', scene: 'lobby/room', wears: 'Kalguur' },
   'lobby-full': { label: 'The lobby, twelve players', scene: 'lobby/room', k: { players: '12' }, wears: 'Kalguur' },
+  // Her own aura (lib/fx/aura.ts) with the one picked on top.
+  'lobby-creator': { label: 'The lobby, on the creator', scene: 'lobby/room', k: { names: 'creator' }, wears: CREATOR },
   // Scoreboard.svelte's pills, 32 px.
   pills: { label: 'The score pills in a game (32 px)', scene: 'game/turns-question', wears: 'Doryani' },
   // ChooseCategory.svelte's vote pips on a card, 22 px.
