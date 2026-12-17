@@ -17,6 +17,9 @@ import type { Place } from './prepArt.ts';
 /**
  * Bumped whenever a host and a guest on different versions would misread
  * each other. What each version changed, newest first:
+ * - 39: Echo of Kalandra, a 1.0 unique added after the release, which the
+ *   games lean to with 1.0's (releases.ts newBoost): a page from before
+ *   can't name it.
  * - 38: a dry spell lifts Delve's aura deal (auraDeal.ts dryBoost): the
  *   hello says the run of Delve runs the guest's player ended with no aura
  *   found (dry), for the host's deal. Optional: a build without it reads
@@ -93,7 +96,7 @@ import type { Place } from './prepArt.ts';
  * - 14: dynamite lit at 0 (Question.fuse); 13: a question blasted away (the
  *   blast action); 12: the frozen Delve rules; 11: the co-op vote and revive.
  */
-export const PROTOCOL_VERSION = 38;
+export const PROTOCOL_VERSION = 39;
 
 /** What hosts before version 10 tell a guest on another version, whichever side is out of date. */
 export const LEGACY_VERSION_TEXT = 'Your game version is out of date. Please reload the page.';
