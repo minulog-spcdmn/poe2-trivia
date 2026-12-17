@@ -53,8 +53,8 @@ function dealt() {
  * in its window round the item as it would on a token `size` px across, the
  * item in the token's place. A try-out of how an aura's card could look.
  * `rim`: whether the circle the aura burns in has its thin engraved rim, on
- * every aura's card (the deal's too): an open question for the owner, both
- * set side by side on the desk (scenes/game.ts, "Its rim"). The game draws
- * it, as before, until they choose.
+ * every aura's card (the deal's too). The owner chose the rim on 17 Dec 2026,
+ * after seeing every aura's card with it and without; the desk keeps the
+ * toggle (scenes/game.ts, "Its rim") only to compare.
  */
 export const cardAura = $state({ kind: '' as '' | AuraKind, at: 1, size: 132, rim: true });

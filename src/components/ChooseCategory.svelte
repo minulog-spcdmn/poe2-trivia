@@ -1971,9 +1971,10 @@
     background: radial-gradient(circle closest-side, rgba(10, 6, 3, 0.15), rgba(10, 6, 3, 0.5) 70%, rgba(10, 6, 3, 0.72));
     pointer-events: none;
   }
-  /* Or without the rim (lib/auraTrial's cardAura.rim, the owner's open
-     question): the well alone, the aura's light its only edge, as a plain
-     card's item has no ring round it. */
+  /* Or without the rim (lib/auraTrial's cardAura.rim): the well alone, the
+     aura's light its only edge, as a plain card's item has no ring round it.
+     The desk's alone: the owner chose the rim on 17 Dec 2026, after seeing
+     every aura's card with it and without. */
   .seat.rimless::before {
     border-color: transparent;
   }

@@ -38,8 +38,9 @@ const players = (min: number, by: number): Control => ({ kind: 'range', key: 'pl
 const seated = (v: Values, by: number) => SEATED.slice(0, Number(v.players ?? by));
 /**
  * The aura card's circle with its thin engraved rim (as the game draws it)
- * or without (lib/auraTrial.svelte.ts's cardAura.rim): the owner's open
- * question since 18 Nov, a plain card's item having no ring round it.
+ * or without (lib/auraTrial.svelte.ts's cardAura.rim), a plain card's item
+ * having no ring round it. The owner chose the rim on 17 Dec 2026; the
+ * toggle stays only to compare.
  */
 const RIM: Control = { kind: 'toggle', key: 'rim', label: 'Its circle’s rim', default: true };
 
@@ -1059,7 +1060,7 @@ export function gameScenes(): Scene[] {
       ],
       states: [
         ...shown5.map((a) => ({ label: AURA_NAMES[a].name, values: { cardaura: a } as Values })),
-        // (The owner's open question: the circle with its thin rim or without, side by side under A.)
+        // (The circle with its thin rim or without, side by side under A; the owner chose the rim, 17 Dec 2026.)
         { label: 'Chronomancer without its rim', values: { cardaura: 'chronomancer', rim: false } },
         { label: 'Shadow without its rim', values: { cardaura: 'shadow', rim: false } },
       ],
