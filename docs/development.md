@@ -660,9 +660,10 @@ stops when:
   (it keeps its old id, so players' codexes and achievements still know it,
   and takes the new name; its art is fetched again, and the upscaled copies
   go when it changed), or `--drop "Old"` when it's gone for good. Repeat
-  either for each item. Settle which from GGG's own words: the patch notes,
-  and the trade site's item list (`pathofexile.com/api/trade2/data/items`),
-  which names every unique the game has as the game spells it.
+  either for each item. Settle which from GGG's own words: the patch notes
+  first, then the trade site's item list
+  (`pathofexile.com/api/trade2/data/items`), which spells each unique as the
+  game does but can lag behind the notes in a league's first days.
 
 An item the run sees first counts as the newest release's (its `added` day),
 which gives it the release's week on Today's unique and the games' lean. One
@@ -686,13 +687,12 @@ gives way to the committed tooltip with some (From Nothing's and
 Megalomaniac's boxes leave out the mods the list's hover had, so they keep
 theirs); once the list has one again, its tooltip comes from the list's
 hover, since a page box with no mod gives way to a hover with some.
-`NOT_IN_GAME` holds items it lists that the game doesn't drop, left
+`NOT_IN_GAME` holds items it lists that the game no longer drops, left
 out, each with how that was settled: from 1.0, Brutus' Brain and Catha's
-Brilliance (GGG's notes: "Can no longer be obtained"), and Echo of Kalandra,
-not yet out (poe2db listed it a day after 1.0's refresh; GGG's notes call it
-new, but the trade site's item list has neither it nor its base). One not
-yet out comes off the list once the trade site's item list has it; the
-new-items watch doesn't name it until then. A name poe2db starts
+Brilliance (GGG's notes: "Can no longer be obtained"). What the game has
+is GGG's notes' call: an item they call new is in the game, even while the
+trade site's item list, which lags in a league's first days, leaves it out
+(Echo of Kalandra on 1.0's second day). A name poe2db starts
 with "[" ("[DNT]", the game files' unreleased) is left out too, and the gem
 page's second tab (`LineageSupportsRef`) isn't read: it adds the gems the
 game files hold that the game hasn't released (by 1.0 Dreamer's Knell,

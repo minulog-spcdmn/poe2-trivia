@@ -1589,6 +1589,17 @@
   "h": 420
  },
  {
+  "id": "3a718e655730",
+  "name": "Echo of Kalandra",
+  "base": "Primordial Blade",
+  "group": "Two-Handed Swords",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 560,
+  "added": "2026-12-17"
+ },
+ {
   "id": "78f8474c5604",
   "name": "Edge of Confluence",
   "base": "Arced Blade",

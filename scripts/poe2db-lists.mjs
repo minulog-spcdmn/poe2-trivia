@@ -43,19 +43,14 @@ export const decode = (s) => decodeText(s).trim();
 // the game's Horns of Brynden.
 export const MISSPELT = new Set(['Vow of Noama', 'Horns of Bynden']);
 
-// Items poe2db lists that the game doesn't drop, no longer or not yet,
-// left out of the quiz, each with how that was settled (one not yet out
-// comes off once GGG's trade site item list has it); and any name poe2db marks [DNT] ("do not
+// Items poe2db lists that the game no longer drops, left out of the quiz,
+// each with how that was settled; and any name poe2db marks [DNT] ("do not
 // translate": the game files' unreleased). (The gems the game files hold but
 // the game hasn't released sit on the gem page's second tab, which isn't
 // read: gemEntries.)
 export const NOT_IN_GAME = new Map([
   ["Brutus' Brain", 'GGG\'s 1.0 notes: "Can no longer be obtained"'],
   ["Catha's Brilliance", 'GGG\'s 1.0 notes: "Can no longer be obtained"'],
-  // poe2db listed it on 17 Dec 2026, a day after 1.0's refresh, with
-  // placeholder stats ("dummy display stat bejewelled"); GGG's 1.0 notes call
-  // it new, as they do 12 uniques neither poe2db nor the trade site has yet.
-  ['Echo of Kalandra', "not yet out: GGG's trade site item list has neither it nor its base, Primordial Blade (17 Dec 2026)"],
 ]);
 
 /** Whether the quiz leaves out a name poe2db lists (MISSPELT, NOT_IN_GAME, [DNT]). */
