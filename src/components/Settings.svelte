@@ -1286,6 +1286,9 @@
       justify-content: space-between;
       gap: 0;
     }
+  }
+  /* (Only where the You page is roomy, as tall as the other: a narrower one runs on, and would leave Settings a long empty scroll.) */
+  @media (min-width: 1100px) and (hover: hover) {
     .settings:not(.over) .page {
       grid-area: 1 / 1;
     }

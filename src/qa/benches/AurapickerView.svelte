@@ -28,7 +28,7 @@
 
 <div class="page" class:strip>
   {#key stored}{#if stored}
-      <SigilPicker achievements={0} {strip} {aura} />
+      <SigilPicker achievements={0} {strip} avatar={!strip} {aura} />
       <AuraPicker {strip} bind:worn={aura} />
     {/if}{/key}
 </div>
