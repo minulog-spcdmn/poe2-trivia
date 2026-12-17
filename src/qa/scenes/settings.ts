@@ -1,11 +1,15 @@
-// The settings page, opened from the start page (#settings): as it comes,
-// with the sound turned down and keys changed, and a key waiting to be set;
+// The settings page, opened from the start page (#settings): its two pages,
+// You as it comes and Settings, with the sound turned down and keys changed,
+// and a key waiting to be set;
 // its sync as it stands, paired by hand, its light coming and going; its
 // backup, kept or not, and its buttons pressed. And the
 // same settings over a game, from the header's gear. And both as they are
 // when the settings never came (the Wi-Fi gone as they were fetched).
 
 import { rebind, DEFAULT_BINDINGS } from '../../lib/keys.ts';
+import { AURA_NAMES, WORN } from '../../lib/auraKinds.ts';
+import { serializeAuras } from '../../lib/auraStore.ts';
+import { serializeSigils } from '../../lib/sigils.ts';
 import type { Control } from '../bench.ts';
 import { Table } from '../build/play.ts';
 import type { Built, Scene, Step } from '../scene.ts';
@@ -26,6 +30,20 @@ const COLOUR: Control = { kind: 'toggle', key: 'colour', label: 'A colour picked
 const KEPT: Control = { kind: 'toggle', key: 'kept', label: 'Named zoe_arcana (ruby kept)', default: false };
 /** (A touch device's alone: at a desktop's size it has no row in the settings, and one saved as on changes nothing.) */
 const SAVER: Control = { kind: 'toggle', key: 'saver', label: 'Battery saver on (touch sizes)', default: false };
+/** The aura worn on the You page's token, found with five others. */
+const AURA: Control = {
+  kind: 'choice',
+  key: 'aura',
+  label: 'Aura worn',
+  options: [{ value: 'none', label: 'None found yet' }, ...WORN.map((a) => ({ value: a, label: AURA_NAMES[a].name }))],
+  default: 'none',
+};
+function aurasWith(worn: string): string {
+  const at = Date.UTC(2026, 11, 1);
+  const owned = Object.fromEntries([...new Set([...WORN.slice(0, 5), worn])].map((k) => [k, { at, mode: 'delve', depth: 40 }]));
+  return serializeAuras({ owned, worn });
+}
+const SIGIL: Control = { kind: 'toggle', key: 'sigil', label: 'The Witch’s sigil worn', default: false };
 /** The browser draws without the GPU: the line that opens the notice's steps again (the dialog itself is the Graphics notice bench's). */
 const GPU: Control = { kind: 'toggle', key: 'gpu', label: 'Graphics acceleration off', default: false };
 const SYNC = {
@@ -65,6 +83,20 @@ const PLAY: Control = {
   ],
   default: 'none',
 };
+/** Which of the page's two tabs is shown: You as it opens, or Settings, its tab pressed. */
+const TAB: Control = {
+  kind: 'choice',
+  key: 'tab',
+  label: 'Page',
+  options: [
+    { value: 'you', label: 'You' },
+    { value: 'settings', label: 'Settings' },
+  ],
+  default: 'you',
+};
+/** The Settings tab pressed, once the page shows. */
+const TO_SETTINGS: Step = { click: '#settings-tab-settings' };
+
 const LOST: Control = { kind: 'toggle', key: 'lost', label: 'Didn’t come', default: false };
 
 /** Where the settings are first opened from. */
@@ -187,22 +219,28 @@ export function settingsScenes(): Scene[] {
       group: 'Settings',
       label: 'The settings page',
       seats: [{ mode: 'none', me: null }],
-      controls: [SOUND, KEYS, COLOUR, KEPT, SAVER, GPU],
+      controls: [TAB, SOUND, KEYS, COLOUR, KEPT, SIGIL, AURA, SAVER, GPU],
       states: [
-        { label: 'As it comes', values: {} },
-        { label: 'Sound down, keys changed', values: { sound: 'quiet', keys: true } },
-        { label: 'Sound off', values: { sound: 'off' }, listed: false },
-        { label: 'Sapphire picked', values: { colour: true }, listed: false },
-        { label: "zoe_arcana's ruby, kept", values: { kept: true }, listed: false },
-        { label: 'Battery saver on (touch sizes)', values: { saver: true }, listed: false },
-        { label: 'Graphics acceleration off', values: { gpu: true }, listed: false },
+        { label: 'You, as it comes', values: {} },
+        { label: 'Settings', values: { tab: 'settings' } },
+        { label: 'Settings: sound down, keys changed', values: { tab: 'settings', sound: 'quiet', keys: true } },
+        { label: 'Settings: sound off', values: { tab: 'settings', sound: 'off' }, listed: false },
+        { label: 'You: sapphire picked', values: { colour: true }, listed: false },
+        { label: "You: zoe_arcana's ruby, kept", values: { kept: true }, listed: false },
+        { label: 'You: the Witch’s sigil and Mirror of Kalandra worn, the longest line', values: { sigil: true, aura: 'mirror' } },
+        { label: 'Settings: battery saver on (touch sizes)', values: { tab: 'settings', saver: true }, listed: false },
+        { label: 'Settings: graphics acceleration off', values: { tab: 'settings', gpu: true }, listed: false },
       ],
       build: (v = {}): Built => ({
         state: null,
         hash: '#settings',
         sound: v.sound === 'off' ? { muted: true } : v.sound === 'quiet' ? { volume: 0.35, ambience: 0 } : undefined,
-        stored: { ...(v.keys ? { keys: JSON.stringify(CHANGED) } : {}), ...(v.colour ? { colour: '1' } : {}), ...(v.kept ? { name: 'zoe_arcana' } : {}), ...(v.saver ? { saver: '1' } : {}) },
+        stored: { ...(v.keys ? { keys: JSON.stringify(CHANGED) } : {}), ...(v.colour ? { colour: '1' } : {}), ...(v.kept ? { name: 'zoe_arcana' } : {}), ...(v.saver ? { saver: '1' } : {}),
+          ...(v.sigil ? { sigils: serializeSigils({ unlocked: ['witch', 'monk'], worn: 'witch' }) } : {}),
+          ...(v.aura && v.aura !== 'none' ? { auras: aurasWith(String(v.aura)) } : {}),
+        },
         ...(v.gpu ? { gpuOff: true } : {}),
+        ...(v.tab === 'settings' ? { steps: [TO_SETTINGS] } : {}),
         // (As a browser that can make a passkey has it, as most can: the backup's row under sync's.)
         backup: { on: false },
       }),
@@ -308,7 +346,7 @@ export function settingsScenes(): Scene[] {
       label: 'A key waiting to be set',
       seats: [{ mode: 'none', me: null }],
       // (Keys only where there's a keyboard: a phone has none to set, Settings.svelte.)
-      build: (): Built => ({ state: null, hash: '#settings', steps: [{ click: '.seal', ifThere: true }] }),
+      build: (): Built => ({ state: null, hash: '#settings', steps: [TO_SETTINGS, { click: '.seal', ifThere: true }] }),
     },
     {
       key: 'settings/key-moved',
@@ -316,7 +354,7 @@ export function settingsScenes(): Scene[] {
       group: 'Settings',
       label: "The keypad's Enter set for the first option: Next question loses Enter, and says so",
       seats: [{ mode: 'none', me: null }],
-      build: (): Built => ({ state: null, hash: '#settings', steps: [{ click: '.seal', ifThere: true }, { press: 'NumpadEnter' }] }),
+      build: (): Built => ({ state: null, hash: '#settings', steps: [TO_SETTINGS, { click: '.seal', ifThere: true }, { press: 'NumpadEnter' }] }),
     },
     {
       key: 'settings/over',
