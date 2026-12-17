@@ -60,10 +60,31 @@ export function auraLevel(at: Element, to: number, secs: number) {
   if (to >= 1 && secs <= 0) {
     levels.delete(node);
     dimmed.delete(node);
-    return;
+  } else {
+    levels.set(node, { from: levelOf(node), to, t0: performance.now(), secs });
+    dimmed.set(node, levelOf(node));
   }
-  levels.set(node, { from: levelOf(node), to, t0: performance.now(), secs });
-  dimmed.set(node, levelOf(node));
+  fadeLayers(node);
+}
+
+/** The layers of the page each avatar's aura has now (playerAura), and the fade running on each. */
+const layersOf = new Map<HTMLElement, HTMLElement[]>();
+const fades = new WeakMap<HTMLElement, Animation>();
+
+/**
+ * Its layers of the page faded as its level goes, from where it is now to
+ * where it's going: one opacity animation each as a fade starts (or as an
+ * aura starts in the middle of one), run by the compositor, never a style
+ * written each frame (tests/redraws.test.ts, FX_WRITES).
+ */
+function fadeLayers(node: HTMLElement) {
+  const l = levels.get(node);
+  const ms = l ? Math.max(0, l.t0 + l.secs * 1000 - performance.now()) : 0;
+  const keyframes = [{ opacity: levelOf(node) }, { opacity: l?.to ?? 1 }];
+  for (const x of layersOf.get(node) ?? []) {
+    fades.get(x)?.cancel();
+    fades.set(x, x.animate(keyframes, { duration: ms, easing: 'ease-in-out', fill: 'forwards' }));
+  }
 }
 
 /** How far the layer under the face reaches past the avatar, in avatars (on each side). */
@@ -157,6 +178,7 @@ export function playerAura(node: HTMLElement, o: { kind: AuraKind | null; bare?:
     node.removeEventListener('pointerdown', touched);
     for (const l of layers) l.remove();
     if (layers.length) Object.assign(node.style, style);
+    layersOf.delete(node);
     plane?.drop();
     plane = null;
     burning = null;
@@ -181,17 +203,16 @@ export function playerAura(node: HTMLElement, o: { kind: AuraKind | null; bare?:
     if (b0.react) feeling.set(node, (e) => b0.react?.(e));
     node.addEventListener('pointerdown', touched, { passive: true });
     // (Kept while the tab is away, as its endless shapes are: dropped, they would stand still for good once it's back.)
-    // (Its level, where an aura's moment sets one: the shapes on the avatar dimmed by it, its layers faded.)
+    // (Its level, where an aura's moment sets one: the shapes on the avatar dimmed by it each frame, its layers faded by fadeLayers.)
+    layersOf.set(node, layers);
+    if (levels.has(node)) fadeLayers(node);
     const dim = () => {
       if (!levels.has(node)) return;
-      const v = levelOf(node);
       const l = levels.get(node)!;
-      const settled = performance.now() - l.t0 >= l.secs * 1000 && l.to >= 1;
-      if (settled) {
+      if (performance.now() - l.t0 >= l.secs * 1000 && l.to >= 1) {
         levels.delete(node);
         dimmed.delete(node);
-      } else dimmed.set(node, v);
-      for (const x of layers) x.style.opacity = settled ? '' : v.toFixed(3);
+      } else dimmed.set(node, levelOf(node));
     };
     dim();
     loop = task(
@@ -218,6 +239,7 @@ export function playerAura(node: HTMLElement, o: { kind: AuraKind | null; bare?:
       end();
       levels.delete(node);
       dimmed.delete(node);
+      layersOf.delete(node);
     },
   };
 }
