@@ -33,7 +33,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fetchRetry, pageBoxes } from './fetch-stats.mjs';
-import { GEM_SOURCE, SOURCE, announcedEntries, gemEntries, uniqueEntries } from './poe2db-lists.mjs';
+import { GEM_SOURCE, SOURCE, announcedEntries, gemEntries, offTheList, uniqueEntries } from './poe2db-lists.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_FILE = path.join(ROOT, 'src', 'data', 'items.json');
@@ -175,7 +175,8 @@ export async function main(argv, env, deps = {}) {
       if ((reads = pageReads(page, e.name))) break;
     }
     if (!reads) throw new LayoutChanged(`no item's own page showed its name and picture (${tried.join(', ')})`);
-    const c = compare(items, uniques, gems, announcedEntries(html));
+    // The game's uniques the list leaves out (OFF_THE_LIST) aren't gone: a refresh reads them from their own pages.
+    const c = compare(items, [...uniques, ...offTheList(uniques)], gems, announcedEntries(html));
     const report = reportOf(c);
     const fingerprint = fingerprintOf(c);
     log(`poe2db: ${uniques.length} uniques, ${new Set(gems.map((g) => g.name)).size} lineage gems.`);

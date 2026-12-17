@@ -1,10 +1,15 @@
-// The settings page, opened from the start page (#settings): as it comes,
-// with the sound turned down and keys changed, and a key waiting to be set;
-// its sync as it stands, paired by hand, its light coming and going. And the
+// The settings page, opened from the start page (#settings): its two pages,
+// You as it comes and Settings, with the sound turned down and keys changed,
+// and a key waiting to be set;
+// its sync as it stands, paired by hand, its light coming and going; its
+// backup, kept or not, and its buttons pressed. And the
 // same settings over a game, from the header's gear. And both as they are
 // when the settings never came (the Wi-Fi gone as they were fetched).
 
 import { rebind, DEFAULT_BINDINGS } from '../../lib/keys.ts';
+import { AURA_NAMES, WORN } from '../../lib/auraKinds.ts';
+import { serializeAuras } from '../../lib/auraStore.ts';
+import { serializeSigils } from '../../lib/sigils.ts';
 import type { Control } from '../bench.ts';
 import { Table } from '../build/play.ts';
 import type { Built, Scene, Step } from '../scene.ts';
@@ -25,9 +30,23 @@ const COLOUR: Control = { kind: 'toggle', key: 'colour', label: 'A colour picked
 const KEPT: Control = { kind: 'toggle', key: 'kept', label: 'Named zoe_arcana (ruby kept)', default: false };
 /** (A touch device's alone: at a desktop's size it has no row in the settings, and one saved as on changes nothing.) */
 const SAVER: Control = { kind: 'toggle', key: 'saver', label: 'Battery saver on (touch sizes)', default: false };
+/** The aura worn on the You page's token, found with five others. */
+const AURA: Control = {
+  kind: 'choice',
+  key: 'aura',
+  label: 'Aura worn',
+  options: [{ value: 'none', label: 'None found yet' }, ...WORN.map((a) => ({ value: a, label: AURA_NAMES[a].name }))],
+  default: 'none',
+};
+function aurasWith(worn: string): string {
+  const at = Date.UTC(2026, 11, 1);
+  const owned = Object.fromEntries([...new Set([...WORN.slice(0, 5), worn])].map((k) => [k, { at, mode: 'delve', depth: 40 }]));
+  return serializeAuras({ owned, worn });
+}
+const SIGIL: Control = { kind: 'toggle', key: 'sigil', label: 'The Witch’s sigil worn', default: false };
 /** The browser draws without the GPU: the line that opens the notice's steps again (the dialog itself is the Graphics notice bench's). */
 const GPU: Control = { kind: 'toggle', key: 'gpu', label: 'Graphics acceleration off', default: false };
-const SYNC: Control = {
+const SYNC = {
   kind: 'choice',
   key: 'sync',
   label: 'Sync',
@@ -41,7 +60,7 @@ const SYNC: Control = {
     { value: 'offline', label: 'Server out of reach' },
   ],
   default: 'paired',
-};
+} satisfies Control;
 const ASKED: Control = {
   kind: 'choice',
   key: 'asked',
@@ -64,6 +83,20 @@ const PLAY: Control = {
   ],
   default: 'none',
 };
+/** Which of the page's two tabs is shown: You as it opens, or Settings, its tab pressed. */
+const TAB: Control = {
+  kind: 'choice',
+  key: 'tab',
+  label: 'Page',
+  options: [
+    { value: 'you', label: 'You' },
+    { value: 'settings', label: 'Settings' },
+  ],
+  default: 'you',
+};
+/** The Settings tab pressed, once the page shows. */
+const TO_SETTINGS: Step = { click: '#settings-tab-settings' };
+
 const LOST: Control = { kind: 'toggle', key: 'lost', label: 'Didn’t come', default: false };
 
 /** Where the settings are first opened from. */
@@ -122,6 +155,53 @@ function played(play: unknown, now = Date.now()): Step[] {
   return [];
 }
 
+/** How the backup stands (lib/backup/): the frame never keeps, so this is all there is, and its buttons act it out. */
+const BACKUP: Control = {
+  kind: 'choice',
+  key: 'backup',
+  label: 'Backup',
+  options: [
+    { value: 'off', label: 'Not kept' },
+    { value: 'on', label: 'Kept, saved a few minutes ago' },
+    { value: 'out', label: 'Kept, saved days ago, the server out of reach' },
+    { value: 'unsaved', label: 'Kept, not saved yet, the server out of reach' },
+    { value: 'forget', label: 'Kept, Forget asked for' },
+    { value: 'borrowed', label: 'Kept with another device’s passkey' },
+    { value: 'forget-borrowed', label: 'Kept with another device’s passkey, Forget asked for' },
+    { value: 'making', label: 'Making the passkey' },
+    { value: 'bringing', label: 'Bringing it back' },
+  ],
+  default: 'off',
+};
+/** Sync as it stands, as the frame takes it (`s`: a SYNC option). */
+function syncAs(s: string): Pick<Built, 'sync'> {
+  if (s === 'off') return {};
+  const met = s !== 'waiting';
+  return {
+    sync: {
+      code: SYNC_CODE,
+      met,
+      status: s === 'linked' || s === 'three' ? 'linked' : s === 'offline' ? 'offline' : 'waiting',
+      linked: s === 'three' ? 3 : s === 'linked' ? 1 : 0,
+      // (Paired and away: last synced 25 minutes before.)
+      lastAt: s === 'paired' ? Date.now() - 25 * 60_000 : 0,
+    },
+  };
+}
+
+/** What's pressed once the page shows: the buttons act it out. */
+const PRESS: Control = {
+  kind: 'choice',
+  key: 'press',
+  label: 'Then',
+  options: [
+    { value: 'none', label: 'Nothing' },
+    { value: 'keep', label: 'Keep it safe' },
+    { value: 'bring', label: 'Bring it back' },
+  ],
+  default: 'none',
+};
+
 /** Option 1 on Q, and Q's old place freed: what a player who moved the answers to the left hand has. */
 const CHANGED = rebind(rebind(DEFAULT_BINDINGS, 'option1', 0, 'KeyQ'), 'detonate', 1, 'KeyX');
 
@@ -139,23 +219,74 @@ export function settingsScenes(): Scene[] {
       group: 'Settings',
       label: 'The settings page',
       seats: [{ mode: 'none', me: null }],
-      controls: [SOUND, KEYS, COLOUR, KEPT, SAVER, GPU],
+      controls: [TAB, SOUND, KEYS, COLOUR, KEPT, SIGIL, AURA, SAVER, GPU],
       states: [
-        { label: 'As it comes', values: {} },
-        { label: 'Sound down, keys changed', values: { sound: 'quiet', keys: true } },
-        { label: 'Sound off', values: { sound: 'off' }, listed: false },
-        { label: 'Sapphire picked', values: { colour: true }, listed: false },
-        { label: "zoe_arcana's ruby, kept", values: { kept: true }, listed: false },
-        { label: 'Battery saver on (touch sizes)', values: { saver: true }, listed: false },
-        { label: 'Graphics acceleration off', values: { gpu: true }, listed: false },
+        { label: 'You, as it comes', values: {} },
+        { label: 'Settings', values: { tab: 'settings' } },
+        { label: 'Settings: sound down, keys changed', values: { tab: 'settings', sound: 'quiet', keys: true } },
+        { label: 'Settings: sound off', values: { tab: 'settings', sound: 'off' }, listed: false },
+        { label: 'You: sapphire picked', values: { colour: true }, listed: false },
+        { label: "You: zoe_arcana's ruby, kept", values: { kept: true }, listed: false },
+        { label: 'You: the Witch’s sigil and Mirror of Kalandra worn, the longest line', values: { sigil: true, aura: 'mirror' } },
+        { label: 'Settings: battery saver on (touch sizes)', values: { tab: 'settings', saver: true }, listed: false },
+        { label: 'Settings: graphics acceleration off', values: { tab: 'settings', gpu: true }, listed: false },
       ],
       build: (v = {}): Built => ({
         state: null,
         hash: '#settings',
         sound: v.sound === 'off' ? { muted: true } : v.sound === 'quiet' ? { volume: 0.35, ambience: 0 } : undefined,
-        stored: { ...(v.keys ? { keys: JSON.stringify(CHANGED) } : {}), ...(v.colour ? { colour: '1' } : {}), ...(v.kept ? { name: 'zoe_arcana' } : {}), ...(v.saver ? { saver: '1' } : {}) },
+        stored: { ...(v.keys ? { keys: JSON.stringify(CHANGED) } : {}), ...(v.colour ? { colour: '1' } : {}), ...(v.kept ? { name: 'zoe_arcana' } : {}), ...(v.saver ? { saver: '1' } : {}),
+          ...(v.sigil ? { sigils: serializeSigils({ unlocked: ['witch', 'monk'], worn: 'witch' }) } : {}),
+          ...(v.aura && v.aura !== 'none' ? { auras: aurasWith(String(v.aura)) } : {}),
+        },
         ...(v.gpu ? { gpuOff: true } : {}),
+        ...(v.tab === 'settings' ? { steps: [TO_SETTINGS] } : {}),
+        // (As a browser that can make a passkey has it, as most can: the backup's row under sync's.)
+        backup: { on: false },
       }),
+    },
+    {
+      // The backup, under sync: what it does with Keep it safe and Bring it back, or how it stands (kept, when it was last
+      // saved) and Forget; beside each of sync's states, and a press on either, acted out (the frame makes no passkey).
+      key: 'settings/backup',
+      screen: 'settings',
+      group: 'Settings',
+      label: 'Backup, kept or not',
+      seats: [{ mode: 'none', me: null }],
+      controls: [BACKUP, { ...SYNC, default: 'off' }, PRESS],
+      states: [
+        { label: 'Not kept', values: { backup: 'off' } },
+        { label: 'Kept', values: { backup: 'on' } },
+        { label: 'Kept and synced', values: { backup: 'on', sync: 'paired' } },
+        { label: 'Kept, the server out of reach', values: { backup: 'out' } },
+        { label: 'Kept, never saved: the server out of reach', values: { backup: 'unsaved' } },
+        { label: 'Kept with another device’s passkey: Keep it safe stays', values: { backup: 'borrowed', sync: 'paired' } },
+        { label: 'Forget asked for', values: { backup: 'forget' }, listed: false },
+        { label: 'Forget asked for, another device’s passkey: it only stops', values: { backup: 'forget-borrowed', sync: 'paired' }, listed: false },
+        { label: 'Making the passkey', values: { backup: 'making' }, listed: false },
+        { label: 'Bringing it back', values: { backup: 'bringing' }, listed: false },
+        { label: 'Keep it safe pressed', values: { backup: 'off', press: 'keep' }, listed: false },
+      ],
+      build: (v = {}): Built => {
+        const b = String(v.backup ?? 'off');
+        const steps: Step[] = [
+          ...(b === 'forget' || b === 'forget-borrowed' ? [{ click: '.backup-row .paired .reset' }] : []),
+          ...(v.press === 'keep' ? [{ wait: 1000 }, { click: '.backup-row .btn.small:not(.gone)' }] : v.press === 'bring' ? [{ wait: 1000 }, { click: '.backup-row .say > span:first-child .reset' }] : []),
+        ];
+        return {
+          state: null,
+          hash: '#settings',
+          ...syncAs(String(v.sync ?? 'off')),
+          backup: {
+            on: b === 'on' || b === 'forget' || b === 'out' || b === 'unsaved' || b === 'borrowed' || b === 'forget-borrowed',
+            borrowed: b === 'borrowed' || b === 'forget-borrowed',
+            savedAt: b === 'on' || b === 'forget' || b === 'borrowed' || b === 'forget-borrowed' ? Date.now() - 4 * 60_000 : b === 'out' ? Date.now() - 3 * 86_400_000 : 0,
+            failing: b === 'out' || b === 'unsaved',
+            ...(b === 'making' || b === 'bringing' ? { busy: b } : {}),
+          },
+          ...(steps.length ? { steps } : {}),
+        };
+      },
     },
     {
       // Sync, under the name: what it does, or how it stands (its light, when it last synced) and Unpair (the pairing dialog is the sync bench's);
@@ -185,18 +316,7 @@ export function settingsScenes(): Scene[] {
         return {
           state: null,
           hash: '#settings',
-          ...(s === 'off'
-            ? {}
-            : {
-                sync: {
-                  code: SYNC_CODE,
-                  met,
-                  status: s === 'linked' || s === 'three' ? 'linked' : s === 'offline' ? 'offline' : 'waiting',
-                  linked: s === 'three' ? 3 : s === 'linked' ? 1 : 0,
-                  // (Paired and away: last synced 25 minutes before.)
-                  lastAt: s === 'paired' ? Date.now() - 25 * 60_000 : 0,
-                },
-              }),
+          ...syncAs(s),
           ...(steps.length ? { steps } : {}),
         };
       },
@@ -226,7 +346,7 @@ export function settingsScenes(): Scene[] {
       label: 'A key waiting to be set',
       seats: [{ mode: 'none', me: null }],
       // (Keys only where there's a keyboard: a phone has none to set, Settings.svelte.)
-      build: (): Built => ({ state: null, hash: '#settings', steps: [{ click: '.seal', ifThere: true }] }),
+      build: (): Built => ({ state: null, hash: '#settings', steps: [TO_SETTINGS, { click: '.seal', ifThere: true }] }),
     },
     {
       key: 'settings/key-moved',
@@ -234,7 +354,7 @@ export function settingsScenes(): Scene[] {
       group: 'Settings',
       label: "The keypad's Enter set for the first option: Next question loses Enter, and says so",
       seats: [{ mode: 'none', me: null }],
-      build: (): Built => ({ state: null, hash: '#settings', steps: [{ click: '.seal', ifThere: true }, { press: 'NumpadEnter' }] }),
+      build: (): Built => ({ state: null, hash: '#settings', steps: [TO_SETTINGS, { click: '.seal', ifThere: true }, { press: 'NumpadEnter' }] }),
     },
     {
       key: 'settings/over',

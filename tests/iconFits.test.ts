@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { cardPictures, categoryArt } from '../src/lib/categoryArt.ts';
+import { NAMED_ITEMS, cardPictures, categoryArt } from '../src/lib/categoryArt.ts';
 import { Engine, type Item } from '../src/lib/game.ts';
 
 // The category cards' baked fits (scripts/bake-icons.mjs, lib/iconFit).
@@ -27,4 +27,10 @@ test('every picture a category card shows is baked: a data refresh that picks an
   for (const path of shown) assert.ok(fits[path], `${path} isn't baked; run npm run bake-icons`);
   // And nothing baked that no card shows (its mask would ship for nothing).
   for (const path of Object.keys(fits)) assert.ok(shown.includes(path), `${path} is baked but no card shows it`);
+});
+
+test('every item a category card names is an item: a renamed one would quietly give way to another', () => {
+  const items: Item[] = JSON.parse(readFileSync(new URL('../src/data/items.json', import.meta.url), 'utf8'));
+  const names = new Set(items.map((it) => it.name));
+  assert.deepEqual(NAMED_ITEMS.filter((name) => !names.has(name)), [], 'rename them in src/lib/categoryArt.ts');
 });

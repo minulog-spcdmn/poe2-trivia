@@ -606,16 +606,17 @@ test('Clean Sweep: every question of a race to 10 taken, against a rival who gue
 });
 
 test('Through the Veil: race questions taken before a quarter of the art burned in', () => {
-  const g = setup(['Ash', 'Bram'], { mode: 'race', target: 5, difficulty: 'merciless' });
+  // A race to 8 has the three veiled questions it takes whatever the items (a race to 5 missed it on 46 seeds in 200).
+  const g = setup(['Ash', 'Bram'], { mode: 'race', target: 8, difficulty: 'merciless' });
   const r = play(g.engine, g.s, 'p0', (who, q) => (who === 'p1' ? null : right(q)), true, 0.1);
   assert.ok(r.earned.includes('through-the-veil'), JSON.stringify(r.earned));
   store.clear();
   tab.clear();
   // Before any of it had burned in is before a quarter too.
-  const blind = setup(['Ash', 'Bram'], { mode: 'race', target: 5, difficulty: 'merciless' });
+  const blind = setup(['Ash', 'Bram'], { mode: 'race', target: 8, difficulty: 'merciless' });
   assert.ok(play(blind.engine, blind.s, 'p0', (who, q) => (who === 'p1' ? null : right(q)), true, 0).earned.includes('through-the-veil'));
   store.clear();
-  const late = setup(['Ash', 'Bram'], { mode: 'race', target: 5, difficulty: 'merciless' });
+  const late = setup(['Ash', 'Bram'], { mode: 'race', target: 8, difficulty: 'merciless' });
   assert.ok(!play(late.engine, late.s, 'p0', (who, q) => (who === 'p1' ? null : right(q)), true, 0.5).earned.includes('through-the-veil'));
 });
 

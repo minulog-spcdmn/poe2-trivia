@@ -8,13 +8,42 @@ import type { Presence, Standing } from './presence.ts';
 import { parseKey, parseSealed, type KeyMsg, type SealedMsg } from './seal.ts';
 import { isChallenge, isOwnerProof, type OwnerProof } from './ownerKey.ts';
 import { isPlayerClass, type PlayerClass } from './classSigils.ts';
+import { cleanAuraMask, isWornAura, type AuraKind } from './auraKinds.ts';
 import { isChoosableHue } from './palette.ts';
 import { cleanSeen } from './delveStart.ts';
+import { isFossilMask } from './fossils.ts';
 import type { Place } from './prepArt.ts';
 
 /**
  * Bumped whenever a host and a guest on different versions would misread
  * each other. What each version changed, newest first:
+ * - 38: a dry spell lifts Delve's aura deal (auraDeal.ts dryBoost): the
+ *   hello says the run of Delve runs the guest's player ended with no aura
+ *   found (dry), for the host's deal. Optional: a build without it reads
+ *   none, and its player's spell would go unlifted.
+ * - 37: joins 35 (release/1.0's) and 36 (main's): both read.
+ * - 36: PoE2 1.0's items (new, four renamed), which the games lean to
+ *   (releases.ts newBoost), and 20 older lineage gems the refresh had missed,
+ *   one item gone: a page from before can't name the new ones. (35 skipped:
+ *   the branch release/1.0 has it for its fossils, so two builds never send
+ *   one number meaning two things; that branch takes one above this.)
+ * - 35: Delve's fossils (fossils.ts): an offer may hold one of a tier on
+ *   a card (Delve fossil), its question carries the tier (Question fossil)
+ *   and a right answer gives each taker one drawn then (Reveal fossil,
+ *   Delve fossils); a question blasted away says its tier (Blast was
+ *   fossil); the hello says which fossils the guest holds (fossils), for
+ *   the host's deal. The hello says which player aura the guest wears
+ *   (aura, lib/auraStore.ts), and an aura action changes it, as a sigil's.
+ *   Delve's auras (auraDeal.ts): an offer may hold one on a card (Delve
+ *   aura), its question carries it (Question aura) and a right answer
+ *   gives it (Reveal aura, Delve auras); a question blasted away says it
+ *   (Blast was aura); the hello says which auras the guest owns (auras, a
+ *   mask) and their Slayer best (slayer), for the host's deal. Take turns'
+ *   auras (auraDeal.ts, online at Merciless or Eternal): its card (GameState
+ *   turnAuras), and the hello says Divinity's streak the guest's device
+ *   carries across those games (divine). What the deal goes by (Delve
+ *   auraFacts, Take turns' turnAuras lead) is the host's alone. All
+ *   optional: a build without them reads none.
  * - 34: the owner (seated under the held name, GameState owner) can close
  *   the room (close), everyone told so (closed's owner); the owner comes in
  *   past a lock, a kick and a full room.
@@ -64,7 +93,7 @@ import type { Place } from './prepArt.ts';
  * - 14: dynamite lit at 0 (Question.fuse); 13: a question blasted away (the
  *   blast action); 12: the frozen Delve rules; 11: the co-op vote and revive.
  */
-export const PROTOCOL_VERSION = 34;
+export const PROTOCOL_VERSION = 38;
 
 /** What hosts before version 10 tell a guest on another version, whichever side is out of date. */
 export const LEGACY_VERSION_TEXT = 'Your game version is out of date. Please reload the page.';
@@ -102,8 +131,12 @@ export type ClientMsg =
    * `seal`: it can open sealed pictures (seal.ts, WebCrypto); the host lets in nobody who can't.
    * `owner`: the owner key's signature over the host's challenge (hi), to play under the held name (ownerKey.ts joinProof).
    * `lines`: the Delve start lines its device has shown, most recent first (delveStartSeen.ts), for the host's pick of a run's line.
+   * `fossils`: the Delve fossils its device holds, as a mask (fossils.ts fossilMask), for the host's deal.
+   * `auras`: the player auras its device owns, as a mask (auraKinds.ts auraMask), and `slayer` the deepest of its
+   * last Delve runs (delveRecord.ts recentBest, the engine's depth), for the host's aura deal (auraDeal.ts);
+   * `divine` Divinity's streak its device carries across counted Take turns games (auraStore.ts loadAuraStreak).
    */
-  | { t: 'hello'; secret: string; name: string; v: number; tab?: string; watch?: boolean; lane?: boolean; seal?: boolean; owner?: OwnerProof; sigil?: PlayerClass; colour?: number; lines?: number[] }
+  | { t: 'hello'; secret: string; name: string; v: number; tab?: string; watch?: boolean; lane?: boolean; seal?: boolean; owner?: OwnerProof; sigil?: PlayerClass; aura?: AuraKind; colour?: number; lines?: number[]; fossils?: number; auras?: number; slayer?: number; divine?: number; dry?: number }
   | { t: 'action'; action: Action }
   | { t: 'pong'; n: number }
   /** Where this player's pointer is (cursors.ts), or null when it left the page; when it was sent, on its clock (cursors.ts STAMP). */
@@ -215,9 +248,20 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
         ...(raw.owner !== undefined ? { owner: raw.owner } : {}),
         // (One this build doesn't know, a newer one's, is left out: they come in without it.)
         ...(isPlayerClass(raw.sigil) ? { sigil: raw.sigil } : {}),
+        // (Likewise an aura it doesn't know, or has benched.)
+        ...(isWornAura(raw.aura) ? { aura: raw.aura } : {}),
         ...(isChoosableHue(raw.colour) ? { colour: raw.colour } : {}),
         // Lines this build's pool doesn't have (a newer one's) are left out the same way.
         ...(Array.isArray(raw.lines) ? { lines: cleanSeen(raw.lines) } : {}),
+        // (One naming fossils this build doesn't know, a newer one's, comes in as holding none.)
+        ...(isFossilMask(raw.fossils) ? { fossils: raw.fossils } : {}),
+        // The auras its device owns, those this build knows (a newer one's further ones left out), and its Slayer best (the engine's depth).
+        ...(cleanAuraMask(raw.auras) !== null ? { auras: cleanAuraMask(raw.auras)! } : {}),
+        ...(isInt(raw.slayer, 1, 999) ? { slayer: raw.slayer } : {}),
+        // Divinity's streak its device carries across counted Take turns games (auraStore.ts loadAuraStreak).
+        ...(isInt(raw.divine, 0, 1_000_000) ? { divine: raw.divine } : {}),
+        // The dry spell its player is on in Delve (auraStore.ts loadAuraDry; auraDeal.ts dryBoost).
+        ...(isInt(raw.dry, 0, 1_000_000) ? { dry: raw.dry } : {}),
       };
     case 'pong':
       return isInt(raw.n, 0, Number.MAX_SAFE_INTEGER) ? { t: 'pong', n: raw.n } : null;
@@ -261,6 +305,9 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
         // The class sigil they wear now: only ever the sender's own (one this build doesn't know counts as none).
         case 'sigil':
           return { t: 'action', action: isPlayerClass(a.sigil) ? { type: 'sigil', sigil: a.sigil } : { type: 'sigil' } };
+        // The aura they wear now, likewise (one this build doesn't know, or has benched, counts as none).
+        case 'aura':
+          return { t: 'action', action: isWornAura(a.aura) ? { type: 'aura', aura: a.aura } : { type: 'aura' } };
         // The colour they'd like now: only ever the sender's own (ruby, or one out of range, counts as none).
         case 'colour':
           return { t: 'action', action: isChoosableHue(a.colour) ? { type: 'colour', colour: a.colour } : { type: 'colour' } };

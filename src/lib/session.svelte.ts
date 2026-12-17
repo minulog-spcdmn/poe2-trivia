@@ -22,12 +22,15 @@ import {
   grayscaleFor,
   ANSWER_GRACE_MS,
   autoNextLeft,
+  revealPauseMs,
+  rushPace,
   renameCategories,
   DEFAULT_SETTINGS,
   questionClock,
   activeRules,
   clockRuns,
   type Action,
+  type GameMode,
   type GameState,
   type Grayscale,
   type Item,
@@ -58,11 +61,12 @@ import { toasts, type ToastKind, type ToastOptions } from './toasts.svelte';
 import { creatorArrival } from './herald';
 import { RUBY } from './palette';
 import { CREATOR_TITLE } from './site';
-import { DELVE_FUSE_MS, LOOKALIKES_ASKED_FROM, awaitingReturn, clockLeft, dealIn, digOf, fuseDue, fuseLeft, findOffers, isGroupRun, livesOf, pausedUsed, standingIds, type CardFind, type FindKind } from './delve';
+import { DELVE_FUSE_MS, LOOKALIKES_ASKED_FROM, awaitingReturn, clockLeft, dealIn, digOf, fuseDue, fuseLeft, findOffers, isGroupRun, runAuras, runFossils, livesOf, pausedUsed, RUSH_DEFAULTS, rushTuning, standingIds, type CardFind, type FindKind } from './delve';
 import { GameCounts, RoomOff, Steps, countEvent, countFailure, countGameFrames, countStep, counting, hiddenSince, markActive, type Failure, type JoinVia } from './count';
 import { loadLooks } from './looks';
 import { loadTally, tallyAsked } from './tallyLoader';
-import { bestOf, loadRecords, recordLeft, recordRun, runEvent } from './delveRecord';
+import { bestOf, loadRecords, recentBest, recordLeft, recordRun, runEndsFor, runEvent } from './delveRecord';
+import { nextDry } from './auraDeal';
 import { LEFT_KEY, forgiveLeaving, noteLeaving } from './versus';
 import { keeping } from './keptCopy';
 import {
@@ -76,6 +80,7 @@ import {
   drained,
   drawClockFrom,
   drawHoldUntil,
+  PICK_IN_MS,
   expireIn,
   expireKey,
   flareIn,
@@ -91,24 +96,40 @@ import {
   type DelveNotice,
 } from './delveSession';
 import { readLegacy, readStored, removeLegacy, removeStored, storeKey, writeStored } from './storage';
+import { CHANNEL } from './channel';
 import { CursorOutbox, FLUSH_EVERY_MS, POINTER_BURST, POINTER_RATE, PRESSED, TAP, actionOf, cursorKey, cursorsLive, entryAt, entryMs, stampOf, type CursorAt, type CursorEntry } from './cursors';
 import { peerCursors } from './peerCursors.svelte';
 import { whenCalm, whenIdle, type Deadline } from './idle';
 import { frameEvent } from './fpsMeter';
 import { SIGILS_KEY, loadSigils } from './sigils';
+import { AURAS_KEY, countDryRun, keepRunAuras, loadAuraDry, loadAuraStreak, loadAuras, ownedAuras, saveAuraStreak, wornAura as auraWorn } from './auraStore';
+import { carriedStreak, turnsGiven } from './turnsAuras';
+import { auraMask, shownAura, type AuraKind } from './auraKinds';
+import { holdWon } from './auraHold.svelte';
+import type { AuraHeld } from './game';
 import { COLOUR_KEY, loadColour } from './colour';
 import type { PlayerClass } from './classSigils';
 import { helloRefusal, noPrivate, parseSaved, privateFrom, rememberSecret, soloHotSeat, takesState, tooFast, type HostPrivate, type Saved } from './sessionRules';
 import { sawLine, START_LINES } from './delveStart';
 import { seenLines } from './delveStartSeen';
+import { completedBy, heldMask, keepRunFossils, loadFossils } from './fossilStore';
+import { fossilMask, heldFor } from './fossils';
 import { keepAwake } from './wakeLock';
 import { AWAY_AFTER_MS, goneFromEnd, goneFromLobby, noteInput, ownPresence, slowLink, standingOf, watchPresence, type Presence, type Seen, type Standing } from './presence';
 import { markStarted } from './started';
+import { newestLean, newestRelease } from './releases';
 
 /** The room is told how its players stand at most this often (Session.updateStandingPaced). */
 const STANDING_GAP_MS = 250;
 
-export const engine = new Engine(itemData as Item[], { fakes: fakeNames });
+// (Leaning to a new release's items for a while: releases.ts newStrength, Delve's
+// from this player's first run since they came, in their records: delveLean.)
+export const engine = new Engine(itemData as Item[], {
+  fakes: fakeNames,
+  lean: newestLean(itemData as Item[], Date.now, (release) => loadRecords().since?.[release] ?? null),
+});
+/** The release a Delve run notes as the player's first since (delveRecord.ts `since`), while its items are here. */
+const NEWEST_RELEASE = newestRelease(itemData as Item[]);
 
 /**
  * Delve: the depth from which whoever builds the questions fetches the
@@ -165,6 +186,11 @@ export { CODE_LENGTH, CODE_PATTERN } from './roomCode.ts';
 const wornSigil = (): { sigil?: PlayerClass } => {
   const worn = loadSigils().worn;
   return worn ? { sigil: worn } : {};
+};
+/** The player aura this player wears (lib/auraStore.ts), as others are to see it (shownAura), read likewise. */
+const wornAura = (): { aura?: AuraKind } => {
+  const aura = shownAura(auraWorn(loadAuras()), loadSigils().worn);
+  return aura ? { aura } : {};
 };
 /** The colour this player would like (lib/colour.ts), for their join, read likewise. */
 const likedColour = (): { colour?: number } => {
@@ -365,10 +391,21 @@ interface Guest {
   tab: string | null;
   /** The class sigil its hello says it wears. */
   sigil?: PlayerClass;
+  /** The aura its hello says it wears. */
+  aura?: AuraKind;
   /** The colour its hello says it would like. */
   colour?: number;
   /** The Delve start lines its hello says its device has shown, most recent first, kept up as runs start (delveStartSeen.ts). */
   lines?: number[];
+  /** The Delve fossils its hello says its device holds (a mask, fossils.ts), kept up as runs give it more. */
+  fossils?: number;
+  /** The player auras its hello says its device owns (a mask, auraKinds.ts auraMask), kept up as runs give it more, and the deepest of its last Delve runs (Slayer's, delveRecord.ts recentBest). */
+  auras?: number;
+  slayer?: number;
+  /** Divinity's streak its hello says its device carries (Take turns, auraStore.ts loadAuraStreak), kept up as counted games go. */
+  divine?: number;
+  /** The dry spell its hello says its player is on (Delve, auraStore.ts loadAuraDry), kept up as runs end. */
+  dry?: number;
   /** Its hello, under the held name, waits on the owner key's signature being checked. */
   checking?: boolean;
   /** This link's hello carried the owner key's signature, checked (handleHello): only such a link may close the room. */
@@ -419,6 +456,23 @@ interface AheadArt extends Ahead {
   ready: Promise<PreparedArt>;
   stop: AbortController;
   sent: Map<Guest, LaneSpan | null>;
+}
+
+/** What a hello says of this device's Delve fossils, for the host's deal: which it holds. */
+function fossilsHello(): { fossils: number } {
+  return { fossils: heldMask(loadFossils()) };
+}
+
+/** What this device knows for the aura deal (Engine.setAurasHeld): the auras it owns, the deepest of its last Delve runs, Divinity's streak and its dry spell. */
+function ownAuraHeld(): AuraHeld {
+  const best = recentBest(loadRecords());
+  return { owned: auraMask(ownedAuras(loadAuras())), ...(best !== undefined ? { best } : {}), streak: loadAuraStreak(), dry: loadAuraDry() };
+}
+
+/** What a hello says of it, for the host's aura deal (auraDeal.ts). */
+function aurasHello(): { auras: number; slayer?: number; divine: number; dry: number } {
+  const { owned, best, streak, dry } = ownAuraHeld();
+  return { auras: owned, ...(best !== undefined ? { slayer: best } : {}), divine: streak ?? 0, dry: dry ?? 0 };
 }
 
 class Session {
@@ -760,7 +814,7 @@ class Session {
   seatLocal(name: string): boolean {
     const playerId = newPlayerId();
     const first = !this.state?.players.length;
-    this.dispatch({ type: 'join', playerId, name, ...(this.mode === 'host' ? { local: true as const } : {}), ...(first ? { ...wornSigil(), ...likedColour() } : {}) });
+    this.dispatch({ type: 'join', playerId, name, ...(this.mode === 'host' ? { local: true as const } : {}), ...(first ? { ...wornSigil(), ...wornAura(), ...likedColour() } : {}) });
     const seated = !!this.state?.players.some((p) => p.id === playerId);
     if (seated && first) this.localSelf = playerId;
     return seated;
@@ -768,18 +822,24 @@ class Session {
 
   /**
    * The class sigil this browser wears changed (lib/sigils.ts, here or in
-   * another tab): the game under way shows it on this player at once.
+   * another tab), or the aura (lib/auraStore.ts): the game under way shows
+   * them on this player at once. Both, so a rule tying the aura shown to
+   * the sigil (shownAura) would follow either.
    */
   wearSigil() {
-    // (Not mid-game: the game keeps the one each player came in with, and
+    // (Not mid-game: the game keeps the one each player came in with, but
+    // for one it gave them, which it wears itself (Engine.giveAura), and
     // this is called again once it's back in the lobby, onNewState.)
     const s = this.state;
     if (s?.phase !== 'lobby') return;
-    const { sigil } = wornSigil();
     const id = this.mode === 'local' ? this.localSelf : this.myPlayerId;
     const me = id && [...s.players, ...(s.spectators ?? [])].find((o) => o.id === id);
-    if (!me || me.sigil === sigil) return;
-    this.dispatch({ type: 'sigil', ...(this.mode === 'local' ? { playerId: me.id } : {}), ...(sigil ? { sigil } : {}) });
+    if (!me) return;
+    const { sigil } = wornSigil();
+    const { aura } = wornAura();
+    const whose = this.mode === 'local' ? { playerId: me.id } : {};
+    if (me.sigil !== sigil) this.dispatch({ type: 'sigil', ...whose, ...(sigil ? { sigil } : {}) });
+    if (me.aura !== aura) this.dispatch({ type: 'aura', ...whose, ...(aura ? { aura } : {}) });
   }
 
   /** Likewise the colour this browser would like (lib/colour.ts): at once in the lobby, mid-game from the next one. */
@@ -797,6 +857,13 @@ class Session {
    * dropped when a game is resumed or a room joined instead.
    */
   delveLink = false;
+
+  /**
+   * The Versus game (Take turns or Race) this room was last set to: the lobby's
+   * Versus card goes back to it, a Delve game between or not. Until then, the
+   * one the host last played (saved with the room's settings, prefs.ts).
+   */
+  versusGame: Exclude<GameMode, 'delve'> = roomPrefs().versus;
 
   /** A Delve run alone on this device, straight from a shared link. Nothing changes for a name that can't be played under. */
   startDelve(name: string) {
@@ -946,9 +1013,11 @@ class Session {
         // one of them may have been answering holds its clock still from the
         // host's last moment before the reload until it can start again.
         if (s.delve) s = engine.apply(s, { type: 'resumed', ...lastAlive() }, null);
-        // The host's own sigil and colour as they are now, if the room was saved in its lobby: they may have changed since.
+        // The host's own sigil, aura and colour as they are now, if the room was saved in its lobby: they may have changed since.
         const { sigil } = wornSigil();
+        const { aura } = wornAura();
         s = engine.apply(s, { type: 'sigil', ...(sigil ? { sigil } : {}) }, me);
+        s = engine.apply(s, { type: 'aura', ...(aura ? { aura } : {}) }, me);
         s = engine.apply(s, { type: 'colour', ...likedColour() }, me);
         this.setState(s);
       } else {
@@ -1074,15 +1143,19 @@ class Session {
   }
 
   /**
-   * A new room's game: the room's settings (Delve, from a shared link), the
-   * host seated. Null once it has said why it couldn't be (`failure` counted).
+   * A new room's game: the room's settings (on Delve, as every new room is, a
+   * shared link's too), the host seated. Null once it has said why it couldn't
+   * be (`failure` counted).
    */
   private newRoomGame(failure?: Failure): GameState | null {
     const me = this.priv.myPlayerId;
-    const s = createGame(me, this.delveLink ? { ...roomSettings(), mode: 'delve' } : roomSettings());
+    const prefs = roomPrefs();
+    const s = createGame(me, roomSettings(prefs));
+    this.versusGame = prefs.versus;
+    // (A shared link's Delve is used up by this room, as by a game on this device.)
     this.delveLink = false;
     try {
-      return engine.apply(s, { type: 'join', playerId: me, name: this.joinName, ...wornSigil(), ...likedColour() }, me);
+      return engine.apply(s, { type: 'join', playerId: me, name: this.joinName, ...wornSigil(), ...wornAura(), ...likedColour() }, me);
     } catch (err) {
       this.fail(err instanceof ActionError ? err.message : 'Could not create the room.', 'Room not opened', failure ? { failure } : {});
       return null;
@@ -1213,8 +1286,14 @@ class Session {
           guest.tab = msg.tab ?? null;
           guest.laneWanted = !!msg.lane;
           guest.sigil = msg.sigil;
+          guest.aura = msg.aura;
           guest.colour = msg.colour;
           guest.lines = msg.lines;
+          guest.fossils = msg.fossils;
+          guest.auras = msg.auras;
+          guest.slayer = msg.slayer;
+          guest.divine = msg.divine;
+          guest.dry = msg.dry;
           clearTimeout(helloTimer);
           this.handleHello(conn, guest, msg.secret, msg.name, msg.v, !!msg.watch, !!msg.seal, msg.owner);
         } else if (msg.t === 'pong') {
@@ -1264,7 +1343,7 @@ class Session {
         this.setState(engine.apply(this.state, { type: 'remove', playerId: id }, null));
       } else {
         this.setState(engine.apply(this.state, { type: 'connection', playerId: id, connected: false }, null));
-        this.flash(p.name, 'warn', { title: 'Player disconnected', who: { name: p.name, hue: p.hue, sigil: p.sigil } });
+        this.flash(p.name, 'warn', { title: 'Player disconnected', who: { name: p.name, hue: p.hue, sigil: p.sigil, aura: p.aura } });
       }
     });
   }
@@ -1375,7 +1454,7 @@ class Session {
         throw new ActionError('Someone with a name like that was removed from this room. Pick another name.');
       next = engine.apply(
         this.state!,
-        { type: 'join', playerId, name, returning: !!known, ...(watch ? { watch } : {}), ...(owner ? { owner: true as const } : {}), ...(guest.sigil ? { sigil: guest.sigil } : {}), ...(guest.colour !== undefined ? { colour: guest.colour } : {}) },
+        { type: 'join', playerId, name, returning: !!known, ...(watch ? { watch } : {}), ...(owner ? { owner: true as const } : {}), ...(guest.sigil ? { sigil: guest.sigil } : {}), ...(guest.aura ? { aura: guest.aura } : {}), ...(guest.colour !== undefined ? { colour: guest.colour } : {}) },
         playerId,
       );
     } catch (err) {
@@ -1403,7 +1482,7 @@ class Session {
     const watcher = next.spectators?.find((o) => o.id === playerId);
     // The creator's first arrival has a notice of its own (see onNewState).
     if (this.heralded === playerId) return;
-    if (player) this.flash(player.name, 'info', { title: 'Player joined', who: { name: player.name, hue: player.hue, sigil: player.sigil } });
+    if (player) this.flash(player.name, 'info', { title: 'Player joined', who: { name: player.name, hue: player.hue, sigil: player.sigil, aura: player.aura } });
     else if (watcher) this.flash(watcher.name, 'info', { title: 'Spectator joined', who: { name: watcher.name } });
   }
 
@@ -1885,7 +1964,9 @@ class Session {
       // The slowest of them still needs half a round trip for the last bytes and the key.
       const rtt = Math.max(0, ...waited.map((l) => honestRtt(l.g)));
       // From the cards: not before the pick's moment (or a vote's draw) has played out on them, theirs starting that half trip late.
-      const hold = this.drawHold?.qid === qid ? drawClockFrom(this.drawHold.until, rtt) : 0;
+      // A Sulphite rush's question stepping into a new zone: not before the plunge lands (a reload mid-plunge too).
+      const landed = s.question?.rush && s.delve?.dealAt ? s.delve.dealAt + PICK_IN_MS : 0;
+      const hold = Math.max(landed, this.drawHold?.qid === qid ? drawClockFrom(this.drawHold.until, rtt) : 0);
       if ((done || capped) && now >= hold - 500) {
         const late = capped ? waited.filter((l) => !l.done) : [];
         this.strikes = capStrikes(this.strikes, links.filter((l) => l.done).map((l) => l.id), late.map((l) => l.id));
@@ -2585,7 +2666,7 @@ class Session {
     const secret = await this.helloSecret;
     const owner = isHeldName(cleanName(this.joinName)) ? await this.signHello(conn) : null;
     if (secret && this.hostConn === conn && conn.open)
-      conn.send({ t: 'hello', secret, name: this.joinName, v: PROTOCOL_VERSION, tab: myTab, ...(this.watchOnly ? { watch: true } : {}), ...(lane ? { lane: true } : {}), seal: true, ...(owner ? { owner } : {}), ...wornSigil(), ...likedColour(), lines: seenLines() });
+      conn.send({ t: 'hello', secret, name: this.joinName, v: PROTOCOL_VERSION, tab: myTab, ...(this.watchOnly ? { watch: true } : {}), ...(lane ? { lane: true } : {}), seal: true, ...(owner ? { owner } : {}), ...wornSigil(), ...wornAura(), ...likedColour(), lines: seenLines(), ...fossilsHello(), ...aurasHello() });
     this.watchOwnPresence();
   }
 
@@ -2767,7 +2848,7 @@ class Session {
       }
     }
     this.dispatch({ type: 'remove', playerId });
-    if (player) this.flash(player.name, 'info', { title: 'Player removed', who: { name: player.name, hue: player.hue, sigil: player.sigil } });
+    if (player) this.flash(player.name, 'info', { title: 'Player removed', who: { name: player.name, hue: player.hue, sigil: player.sigil, aura: player.aura } });
     else if (name) this.flash(name, 'info', { title: 'Spectator removed', who: { name } });
   }
 
@@ -2969,6 +3050,42 @@ class Session {
     });
   }
 
+  /**
+   * Delve: which fossils each of `ids`' devices holds, as masks (Engine.setFossilsHeld):
+   * a guest's as its hello said and runs since gave, this device's for anyone playing at it.
+   */
+  fossilsHeld(ids: string[]): number[] {
+    for (const g of this.guests.values()) if (g.playerId && g.fossils !== undefined) this.guestFossils.set(g.playerId, g.fossils);
+    const players = this.state?.players ?? [];
+    const own = (id: string) => this.mode === 'local' || id === this.myPlayerId || !!players.find((p) => p.id === id)?.local;
+    return heldFor(ids, this.guestFossils, own, () => heldMask(loadFossils()));
+  }
+  /** Host: the fossils each guest's device holds by player id (fossilsHeld), kept past a dropped link. */
+  private guestFossils = new Map<string, number>();
+
+  /**
+   * What the aura deal knows of each of `ids`' devices (Engine.setAurasHeld):
+   * a guest's as its hello said and games since gave, this device's for anyone playing at it.
+   * Online (Take turns deals only so): a guest whose hello said what it owns, and the host's
+   * own player in a room online; never one at the host's screen, nor anyone on one device.
+   */
+  aurasHeld(ids: string[]): AuraHeld[] {
+    for (const g of this.guests.values())
+      if (g.playerId && g.auras !== undefined)
+        this.guestAuras.set(g.playerId, { owned: g.auras, ...(g.slayer !== undefined ? { best: g.slayer } : {}), streak: g.divine ?? 0, dry: g.dry ?? 0, online: true });
+    const players = this.state?.players ?? [];
+    const own = (id: string) => this.mode === 'local' || id === this.myPlayerId || !!players.find((p) => p.id === id)?.local;
+    const online = this.mode === 'host' && !this.roomless;
+    let mine: AuraHeld | null = null;
+    return ids.map((id) => {
+      if (!own(id)) return this.guestAuras.get(id) ?? { owned: 0 };
+      mine ??= ownAuraHeld();
+      return online && id === this.myPlayerId ? { ...mine, online: true as const } : mine;
+    });
+  }
+  /** Host: what the aura deal knows of each guest's device by player id (aurasHeld), kept past a dropped link. */
+  private guestAuras = new Map<string, AuraHeld>();
+
   /** The grayscale a question's art is prepared with: the rules', or as rolled for it in Delve (the lab may force one). */
   private grayscaleOf(s: GameState): Grayscale {
     return this.labGrayscale ?? grayscaleFor(s);
@@ -2985,11 +3102,53 @@ class Session {
     let patchesOut: Promise<void> | null = null;
     this.noteChange(prev, next);
     this.state = next;
-    if (this.isHost && next.delve && next.round >= LOOKS_FETCH_FROM) fetchLooks();
+    // (A Sulphite rush asks from deeper down: delve.ts rushRules.)
+    if (this.isHost && next.delve && next.round + (next.question?.rushDeeper ?? 0) >= LOOKS_FETCH_FROM) fetchLooks();
     // A run's line counts as shown on every screen in the room from now, a watcher's too; a guest's hello isn't sent again.
     if (this.isHost && next.delve?.line && next.delve.startedAt !== prev?.delve?.startedAt) {
       const line = START_LINES.indexOf(next.delve.line);
       if (line >= 0) for (const g of this.guests.values()) if (g.playerId) g.lines = sawLine(g.lines ?? [], line);
+    }
+    // A fossil a run gave a guest is theirs from now, for the next run's deal too (their hello isn't sent again).
+    const gave = next.reveal?.fossil;
+    if (this.isHost && gave && prev?.reveal?.fossil !== gave) {
+      for (const { id, to } of gave.given) {
+        for (const g of this.guests.values()) if (g.playerId === to) g.fossils = (g.fossils ?? 0) | fossilMask([id]);
+        const was = this.guestFossils.get(to);
+        if (was !== undefined) this.guestFossils.set(to, was | fossilMask([id]));
+      }
+    }
+    // Likewise an aura (auraDeal.ts).
+    const found = next.reveal?.aura;
+    if (this.isHost && found && prev?.reveal?.aura !== found) {
+      const bit = auraMask([found.kind]);
+      for (const to of found.to) {
+        for (const g of this.guests.values()) if (g.playerId === to) g.auras = (g.auras ?? 0) | bit;
+        const was = this.guestAuras.get(to);
+        if (was) this.guestAuras.set(to, { ...was, owned: was.owned | bit });
+      }
+    }
+    // A guest's dry spell as their device counts it (Session.noteRun): a run of theirs that ended gave them an aura, or it is one run longer (for the next run's deal; one whose link dropped too).
+    if (this.isHost && next.delve) {
+      const ids = new Set([...[...this.guests.values()].map((g) => g.playerId), ...this.guestAuras.keys()]);
+      for (const id of ids) {
+        if (!id || !runEndsFor(prev, next, id)) continue;
+        const found = runAuras(next).some((a) => a.to.includes(id));
+        for (const g of this.guests.values()) if (g.playerId === id && g.auras !== undefined) g.dry = nextDry(g.dry ?? 0, found);
+        const was = this.guestAuras.get(id);
+        if (was) this.guestAuras.set(id, { ...was, dry: nextDry(was.dry ?? 0, found) });
+      }
+    }
+    // Divinity's streak a guest carries, as the counted Take turns game in play has it now (for the next game's deal; one whose link dropped too).
+    if (this.isHost && next.turnAuras && next.turnAuras !== prev?.turnAuras) {
+      for (const g of this.guests.values()) {
+        const n = g.playerId ? carriedStreak(next, g.playerId) : null;
+        if (n !== null) g.divine = n;
+      }
+      for (const [id, was] of this.guestAuras) {
+        const n = carriedStreak(next, id);
+        if (n !== null && n !== was.streak) this.guestAuras.set(id, { ...was, streak: n });
+      }
     }
     // The art's workers are ready before the first question wants them (media.svelte.ts; once is enough).
     if (this.isHost && next.phase !== 'lobby') warmMedia();
@@ -3116,12 +3275,63 @@ class Session {
     }
     const run = runEvent(prev, next, this.myPlayerId, this.mode === 'local');
     if (!run) return false;
-    const r = recordRun(run);
+    // The aura deal's dry spell (auraStore.ts countDryRun): once a run, whether it gave this device's player an aura.
+    countDryRun(run.id, this.gotRunAura(next));
+    const r = recordRun(run, NEWEST_RELEASE);
     if (!r) return true;
     this.noteAchievements(gameOf(next));
     const was = this.delveResult?.id === run.id ? this.delveResult : null;
     this.delveResult = { id: run.id, depth: run.depth, previousBest: was ? was.previousBest : r.previousBest, best: was ? was.best : r.best };
     return true;
+  }
+
+  /**
+   * The fossils a run gave this device's player (fossils.ts) go into this
+   * browser's (fossilStore.ts keepRunFossils), with their depths; on one
+   * device, whoever played. Read from the run's state as it comes, not from
+   * the reveal, so a dropped link or a reload never loses one; only when the
+   * run has given more than the last state said (or this is the first).
+   */
+  private noteFossil(prev: GameState | null, next: GameState) {
+    const given = runFossils(next);
+    if (!given.length) return;
+    if (prev && prev.delve?.startedAt === next.delve?.startedAt && runFossils(prev).length === given.length) return;
+    const kept = keepRunFossils(given, this.myPlayerId, this.mode === 'local', isGroupRun(next));
+    if (counting && completedBy(kept)) countEvent('fossil/complete');
+  }
+
+  /**
+   * The auras a game gave this device's player (auraDeal.ts: a Delve run's,
+   * or a Take turns game's) are theirs for good (auraStore.ts gainAura, with
+   * the mode and depth), and one new to them is worn at once: the game's
+   * state wears it on their token already (Engine.giveAura), and the store
+   * keeps it on for the next lobby (wearSigil). On one device, whoever
+   * played. Read from the game's state as it comes, as the fossils are, so a
+   * dropped link or a reload never loses one; one owned already is left as
+   * it is, so a reload never puts it back on over another worn since.
+   * Likewise Divinity's streak this device carries (auraStore.ts
+   * saveAuraStreak), as a counted Take turns game has it for this device's
+   * player: what it holds, not a step, so reading it again changes nothing.
+   */
+  private noteAura(prev: GameState | null, next: GameState) {
+    const me = this.myPlayerId;
+    const carried = me && this.mode !== 'local' ? carriedStreak(next, me) : null;
+    if (carried !== null) saveAuraStreak(carried);
+    const delve = !!next.delve;
+    const given = delve ? runAuras(next) : turnsGiven(next);
+    if (!given.length) return;
+    const was = prev && (delve ? runAuras(prev) : turnsGiven(prev));
+    const same = delve ? prev?.delve?.startedAt === next.delve?.startedAt : prev?.startedAt === next.startedAt;
+    if (prev && same && was!.length === given.length) return;
+    if (keepRunAuras(given, me, this.mode === 'local', delve ? 'delve' : 'turns').length) this.wearSigil();
+    // A Delve aura ends the dry spell at once (auraStore.ts countDryRun), a run never ended too.
+    if (next.delve && this.gotRunAura(next)) countDryRun(next.delve.startedAt, true);
+  }
+
+  /** Whether the Delve run in `next` gave this device's player an aura (on one device, anyone). */
+  private gotRunAura(next: GameState): boolean {
+    const me = this.myPlayerId;
+    return runAuras(next).some((a) => this.mode === 'local' || (me !== null && a.to.includes(me)));
   }
 
   private gameCounts = new GameCounts();
@@ -3158,6 +3368,10 @@ class Session {
     countGameFrames(next);
     // (A game over, or this device's run.)
     const ended = this.noteRun(prev, next) || (next.phase === 'over' && !!prev && prev.phase !== 'over');
+    this.noteFossil(prev, next);
+    this.noteAura(prev, next);
+    // An aura just won: held back from its winners' avatars until its moment brings it, before the state is drawn.
+    holdWon(prev, next);
     this.onNewState(prev, next);
     this.noteEncounter(prev, next, ended);
     this.noteMoments(prev, next);
@@ -3453,6 +3667,8 @@ class Session {
     this.hissFuse(next);
     // A game past its lobby (joined into one under way, too): no newcomer here any more (lib/started.ts).
     if (next.phase !== 'lobby') markStarted();
+    // (A room saved before race mode may have no mode at all: its Versus game stays as it was.)
+    if (next.settings.mode === 'turns' || next.settings.mode === 'race') this.versusGame = next.settings.mode;
     if (!prev) return;
     // Back in the lobby: the sigil worn now, if another was picked while the game went on.
     if (prev.phase !== 'lobby' && next.phase === 'lobby') queueMicrotask(() => this.wearSigil());
@@ -3525,8 +3741,10 @@ class Session {
         const up = next.players[next.turn];
         sfx(up?.id === me || this.mode === 'local' || (this.mode === 'host' && up?.local) ? 'yourTurn' : 'turn');
       }
-    } else if (prev.phase === 'choosing' && next.phase === 'question') {
-      sfx('reveal');
+    } else if ((prev.phase === 'choosing' || (prev.phase === 'reveal' && !!next.question?.rush)) && next.phase === 'question') {
+      // (A Sulphite rush's question stepping into a new zone comes as the plunge into it lands: dealIn.)
+      const wait = dealIn(next, this.hostNow());
+      sfx('reveal', wait > 0 ? { inMs: wait } : undefined);
     } else if (prev.phase === 'lobby' && next.phase === 'lobby' && next.players.length > prev.players.length) {
       sfx('join');
     }
@@ -3666,7 +3884,9 @@ class Session {
    * around as hot-seat is: Next moves it on there.
    */
   private scheduleAutoNext(s: GameState) {
-    const key = s.phase === 'reveal' && this.mode === 'host' && !this.hereOnly && s.question ? s.question.askedAt : 0;
+    // A Sulphite rush moves on by itself on this device too, at its own pace, while its next question follows.
+    const rushing = rushPace(s) !== null && (this.mode === 'local' || this.mode === 'host');
+    const key = s.phase === 'reveal' && ((this.mode === 'host' && !this.hereOnly) || rushing) && s.question ? s.question.askedAt : 0;
     if (key === this.autoNextFor) return;
     if (this.autoNext) clearTimeout(this.autoNext);
     this.autoNext = null;
@@ -3680,7 +3900,7 @@ class Session {
       } catch {
         /* already moved on */
       }
-    }, autoNextLeft(s.reveal?.at, Date.now()));
+    }, autoNextLeft(s.reveal?.at, Date.now(), revealPauseMs(s)));
   }
 
   /** Turns mode: don't let the game wait forever on a player who dropped out on their turn. */
@@ -3708,7 +3928,7 @@ class Session {
       const p = cur.players[cur.turn];
       try {
         this.setState(engine.apply(cur, { type: 'skip' }, null));
-        if (p) this.flash(p.name, 'warn', { title: 'Turn skipped', who: { name: p.name, hue: p.hue, sigil: p.sigil } });
+        if (p) this.flash(p.name, 'warn', { title: 'Turn skipped', who: { name: p.name, hue: p.hue, sigil: p.sigil, aura: p.aura } });
       } catch {
         /* the turn moved on anyway */
       }
@@ -3788,7 +4008,7 @@ class Session {
    * run up and then ends it) replaces it (delveRecord.ts addRun).
    */
   recordLeaving() {
-    if (this.state) recordLeft(this.state, this.myPlayerId, this.mode === 'local');
+    if (this.state) recordLeft(this.state, this.myPlayerId, this.mode === 'local', NEWEST_RELEASE);
   }
 
   /**
@@ -3874,6 +4094,7 @@ class Session {
     this.sealedArt.clear();
     this.labRoomless = false;
     this.hereOnly = false;
+    this.versusGame = roomPrefs().versus;
     for (const c of this.guests.keys()) c.close();
     this.guests.clear();
     this.standing = {};
@@ -4021,6 +4242,10 @@ function writeSaved(saved: Saved | null) {
 
 export const session = new Session();
 engine.setStartLines((ids) => session.startLinesSeen(ids));
+engine.setFossilsHeld((ids) => session.fossilsHeld(ids));
+engine.setAurasHeld((ids) => session.aurasHeld(ids));
+// The Sulphite rush, in every run this page starts: as RUSH_DEFAULTS has it, or off the live game as the URL tunes it (delve.ts rushTuning).
+engine.setRush(CHANNEL === 'live' || typeof location === 'undefined' ? RUSH_DEFAULTS : rushTuning(location.search));
 // The screen kept on in a room online, and let go of out of it, whatever moves the session there.
 $effect.root(() => {
   $effect(() => session.stayAwake());
@@ -4035,8 +4260,8 @@ if (typeof window !== 'undefined') {
   });
   window.addEventListener('storage', (e) => {
     if (e.key === LEFT_KEY && e.newValue) session.stillHere();
-    // A sigil picked in another tab is worn in the game in this one too.
-    if (e.key === SIGILS_KEY) session.wearSigil();
+    // A sigil or an aura picked in another tab is worn in the game in this one too.
+    if (e.key === SIGILS_KEY || e.key === AURAS_KEY) session.wearSigil();
     if (e.key === COLOUR_KEY) session.likeColour();
   });
   // Art that wouldn't load (offline) is tried again once the browser is back online.

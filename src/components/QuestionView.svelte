@@ -3,7 +3,7 @@
   import { session, engine } from '../lib/session.svelte';
   import { glare } from '../lib/glare';
   import { inFrame, onceFontsIn } from '../lib/inFrame';
-  import { AUTO_NEXT_MS, answerDrawn, autoNextLeft, clockMs, clockRuns, drawnAs, isFake, questionTopic } from '../lib/game';
+  import { answerDrawn, autoNextLeft, clockMs, clockRuns, drawnAs, isFake, questionTopic, revealPauseMs, rushPace } from '../lib/game';
   import { shown } from '../lib/media.svelte';
   import { FINALE_MS, materialize, warmBurns, type BurnParams } from '../lib/materialize';
   import { frontier } from '../lib/frontier';
@@ -13,6 +13,10 @@
   import { itemImage } from '../lib/ui';
   import { sfx } from '../lib/sound';
   import Avatar from './Avatar.svelte';
+  import { AURA_NAMES, shownAura, type AuraKind } from '../lib/auraKinds';
+  import { auraInk } from '../lib/auraInk';
+  import { winAura } from '../lib/auraWin';
+  import { letGo } from '../lib/auraHold.svelte';
   import ArtImage, { type Within } from './ArtImage.svelte';
   import { backdropShadow } from '../lib/backdropShadow';
   import { questionCircle } from './gameCircles.svelte';
@@ -42,6 +46,9 @@
   import { DELVE_FUSE_MS, blastProblem, blastsLeft, clockLeft, digOf, digRunsOn, dynamiteOf, fellAt, fuseDue, fuseLeft, holdersOf, isGroupRun, itemsWorkOn, livesOf, standingIds, waitingIds } from '../lib/delve';
   import { bankedText, blownText, buriedText, coopMissText, coopRevealText, flareText, inHandText, namesOf, perishedText, wardText } from '../lib/difficultyText';
   import ItemGlyph from './ItemGlyph.svelte';
+  import { FOSSIL_COUNT, fossilArt, fossilById, type FossilId } from '../lib/fossils';
+  import { foundCount, loadFossils } from '../lib/fossilStore';
+  import { revealFossil } from '../lib/fossilFlight';
   import AnswerMark from './AnswerMark.svelte';
   import VerdictSign from './VerdictSign.svelte';
   import { inspect } from '../lib/itemWindow.svelte';
@@ -322,6 +329,58 @@
     return { glyph: 'dynamite', text: `${who} found a stick of dynamite.` };
   });
 
+  /**
+   * Delve: the fossils a right answer to a fossil's card gave (lib/fossils.ts).
+   * `mine`: the one this screen's player kept, which the card never named
+   * (the moment shows it: lib/fossilFlight.ts); `rest`, in words, who else
+   * kept one (together, each drew their own; a run watched, its player).
+   */
+  const fossilLine = $derived.by((): { mine: FossilId | null; rest: string } | null => {
+    const f = reveal?.correct ? reveal.fossil : undefined;
+    if (!s.delve || !f?.given.length) return null;
+    const mine = session.mode === 'local' ? f.given[0] : f.given.find((g) => g.to === me);
+    const others = f.given.filter((g) => g !== mine).map((g) => g.to);
+    const verb = mine ? 'kept one too' : others.length > 1 ? 'each kept a fossil' : 'kept a fossil';
+    return { mine: mine?.id ?? null, rest: others.length ? `${namesOf(others, nameOf, me)} ${verb}.` : '' };
+  });
+  /** How many fossils this device holds, the one kept now in it (set at the reveal: it is kept by then). */
+  let fossilCount = $state(0);
+  /** How far the moment has come: the line's words are due, then its picture has landed. */
+  let fossilPhase = $state<'none' | 'words' | 'landed'>('none');
+  /** The line's picture, where the fossil lands. */
+  let fossilSlot = $state<HTMLElement | null>(null);
+  let questionEl = $state<HTMLElement | null>(null);
+  /** A fossil's question (Delve): its tier, its card's seals in the name plate (NamePlate's `fossil`). */
+  const fossilTier = $derived(s.delve && q.fossil ? q.fossil : null);
+  /**
+   * Their light: low while the question is up; taken with a fossil this screen's player keeps (it comes
+   * out of them here), up after; up quietly with one only others kept (theirs comes out on their screens);
+   * out with it lost.
+   */
+  const fossilLight = $derived(!reveal ? 'low' : fossilLine?.mine ? 'taken' : fossilLine ? 'up' : 'out');
+  /** Ends the moment under way, all of it going to the line (Delve Deeper pressed early, or the question going). */
+  let stopFind: (() => void) | null = null;
+  $effect(() => () => stopFind?.());
+
+  /**
+   * An aura a right answer to its card gave (lib/auraDeal.ts; Delve, or online Take turns): which, and who won it
+   * (alone the answerer, together everyone standing who lacked it), in words: "You win", "Doryani wins", "you and Una
+   * win". Its moment (lib/auraWin.ts) brings it from the item to their tokens.
+   */
+  const auraLine = $derived.by((): { kind: AuraKind; who: string; verb: string } | null => {
+    const a = reveal?.correct ? reveal.aura : undefined;
+    if (!a?.to.length) return null;
+    // (Alone on this device, the delver is you.)
+    const you = (id: string) => id === me || (delveYou && id === active.id);
+    const ids = [...a.to.filter(you), ...a.to.filter((id) => !you(id))];
+    const named = ids.map((id) => (you(id) ? 'you' : nameOf(id)));
+    const who = named.length > 1 ? `${named.slice(0, -1).join(', ')} and ${named.at(-1)}` : named[0];
+    return { kind: a.kind, who: who.charAt(0).toUpperCase() + who.slice(1), verb: ids.length > 1 || you(ids[0]) ? 'win' : 'wins' };
+  });
+  /** Ends the aura's moment under way: every token wearing it at once. */
+  let stopAura: (() => void) | null = null;
+  $effect(() => () => stopAura?.());
+
   // The verdict leads the result line at the reveal, beside Next.
   /**
    * The verdict badge at the reveal: its word, icon and colour (violet
@@ -348,12 +407,16 @@
   let unstampedAt = 0;
   const revealAt = $derived(reveal ? (reveal.at ?? (unstampedAt ||= untrack(() => session.hostNow()))) : 0);
   let autoLeft = $state(1);
+  // A Sulphite rush moves on sooner, and by itself on this device too, while its next question follows.
+  const pause = $derived(revealPauseMs(s));
+  const autoMoves = $derived((session.mode !== 'local' && !session.hereOnly) || rushPace(s) !== null);
   $effect(() => {
     const at = revealAt;
-    if (!at || session.mode === 'local' || session.hereOnly) return;
+    const ms = pause;
+    if (!at || !autoMoves) return;
     let frame = 0;
     const tick = () => {
-      autoLeft = autoNextLeft(at, session.hostNow()) / AUTO_NEXT_MS;
+      autoLeft = autoNextLeft(at, session.hostNow(), ms) / ms;
       if (autoLeft > 0) frame = requestAnimationFrame(tick);
     };
     untrack(tick);
@@ -962,6 +1025,50 @@
       if (iWon && pill && fill && fxActive()) setTimeout(() => sfx('fill', { from: { from: optionEls[r.correctIndex], to: pill, seconds: FILL_LEAD / 1000 } }), FILL_START * 1000 - FILL_LEAD);
       // (A vein's ward dug out makes no sound of gain here: it is only in hand. The pack hears it as the
       // haul goes in, at the way out or as the dig ends, where its sparks land: Scoreboard.svelte.)
+      // A fossil this device's player kept: the plate's seals flare, the fossil comes out of the left one
+      // into the circle's heart, says which it is, and flies to the line (lib/fossilFlight.ts), once the
+      // answer is marked. Kept already (session's noteFossil), so the count holds it; counted in here should
+      // it not be yet.
+      const mine = fossilLine?.mine;
+      if (mine) {
+        const store = loadFossils();
+        fossilCount = foundCount(store) + (store.found[mine] ? 0 : 1);
+        // (Asked by pictures, it lands on the right one, its name in place of the picture's.)
+        const right = q.mode === 'art' ? (optionEls[r.correctIndex] ?? null) : null;
+        const under = right ? right.querySelector('.pic') : artEl?.querySelector('.frame');
+        const caption = right?.querySelector('.caption');
+        stopFind = revealFossil({
+          id: mine,
+          count: fossilCount,
+          total: FOSSIL_COUNT,
+          seal: questionEl?.querySelector('.head .plate.fossil .pane-at.left .dark') ?? null,
+          art: right ?? artEl,
+          stage: questionEl,
+          dim: [...(under ? [{ el: under, to: 0 }] : []), ...(caption ? [{ el: caption, to: 0 }] : [])],
+          avoid: right ? null : (artEl?.querySelector('.details .lens') ?? null),
+          onPicture: !!right,
+          to: () => fossilSlot,
+          size: upright.current ? 'upright' : flat.current ? 'flat' : 'desk',
+          still: motion.still,
+          onLine: (phase) => (fossilPhase = phase),
+        });
+      }
+      // An aura won: its light streams from the item to each winner's token, where it fades in (lib/auraWin.ts),
+      // this device's first. Held back from their avatars till then (auraHold.svelte, set as the state came).
+      const won = r.correct ? r.aura : undefined;
+      if (won?.to.length) {
+        const right = q.mode === 'art' ? (optionEls[r.correctIndex]?.querySelector('.pic') ?? null) : null;
+        const order = [...won.to.filter((id) => id === me), ...won.to.filter((id) => id !== me)];
+        stopAura = winAura({
+          kind: won.kind,
+          around: right ?? artEl?.querySelector('.frame') ?? null,
+          to: order.flatMap((id) => {
+            const p = s.players.find((x) => x.id === id);
+            return p ? [{ name: p.name, token: () => scoreRowOf(id)?.querySelector('.avatar') ?? null }] : [];
+          }),
+          still: motion.still,
+        });
+      } else letGo();
     });
   });
 
@@ -1006,6 +1113,9 @@
 
   /** On to the next: pressed, its button clicks; by a key (Enter or Space on it, or Next's own), a key's press from it. */
   function next(e?: MouseEvent) {
+    // Pressed while a fossil is still coming: all of it goes to the line. An aura on its way is worn at once.
+    stopFind?.();
+    stopAura?.();
     sfx(e?.detail ? 'click' : 'key', { from: { from: nextEl } });
     session.dispatch({ type: 'next' });
   }
@@ -1095,7 +1205,7 @@
   {#if ps.length}
     <span class="who-picked">
       {#each faces as p (p.id)}
-        <span in:scale={{ start: 0.3, duration: 300 }} title={p.name}><Avatar name={p.name} hue={p.hue} sigil={p.sigil} size={22} /></span>
+        <span in:scale={{ start: 0.3, duration: 300 }} title={p.name}><Avatar name={p.name} hue={p.hue} sigil={p.sigil} aura={shownAura(p.aura, p.sigil)} size={22} /></span>
       {/each}
       {#if ps.length > faces.length}
         <span class="more" in:scale={{ start: 0.3, duration: 300 }} title={ps.slice(faces.length).map((p) => p.name).join(', ')}>+{ps.length - faces.length}</span>
@@ -1108,6 +1218,40 @@
 {#snippet streakWords()}
   {#if streak >= 2 && !(chipHeat > 0)}<span class="streak-words">{' '}{streak} in a row.</span>{/if}
 {/snippet}
+
+<!-- The fossils the answer gave (lib/fossils.ts). Yours lands here once
+     shown (lib/fossilFlight.ts): its picture, its name as a PoE tooltip
+     names it, the count. Until then, alone, that you unearth one is said in
+     its place, the two crossing over in one cell so nothing moves. Then who
+     else kept one. -->
+{#snippet fossilWords(f: { mine: FossilId | null; rest: string })}
+  {#if f.mine}
+    <span class="found-fossil" class:words={fossilPhase !== 'none'} class:landed={fossilPhase === 'landed'}
+      >{#if !coop}<span class="before">You unearth a fossil.</span>{/if}<span class="after"
+        ><img src={fossilArt(f.mine, 128)} alt="" aria-hidden="true" bind:this={fossilSlot} /><span class="fossil-name">{fossilById(f.mine).name}</span><span class="fossil-count"
+          >{fossilCount}/{FOSSIL_COUNT}</span
+        ></span
+      ></span
+    >
+  {/if}
+  {#if f.rest}{f.rest}{/if}
+{/snippet}
+
+<!-- A fossil's card answered wrong: the fossil is lost. -->
+{#snippet fossilLost()}
+  {#if s.delve && q.fossil}<span class="muted fossil-lost">The fossil is lost.</span>{/if}
+{/snippet}
+
+<!-- An aura won (lib/auraWin.ts brings it to the tokens): who wins it, its name in its card's colours. -->
+{#snippet auraWords(a: { kind: AuraKind; who: string; verb: string })}
+  <span class="won-aura" style={auraInk(a.kind)}>{a.who} {a.verb} the <span class="aura-name">{AURA_NAMES[a.kind].name}</span> aura.</span>
+{/snippet}
+
+<!-- An aura's card answered wrong or out of time: the aura is missed (never one worn: that card's chance gone). -->
+{#snippet auraLost()}
+  {#if q.aura && (s.delve || s.turnAuras)}<span class="muted aura-lost">The aura is missed.</span>{/if}
+{/snippet}
+
 
 <!-- What the reveal says happened: the sentence beside the verdict, or on a phone upright over the art (the task line). -->
 {#snippet outcome()}
@@ -1157,8 +1301,11 @@
       {/if}
       <!-- Who cleared it, and what a find gave, in one sentence. -->
       {lines[0]}
+      {#if fossilLine}{@render fossilWords(fossilLine)}{/if}
+      {#if auraLine}{@render auraWords(auraLine)}{/if}
       {@render streakWords()}
       {#if lines.length > 1}<span class="losses">{lines.slice(1).join(' ')}</span>{/if}
+      {#if !reveal.correct}{@render fossilLost()}{@render auraLost()}{/if}
     {:else if s.delve}
       {@const you = delveYou}
       {@const who = you ? 'You' : active.name}
@@ -1168,6 +1315,10 @@
         {#if gainLine}
           <!-- What the find earned, beside its engraving. -->
           <span class="found-glyph" aria-hidden="true"><ItemGlyph kind={gainLine.glyph} /></span>{gainLine.text}
+        {:else if fossilLine}
+          {@render fossilWords(fossilLine)}
+        {:else if auraLine}
+          {@render auraWords(auraLine)}
         {:else}
           {who} {you ? 'delve' : 'delves'} on.
         {/if}
@@ -1222,13 +1373,17 @@
       {/if}
       <!-- A Dynamite Cache missed: what its blast destroyed of the pack (the phial shows it go). -->
       {#if !reveal.correct && reveal.blown}{blownText(reveal.blown, you ? 'your' : `${active.name}’s`)}{/if}
+      {#if !reveal.correct}{@render fossilLost()}{@render auraLost()}{/if}
     {:else if reveal.correct}
       <b class="good">+1</b> for {active.name}!
+      {#if auraLine}{@render auraWords(auraLine)}{/if}
       {@render streakWords()}
     {:else if reveal.timedOut}
       {active.name} ran out of time.
+      {@render auraLost()}
     {:else}
       No point for {active.name}{fellFor ? ';' : '.'}
+      {@render auraLost()}
     {/if}
     {#if fellFor}{fellFor} isn’t a real item.{/if}
   {/if}
@@ -1255,7 +1410,7 @@
         onclick={next}
       >
         {nextLabel}
-        {#if session.mode !== 'local' && !session.hereOnly}
+        {#if autoMoves}
           <span class="auto" style:transform="scaleX({autoLeft})"></span>
         {/if}
       </button>
@@ -1344,7 +1499,7 @@
 
 <!-- data-cursor: where other players' pointers are placed (PeerCursors): the answers, the item and its art, the line over
      them and the row under them (a dock at the foot of a phone's screen, under the same name), and what's in those. -->
-<div class="question">
+<div class="question" bind:this={questionEl}>
   <!-- The turn's second line, under its banner, where the cards screen asks
        for a category (ChooseCategory's prompt): what to do now, and at its
        right end the timer, read with the question at a glance before the
@@ -1389,7 +1544,7 @@
       {@render rims()}
       <div class="head" data-cursor="plate" style:--plate-scale={plateScale}>
         <!-- Lit from the start; a right answer's glint runs over it (a wrong one's is quiet), as when naming the art. -->
-        <NamePlate fit bind:scale={plateScale} glint={!!(reveal && iWon)} />
+        <NamePlate fit bind:scale={plateScale} glint={!!(reveal && iWon)} fossil={fossilTier} {fossilLight} />
         <div class="head-text">
           <span class="iname" class:veiled={waiting} use:oneLine>{waiting || !q.prompt ? '\u00a0' : q.prompt}</span>
           <!-- Name over base, as every tooltip: the category until the reveal names the base. -->
@@ -1511,7 +1666,7 @@
         {@render rims()}
         <div class="head" data-cursor="plate" style:--plate-scale={plateScale}>
           <!-- The gems stay dark until the item is identified; lit by a right answer, with its glint, by a wrong one quietly. -->
-          <NamePlate fit bind:scale={plateScale} lit={!!(reveal && item)} glint={!!(reveal && iWon)} />
+          <NamePlate fit bind:scale={plateScale} lit={!!(reveal && item)} glint={!!(reveal && iWon)} fossil={fossilTier} {fossilLight} />
           {#if reveal && item}
             <div class="head-text" in:fly={{ y: 10, duration: 450 }}>
               <span class="iname" use:oneLine={flat.current || upright.current}>{item.name}</span>
@@ -2086,6 +2241,65 @@
     }
   }
 
+  /* Delve: a fossil kept (lib/fossilFlight.ts). Until it lands, alone,
+     “You unearth a fossil.” holds its cell; the line's words cross over it
+     as the fossil comes, and its picture shows as it lands (the flight's
+     piece taking its place), standing on the baseline as a find's engraving
+     does. */
+  .found-fossil {
+    display: inline-grid;
+    vertical-align: bottom;
+  }
+  .found-fossil > * {
+    grid-area: 1 / 1;
+    transition: opacity 0.26s ease-out;
+  }
+  .found-fossil .after,
+  .found-fossil.words .before {
+    opacity: 0;
+  }
+  .found-fossil.words .after {
+    opacity: 1;
+  }
+  .found-fossil img {
+    display: inline-block;
+    width: 1.3em;
+    height: 1.3em;
+    /* (A word's space from the name, with the picture's own clear margin.) */
+    margin-right: 0.12em;
+    vertical-align: -0.3em;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+    opacity: 0;
+  }
+  .found-fossil.landed img {
+    opacity: 1;
+  }
+  /* Named as a PoE tooltip names a currency item, its capitals as tall as
+     the line's (Fontin's stand 3% over EB Garamond's at one size). */
+  .fossil-name {
+    /* (Of the line's 18.4px, .result p's 1.15rem.) PoE's currency name colour, a shade lighter to read on the page. */
+    font-family: var(--font-tooltip);
+    font-size: 0.97em;
+    color: #b6a98b;
+  }
+  /* Its count in Cinzel's figures, as numbers are, a little under the line's
+     capitals (as the end screen and the codex set them in text), clear of the name. */
+  .fossil-count {
+    margin-left: 0.5em;
+    font-family: var(--font-cinzel);
+    font-variant-numeric: lining-nums;
+    font-size: 0.88em;
+    letter-spacing: 0.03em;
+  }
+  .fossil-lost,
+  .aura-lost {
+    margin-left: 0.25em;
+  }
+  /* An aura won: its name in its card's colours, kept light as its note under the cards is (lib/auraInk). */
+  .won-aura .aura-name {
+    color: var(--a-lead);
+  }
   /* Delve: what a find earned, its engraving standing on the line's baseline. */
   .found-glyph {
     display: inline-block;

@@ -29,7 +29,8 @@
 // onCountToggle below reads it instead.
 
 import { CHANNEL, type Channel } from './channel.ts';
-import { nobodyStands, shownDepth, teamDepth } from './delve.ts';
+import { turnsMissed } from './turnsAuras.ts';
+import { auraOffer, findOffers, fossilOffer, missedAuras, missedFossils, nobodyStands, shownDepth, teamDepth } from './delve.ts';
 import type { GameState } from './game.ts';
 import { COUNTER_ORIGIN } from './counter.ts';
 import { isoWeek } from './isoWeek.ts';
@@ -830,11 +831,59 @@ export class Steps {
   }
 }
 
-/** gameEvents for one device's games, a Delve run's end counted once whatever becomes of who stands after. */
+/**
+ * Delve's fossils (fossils.ts), on the device that runs the game: a fossil
+ * card dealt ("fossil/seen", once an offer), one taken ("fossil/common",
+ * "fossil/rare": a right answer that gave one, once however many took one),
+ * a fossil card's question missed ("fossil/missed": answered wrong or run
+ * out of time), and a fossil card passed up for a find on the same offer
+ * ("fossil/passed": the card picked, or drawn by the team's vote, was a
+ * find's). Whether the trade the fossils are for is ever made, and how
+ * often a card taken is kept.
+ */
+export function fossilEvents(prev: GameState | null, next: GameState): string[] {
+  if (!prev?.delve || !next.delve) return [];
+  if (next.phase === 'choosing' && fossilOffer(next) && (prev.phase !== 'choosing' || prev.round !== next.round || prev.offered.join() !== next.offered.join()))
+    return ['fossil/seen'];
+  const revealed = next.phase === 'reveal' && next.reveal && (prev.phase !== 'reveal' || prev.question?.askedAt !== next.question?.askedAt);
+  if (revealed && next.reveal!.fossil) return [`fossil/${next.reveal!.fossil.tier}`];
+  // Missed: read from the run's own record of it (delve.ts missedFossils), which the end screen shows.
+  if (missedFossils(next).length > missedFossils(prev).length) return ['fossil/missed'];
+  if (prev.phase === 'choosing' && next.phase === 'question' && next.question?.find && fossilOffer(prev) && findOffers(prev).some((f) => f.category === next.question!.category))
+    return ['fossil/passed'];
+  return [];
+}
+
+/**
+ * The auras of Delve and of online Take turns at Merciless or Eternal
+ * (auraDeal.ts), on the device that runs the game, as the fossils are
+ * counted: an aura card dealt ("aura/seen", once an offer), one won
+ * ("aura/won": a right answer that gave it, once however many took it),
+ * and an aura card's question missed ("aura/missed": answered wrong or run
+ * out of time). How often one turns up, and how often one taken is won.
+ * No other game deals any, so none is counted there.
+ */
+export function auraEvents(prev: GameState | null, next: GameState): string[] {
+  const delve = !!prev?.delve && !!next.delve;
+  if (!prev || (!delve && !(next.turnAuras && !next.delve))) return [];
+  const missed = (s: GameState) => (delve ? missedAuras(s).length : turnsMissed(s).length);
+  const turn = (s: GameState) => [s.round, s.turnCount, s.offered.join()].join('|');
+  if (next.phase === 'choosing' && auraOffer(next) && (prev.phase !== 'choosing' || turn(prev) !== turn(next))) return ['aura/seen'];
+  const revealed = next.phase === 'reveal' && next.reveal && (prev.phase !== 'reveal' || prev.question?.askedAt !== next.question?.askedAt);
+  if (revealed && next.reveal!.aura) return ['aura/won'];
+  if (missed(next) > missed(prev)) return ['aura/missed'];
+  return [];
+}
+
+/** gameEvents for one device's games, a Delve run's end counted once whatever becomes of who stands after; its fossils and auras (fossilEvents, auraEvents) beside them. */
 export class GameCounts {
   private ended: number | null = null;
 
   events(prev: GameState | null, next: GameState): string[] {
+    return [...fossilEvents(prev, next), ...auraEvents(prev, next), ...this.ends(prev, next)];
+  }
+
+  private ends(prev: GameState | null, next: GameState): string[] {
     const out = gameEvents(prev, next);
     const run = next.delve?.startedAt;
     if (run === undefined || !out.some((e) => e.startsWith('end/'))) return out;

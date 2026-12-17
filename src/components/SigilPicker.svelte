@@ -10,8 +10,12 @@
   // unlocked is worn with a click. On the Codex's achievements page
   // (CodexAchievements) and in the settings.
   // Unlocking is for good, so a locked class picked asks once more first.
-  // `strip`: the twelve in one row beside the avatar, named on hover (the
-  // settings page, which has the width but not the height).
+  // `strip`: the twelve in one row under the line, named on hover (the
+  // settings' You page, which has the width but not the height). `aura`: the
+  // aura worn (AuraPicker, beside it), shown on the same token. `avatar`:
+  // whether the token is drawn here; the settings' You page draws it large
+  // beside the name instead, showing what `showing` says (the class asked
+  // about, else the one worn).
   import { onMount } from 'svelte';
   import { CLASSES, className, sigilUrl, type PlayerClass } from '../lib/classSigils';
   import { SIGILS_KEY, achievementsToNext, loadSigils, sigilsToUnlock, unlockSigil, wearSigil } from '../lib/sigils';
@@ -21,15 +25,19 @@
   import { sfx } from '../lib/sound';
   import { COLOUR_KEY, loadColour } from '../lib/colour';
   import { reservedHueOf } from '../lib/game';
+  import { shownAura, type AuraKind } from '../lib/auraKinds';
   import Avatar from './Avatar.svelte';
 
-  /** achievements: how many this player has earned (lib/sigils.ts says what they're worth). unlocked: how many they have unlocked, for a count beside it. hue: the avatar's colour. */
+  /** achievements: how many this player has earned (lib/sigils.ts says what they're worth). unlocked: how many they have unlocked, for a count beside it. hue: the avatar's colour. aura: the aura worn, on the avatar too. */
   let {
     achievements,
     unlocked = $bindable(0),
     strip = false,
     hue,
-  }: { achievements: number; unlocked?: number; strip?: boolean; hue?: number } = $props();
+    aura = null,
+    avatar = true,
+    showing = $bindable(),
+  }: { achievements: number; unlocked?: number; strip?: boolean; hue?: number; aura?: AuraKind | null; avatar?: boolean; showing?: PlayerClass } = $props();
   const name = savedName() || NAMELESS;
   // The colour picked (lib/colour.ts), or the one kept for the name, unless
   // the page that has it says (the settings, as it's picked there).
@@ -58,6 +66,9 @@
   const ask = $derived(left ? asking : null);
   /** On the avatar: the one asked about, else the one worn. */
   const shown = $derived(ask ?? sigils.worn ?? undefined);
+  $effect.pre(() => {
+    showing = shown;
+  });
 
   function pick(c: PlayerClass) {
     if (sigils.unlocked.includes(c)) {
@@ -77,8 +88,8 @@
 </script>
 
 <div class="sigils" class:strip class:asking={!!ask}>
-  <div class="you">
-    <Avatar {name} hue={hue ?? picked} size={64} sigil={shown} />
+  <div class="you" class:bare={!avatar}>
+    {#if avatar}<Avatar {name} hue={hue ?? picked} size={64} sigil={shown} aura={shownAura(aura, shown)} />{/if}
     <p class="line">
       {#if ask && strip}
         Unlock the {className(ask)}’s sigil for good?
@@ -226,47 +237,17 @@
     color: #b59a63;
   }
 
-  /* In a row: the avatar, its line and the step it asks for on the left, the twelve beside them, unnamed but on hover. */
-  .strip {
-    flex-direction: row;
-    align-items: center;
-    gap: 1.4rem;
+  /* Without its token (drawn beside the name instead): the line and the step it asks for, a button's height. */
+  .you.bare {
+    min-height: 32px;
   }
-  /* The avatar beside its line, the line centred on it. Asked to unlock,
-     the question at the avatar's top and the step it asks for at its foot,
-     in the avatar's height; a question that wraps pushes the step down
-     rather than running under it. */
-  .strip .you {
-    flex: 0 0 330px;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: 1fr auto;
-    align-items: center;
-    column-gap: 1rem;
-    row-gap: 0.3rem;
-    min-height: 0;
-  }
-  .strip .you > :global(:first-child) {
-    grid-row: 1 / span 2;
-  }
-  .strip .line {
-    grid-area: 1 / 2 / 3 / 3;
-    line-height: 1.35;
-    font-size: 0.9rem;
-  }
-  .strip.asking .line {
-    grid-row: 1;
-    align-self: start;
-  }
-  .strip .acts {
-    grid-area: 2 / 2;
-  }
+  /* The twelve in one row under the line, unnamed but on hover. */
   .strip .classes {
-    flex: 1;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 0.35rem;
   }
   .strip .class {
+    position: relative;
     padding: 0.45rem 0.1rem;
   }
   .strip .art {
@@ -282,9 +263,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-  .strip .class {
-    position: relative;
   }
 
   @media (max-width: 900px) {

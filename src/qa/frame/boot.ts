@@ -73,9 +73,33 @@ export async function boot(asked: URLSearchParams) {
   const scene = place?.scene;
   // (A place's controls, under any the address sets.)
   const given = { ...place?.values, ...Object.fromEntries([...asked].filter(([k]) => k.startsWith('k.')).map(([k, v]) => [k.slice(2), v])) };
-  const built = scene && buildScene(scene, given).built;
+  const made = scene && buildScene(scene, given);
+  const built = made && made.built;
+  // An aura on a card (scenes/game.ts, a try-out), before the cards are drawn.
+  if (made && made.values.cardaura) {
+    const { cardAura } = await import('../../lib/auraTrial.svelte.ts');
+    cardAura.kind = String(made.values.cardaura) as typeof cardAura.kind;
+    cardAura.size = Number(made.values.cardsize) || 132;
+  }
+  // The aura card's circle without its rim (scenes/game.ts, "Its rim"), the deal's cards too.
+  if (made && made.values.rim === false) (await import('../../lib/auraTrial.svelte.ts')).cardAura.rim = false;
   // Class sigils on everyone (tweaks.ts), before anything draws an avatar.
   if (given.sigils === true || given.sigils === '1' || given.sigils === 'true') (await import('../../lib/sigilTrial.svelte.ts')).sigilTrial.on = true;
+  // And auras (tweaks.ts): each their own, or everyone the one picked.
+  if (given.auras) {
+    const [{ auraTrial }, { AURAS }] = await Promise.all([import('../../lib/auraTrial.svelte.ts'), import('../../lib/auraKinds.ts')]);
+    const want = String(given.auras);
+    if (want === 'each' || (AURAS as readonly string[]).includes(want)) auraTrial.kind = want as typeof auraTrial.kind;
+    // (With a shuffle, everyone's are dealt by its roll.)
+    if (Number(given.looks) > 0) auraTrial.seed = Number(given.looks);
+    // (&aurawho=<name>: that player's alone, as the auras bench's places show one, ./auraMoments.ts.)
+    auraTrial.only = asked.get('aurawho') ?? '';
+  } else if (Number(given.looks) > 0) {
+    // Or a shuffle's: about half, by the roll and their names.
+    const { auraTrial } = await import('../../lib/auraTrial.svelte.ts');
+    auraTrial.kind = 'mix';
+    auraTrial.seed = Number(given.looks);
+  }
   // (A seat past those its room has as built is its last: the grid asks every state for the seat picked on one.)
   const seats = scene && built ? seatsIn(scene, built) : [];
   // Or (&as=<player id>&role=host|client) any player in the room, as the pointers bench sees one scene from two of them.
@@ -127,13 +151,6 @@ export async function boot(asked: URLSearchParams) {
   const met = built.met ?? 5;
   const before = typeof met === 'number' ? engine.items.slice(0, met) : engine.items.filter((it) => met.includes(it.name));
   for (const it of before) meet(it.id, at - 86_400_000, at + 1);
-  // Items new with the newest release, stamped as a refresh stamps them (the frame's own copy of the items), some of them met.
-  if (built.released) {
-    const { RELEASES } = await import('../../lib/releases.ts');
-    const came = engine.items.slice(engine.items.length - built.released.count);
-    for (const it of came) it.added = RELEASES.at(-1)!.from;
-    for (const it of came.slice(0, built.released.met)) meet(it.id, at - 86_400_000, at + 1);
-  }
   storage.writeKey(codex.CODEX_KEY, codex.serializeCodex(c));
   // Its Delve runs, oldest first, this one last.
   records.resetRecords();
@@ -159,6 +176,11 @@ export async function boot(asked: URLSearchParams) {
   if (built.sync) {
     const { sync } = await import('../../lib/sync/link.svelte.ts');
     Object.assign(sync, { linked: 0, ...built.sync });
+  }
+  // How its backup stands (only where the scene says, as with sync's link).
+  if (built.backup) {
+    const { backup } = await import('../../lib/backup/backup.svelte.ts');
+    Object.assign(backup, { supported: true, borrowed: false, savedAt: 0, failing: false, busy: null, ...built.backup });
   }
   // The browser drawing without the GPU (only where the scene says, as with sync's link).
   if (built.gpuOff) (await import('../../lib/gpuNotice.svelte.ts')).gpuNotice.off = true;
@@ -215,6 +237,8 @@ export async function boot(asked: URLSearchParams) {
   mount(Root, { target: document.getElementById('app')!, props: { qaInside: Crash } });
   // The pointers bench's seats: this one's pointer to the bench, or another's from it (./pointerRelay.ts).
   if (asked.has('pointers')) await (await import('./pointerRelay.ts')).relayPointers(asked, { session });
+  // The auras bench's places: what its buttons play, felt by the aura worn here (./auraMoments.ts).
+  if (asked.has('auramoments')) (await import('./auraMoments.ts')).hearAuraMoments();
 
   // A question's pictures, made as the host makes them and taken in as each
   // device takes them in, sealed or not (lib/media.svelte.ts).
@@ -284,6 +308,8 @@ export async function boot(asked: URLSearchParams) {
         session.clockOffset = now - Date.now();
         session.hostNow = () => now;
       }
+      // (An aura its reveal gives held back till its moment brings it, as the session does with a state that comes.)
+      (await import('../../lib/auraHold.svelte.ts')).holdWon(session.state, step.then);
       session.state = seat.mode === 'client' ? game.publicView(step.then) : step.then;
     } else if ('crash' in step) {
       // One crash, and (twice) another once the boundary has put the app back.

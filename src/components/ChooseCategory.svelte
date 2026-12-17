@@ -13,23 +13,35 @@
   import { cubicInOut, cubicOut } from 'svelte/easing';
   import { fade, scale } from 'svelte/transition';
   import { flip } from 'svelte/animate';
-  import { untrack, type Snippet } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import { calm, motion } from '../lib/motion.svelte';
   import { engine, session } from '../lib/session.svelte';
   import { categoryCompanions, categoryIcon, categoryIconTweak, categoryIcons } from '../lib/ui';
   import { MAX_H, MAX_W, PAD, WEIGHT, fits, fitStyle, maskOf, measure } from '../lib/iconFit.svelte';
   import { fineMask } from '../lib/fineMask';
-  import { activeRules, difficultyOf } from '../lib/game';
-  import { FIND_TEXT, deathmatchText, digNote, findNote, lockoutText, namesOf, teamFindNote, teamUnused, unused } from '../lib/difficultyText';
+  import { inclusion } from '../lib/inclusion';
+  import { activeRules, difficultyOf, type CardAura } from '../lib/game';
+  import { FIND_TEXT, deathmatchText, digNote, findNote, lockoutText, namesOf, rushText, teamFindNote, teamUnused, unused } from '../lib/difficultyText';
   import { WAY_OUT_CARD as out } from '../lib/wayOut/lantern';
-  import { digOf, expectedVoters, holdersOf, inventoryOf, isGroupRun, isIdle, isWayOut, livesOf, standingIds, voteClosesAt, type FindKind } from '../lib/delve';
+  import { RUSH_DEFAULTS, auraOffer, digOf, expectedVoters, fossilOffer, holdersOf, inventoryOf, isGroupRun, isIdle, isWayOut, livesOf, rushOf, standingIds, sulphiteCard, voteClosesAt, type FindKind } from '../lib/delve';
+  import type { CardFossil, FossilTier } from '../lib/fossils';
+  import { amberLight } from '../lib/fossilAmber';
   import { sfx } from '../lib/sound';
   import { backdropShadow } from '../lib/backdropShadow';
   import { FIND_COLORS, cardHover, cardPicked, cardRevealed, raffleHop, voteCast } from '../lib/fx/moments';
   import { cover, fxActive, fxGroup, onFxChange, type CoverBox, type Handle, type Vec3 } from '../lib/fx/core';
-  import { C, embers, emitter, flare, glints, outline, puffs, ring, shards, sparks } from '../lib/fx/effects';
+  import { C, embers, emitter, flare, glints, outline, puffs, rays, ring, shards, sparks } from '../lib/fx/effects';
   import { light } from '../lib/lights';
+  import { auraFeels, playerAura } from '../lib/fx/playerAura';
+  import { cardAura } from '../lib/auraTrial.svelte';
+  import { AURA_GLOW, AURA_NAMES, shownAura, type AuraKind } from '../lib/auraKinds';
+  import { auraLanded, auraTurning } from '../lib/auraDrop';
+  import { auraInk } from '../lib/auraInk';
   import CardEngraving from './CardEngraving.svelte';
+  import FossilAmber from './FossilAmber.svelte';
+  import SulphiteCharge from './SulphiteCharge.svelte';
+  import { SULPHITE_PLATE } from '../lib/sulphite/plate';
+  import { sulphiteHover, sulphitePicked, sulphiteRevealed } from '../lib/sulphite/moments';
   import { MediaQuery } from 'svelte/reactivity';
   import Avatar from './Avatar.svelte';
   import { actionOf, ownKey, typing } from '../lib/keybinds.svelte';
@@ -91,6 +103,10 @@
   const dig = $derived(s.phase === 'choosing' && s.offered.some(isWayOut) ? digOf(s) : null);
   const haul = $derived(dig?.haul.length ?? 0);
   // (The way out's lantern hangs in its plate, gilded: no emblem stands in its window.)
+  /** Delve: the card on offer carrying sulphite (the Sulphite rush), or null. */
+  const sulphite = $derived(
+    s.phase === 'choosing' ? sulphiteCard(s) : s.question?.rush && s.offered.includes(s.question.category) ? s.question.category : null,
+  );
   const iconOf = (cat: string) => (isWayOut(cat) ? '' : categoryIcon(cat));
   const tweakOf = (cat: string) => (isWayOut(cat) ? { k: 1, up: 0, left: 0 } : categoryIconTweak(cat));
   /** A card's name as players read it. */
@@ -311,6 +327,9 @@
       const kind = kindOf(category);
       if (frame && kind) onCards(() => findPicked(frame, card, others, kind));
       else if (frame && isWayOut(category)) onCards(() => outPicked(frame, card, others));
+      else if (frame && fossilTierAt(category)) onCards(() => fossilPicked(frame, card, others, fossilTierAt(category)!));
+      // The sulphite card drawn: its own moment, as when a player alone takes it (pick).
+      else if (frame && sulphite === category) onCards(() => sulphitePicked(frame, card, others));
       else if (frame) onCards(() => cardPicked(frame, card, others, false));
       sfx(kind === 'azurite' ? 'veinStrike' : 'draw', { from: { from: card } });
     };
@@ -364,8 +383,8 @@
    * the first card's on the left and the other's on the right; one alone on
    * its card's side, the middle card's on the left.
    */
-  /** The notes can stand beside the cards (CSS, on a phone on its side): a dig's two, or up to two finds'. */
-  const beside = $derived(!!dig || (finds.length > 0 && finds.length <= 2 && !s.deathmatch));
+  /** The sulphite card on this offer, with its note under it as a find's (the Sulphite rush), or null. */
+  const sulphiteNoted = $derived(s.deathmatch ? null : sulphiteCard(s));
   function sideOf(i: number, all: number[]): 'left' | 'right' {
     if (all.length > 1) return i === Math.min(...all) ? 'left' : 'right';
     return 2 * i + 1 > s.offered.length ? 'right' : 'left';
@@ -386,6 +405,109 @@
   });
   /** What a card is: a find of some kind, or plain. */
   const kindOf = (cat: string): FindKind | null => findsShown[cat] ?? null;
+  /**
+   * Delve: the fossil on a card (lib/fossils.ts), as dealt, kept like the
+   * finds while the chosen card's moment plays. A tag on an ordinary card:
+   * its category stays, and no note goes under the cards (the tag says it).
+   * Taken from the deal while the cards are open, and held as it was once
+   * they close: what a card shows doesn't change under it.
+   */
+  let fossilShown = $state.raw<CardFossil | null>(null);
+  $effect.pre(() => {
+    if (s.phase === 'choosing') fossilShown = fossilOffer(s);
+    // Come in after the cards closed (no deal seen): the question in play still says what its card was.
+    else if (s.question?.fossil) {
+      const dealt = { category: s.question.category, tier: s.question.fossil };
+      untrack(() => (fossilShown ??= dealt));
+    }
+  });
+  /** The tier of the fossil on a card, or null: never which fossil (that is drawn on the right answer). */
+  const fossilTierAt = (cat: string): FossilTier | null => (fossilShown?.category === cat ? fossilShown.tier : null);
+  /** A card's amber its own, the same each time it's drawn (FossilAmber). */
+  const seedOf = (cat: string) => [...cat].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7) % 100_000;
+  /** The tag of the fossil on a card, or null. */
+  const fossilAt = (cat: string): string | null => (fossilTierAt(cat) === 'rare' ? 'Rare Fossil' : fossilTierAt(cat) ? 'Fossil' : null);
+  /**
+   * Delve and online Take turns: the aura on a card (lib/auraDeal.ts), as dealt, kept like the
+   * fossil while the chosen card's moment plays (and taken from the
+   * question in play when the cards closed before this screen saw them).
+   */
+  let auraShown = $state.raw<CardAura | null>(null);
+  $effect.pre(() => {
+    if (s.phase === 'choosing') auraShown = auraOffer(s);
+    else if (s.question?.aura) {
+      const dealt = { category: s.question.category, kind: s.question.aura };
+      untrack(() => (auraShown ??= dealt));
+    }
+  });
+  /**
+   * The aura a card holds: the deal's (auraShown), or else a try-out's
+   * (lib/auraTrial.svelte.ts's cardAura, on the QA desk only), burning in
+   * its window round its item as it would on a token, the item in the
+   * token's place, and held in its face: none of it falls past the card.
+   * Never on a find's, a fossil's, the sulphite card or the way out.
+   */
+  /**
+   * An aura's name on its plaque, in lines: a long one (past 13 letters) on
+   * two, split at the space nearest its middle, so the plaque stays between
+   * the face's corner seals and only as wide as its longer line (a browser's
+   * own wrap keeps the box as wide as it was allowed).
+   */
+  const tagLines = (name: string): string[] => {
+    if (name.length <= 13) return [name];
+    let cut = -1;
+    for (let i = 0; i < name.length; i++) if (name[i] === ' ' && (cut < 0 || Math.abs(i - name.length / 2) < Math.abs(cut - name.length / 2))) cut = i;
+    return cut < 0 ? [name] : [name.slice(0, cut), name.slice(cut + 1)];
+  };
+  const auraAt = (cat: string): AuraKind | null =>
+    auraShown
+      ? auraShown.category === cat
+        ? auraShown.kind
+        : null
+      : cardAura.kind && s.offered.indexOf(cat) === cardAura.at && !kindOf(cat) && !fossilTierAt(cat) && !isWayOut(cat) && sulphite !== cat
+        ? cardAura.kind
+        : null;
+  /** The cards that have landed face up in the deal, whose aura burns from then (`revealed`). */
+  let auraUp = $state<boolean[]>([]);
+  /** Whether card i's aura burns: from as it lands face up, or at once without a deal. */
+  const auraLit = (i: number) => !dealing || !!auraUp[i];
+  /** The fossil's card on offer as dealt, while no dig or deathmatch hides the notes. */
+  const fossilCol = $derived(fossilShown && !s.deathmatch ? s.offered.indexOf(fossilShown.category) : -1);
+  /**
+   * A fossil's note (lib/fossils.ts: what a fossil is, that it changes
+   * nothing in the run): one of its own under (or beside) its card, as a
+   * find's, beside at most one other note (a find's or the sulphite card's);
+   * beside two, which take both sides of the cards, a short line under them
+   * instead, one line on a small phone.
+   */
+  const fossilNote = $derived(fossilCol < 0 || dig ? null : finds.length + (sulphiteNoted ? 1 : 0) >= 2 ? 'line' : 'full');
+  /** The sulphite card's note as a short line under the cards, as a fossil's is beside two finds' notes (which take both sides of the cards). */
+  const sulphiteLine = $derived(!!sulphiteNoted && finds.length >= 2);
+  /** The aura's card on offer (auraAt), while no dig or deathmatch hides the notes. */
+  const auraCol = $derived((auraShown || cardAura.kind) && !s.deathmatch && !dig ? s.offered.findIndex((c) => !!auraAt(c)) : -1);
+  /** An aura's note (what it is: a look for the avatar, nothing in the run), as a fossil's, beside at most one other. */
+  const auraNote = $derived(auraCol >= 0 && finds.length + (sulphiteNoted ? 1 : 0) + (fossilNote === 'full' ? 1 : 0) < 2);
+  /** The columns of the notes that stand in the cards' columns (or at their sides): the finds', the sulphite card's, a fossil's and an aura's own. */
+  const noteCols = $derived([
+    ...finds.map((f) => s.offered.indexOf(f.category)),
+    ...(sulphiteNoted && !sulphiteLine ? [s.offered.indexOf(sulphiteNoted)] : []),
+    ...(fossilNote === 'full' ? [fossilCol] : []),
+    ...(auraNote ? [auraCol] : []),
+  ]);
+  /**
+   * How crowded the notes under the cards are (a short line under them, or
+   * two notes: the rows slimmer for them, in the CSS below), as dealt, and
+   * held as it was once the cards close: the notes go with the pick, but
+   * the cards stay up while its moment (together, the draw) plays on them,
+   * and their rows don't change size under it.
+   */
+  let crowdDealt = { short: false, two: false };
+  const crowd = $derived.by(() => {
+    if (s.phase === 'choosing') crowdDealt = { short: fossilNote === 'line' || sulphiteLine, two: noteCols.length >= 2 };
+    return crowdDealt;
+  });
+  /** The notes can stand beside the cards (CSS, on a phone on its side): a dig's two, or up to two of the others'. */
+  const beside = $derived(!!dig || (noteCols.length > 0 && noteCols.length <= 2 && !s.deathmatch));
   const uid = $props.id();
   /**
    * Whether the faces are drawn sharp (.sharp, below): only in Chromium (it
@@ -498,6 +620,70 @@
     flare(lantern, { size: 44, streak: 380, life: 0.8, color: C.goldPale });
     glints(lantern, { count: 6, area: 'fill', color: C.goldPale, size: [4, 9] });
     light(lantern, { color: LAMP, radius: 440, intensity: 0.85, decay: 1.3 });
+  }
+
+  // A fossil's effects: the lamp behind its amber (FossilAmber), its own
+  // light, in the amber's colours (a rare's deeper), all from the lamp,
+  // where the emblem lies caught: it swells as the face turns up, steadies
+  // round the card under the pointer, and as it's chosen floods out,
+  // ringing, slow rays of it pouring out from behind the card. No sparks or
+  // twinkles: amber holds its light. Never which fossil; that's the right
+  // answer's.
+  const AMBER: Record<FossilTier, { main: Vec3; pale: Vec3; light: Vec3 }> = {
+    common: { main: amberLight('edge', 2.6), pale: amberLight('core', 3), light: amberLight('mid') },
+    rare: { main: amberLight('rareEdge', 3.45), pale: amberLight('rareCore', 3.2), light: amberLight('rareMid', 1.05) },
+  };
+  const lampOf = (frame: Element) => frame.querySelector('.icon') ?? frame;
+  function fossilRevealed(frame: Element, tier: FossilTier) {
+    if (!fxActive()) return;
+    const { main, pale, light: lamp } = AMBER[tier];
+    const at = lampOf(frame);
+    outline(frame, { color: dim(main, 0.75), width: 10, intensity: 0.8, life: 1.2, fadeIn: 0.12 });
+    light(at, { color: lamp, radius: 300, intensity: tier === 'rare' ? 0.42 : 0.34, decay: 1.2 });
+  }
+  function fossilHover(frame: Element, card: Element, tier: FossilTier): Handle {
+    if (!fxActive()) return { stop() {} };
+    const { main, light: lamp } = AMBER[tier];
+    const glow = outline(frame, { color: dim(main, 0.65), width: 12, flame: 0.12, pulse: 0.5, intensity: 0.7, fadeIn: 0.35, base: card });
+    light(lampOf(frame), { color: lamp, radius: 230, intensity: 0.2, decay: 0.9 });
+    return { stop: () => glow.stop(0.45) };
+  }
+  /** A fossil's card is chosen: its lamp's light floods out of the amber and rings (a rare's twice), and pours out from behind the card in slow rays; the other cards burn away. */
+  function fossilPicked(card: Element, base: Element, others: Element[], tier: FossilTier) {
+    if (!fxActive()) return;
+    const { main, pale, light: lamp } = AMBER[tier];
+    const at = lampOf(card);
+    for (const o of others) {
+      embers(o, { count: 24, area: 'fill', colors: [C.ember, C.emberDeep, C.ash], rise: [60, 200], life: [0.6, 1.6] });
+      puffs(o, { count: 6, area: 'fill', color: [0.14, 0.09, 0.05] });
+    }
+    outline(card, { color: main, width: 16, flame: 0.2, intensity: 1, life: 1.3, base });
+    ring(at, { radius: tier === 'rare' ? 330 : 290, thickness: 10, life: 0.9, color: main, breakup: 0.2 });
+    if (tier === 'rare') ring(at, { radius: 210, thickness: 6, life: 0.75, color: pale, breakup: 0.35 });
+    flare(at, { size: 42, streak: 370, life: 0.8, color: pale });
+    rays(at, { radius: 380, count: 12, life: 1.5, fadeIn: 0.3, spin: 0.03, intensity: tier === 'rare' ? 0.2 : 0.14, color: pale, clear: card });
+    light(at, { color: lamp, radius: 440, intensity: tier === 'rare' ? 0.95 : 0.8, decay: 1.3 });
+  }
+
+  // An aura's card's own light (auraAt), in the aura's colour
+  // (AURA_GLOW), where a plain card's is fire: its edge lit as it lands, alive
+  // under the pointer, and as it's chosen ringing out from its circle while the other
+  // cards burn away. No flare or light of its own: the aura lights the card,
+  // and surges itself as it's chosen.
+  function auraHover(frame: Element, card: Element, aura: AuraKind): Handle {
+    if (!fxActive()) return { stop() {} };
+    const glow = outline(frame, { color: dim(AURA_GLOW[aura].main, 0.6), width: 12, flame: 0.35, pulse: 0.5, intensity: 0.7, fadeIn: 0.3, base: card });
+    return { stop: () => glow.stop(0.4) };
+  }
+  function auraPicked(card: Element, base: Element, others: Element[], aura: AuraKind) {
+    if (!fxActive()) return;
+    const { main } = AURA_GLOW[aura];
+    for (const o of others) {
+      embers(o, { count: 24, area: 'fill', colors: [C.ember, C.emberDeep, C.ash], rise: [60, 200], life: [0.6, 1.6] });
+      puffs(o, { count: 6, area: 'fill', color: [0.14, 0.09, 0.05] });
+    }
+    outline(card, { color: main, width: 16, flame: 0.4, intensity: 1, life: 1.3, base });
+    ring(card.querySelector('[data-aura]') ?? card, { radius: 290, thickness: 10, life: 0.9, color: main, breakup: 0.3 });
   }
 
   let picked = $state<string | null>(null);
@@ -733,6 +919,9 @@
         if (down && u >= turn + FLIP / 2) {
           down = false;
           card?.classList.remove('down');
+          // An aura's card as its face comes up: lib/auraDrop.ts.
+          const aura = auraAt(s.offered[i]!);
+          if (aura && card && u < turn + FLIP) auraTurning(card, aura);
         }
       },
     };
@@ -744,10 +933,34 @@
     // Read now: the cards may be fading out by the time it lands, their deriveds gone inert.
     const kind = kindOf(s.offered[i]);
     const out = isWayOut(s.offered[i]);
+    const fossil = fossilTierAt(s.offered[i]);
+    const sul = sulphite === s.offered[i];
+    const aura = auraAt(s.offered[i]);
     const dm = !!s.deathmatch;
     const t = setTimeout(() => {
       const frame = node.querySelector('.frame') ?? node;
-      if (dealtAt !== null) onCards(() => (kind ? findRevealed(frame, kind) : out ? outRevealed(frame) : cardRevealed(frame, dm)));
+      if (dealtAt !== null)
+        onCards(() =>
+          kind
+            ? findRevealed(frame, kind)
+            : out
+              ? outRevealed(frame)
+              : fossil
+                ? fossilRevealed(frame, fossil)
+                : sul
+                  ? sulphiteRevealed(frame)
+                  : aura
+                    ? auraLanded(frame, node.querySelector('[data-aura]'), aura)
+                    : cardRevealed(frame, dm),
+        );
+      // An aura it holds kindles as it lands, and comes as its wearer comes into a lobby.
+      if (auraAt(s.offered[i])) {
+        auraUp[i] = true;
+        tick().then(() => {
+          const seat = node.querySelector('[data-aura]');
+          if (seat) auraFeels(seat, { kind: 'arrive' });
+        });
+      }
       // The pointer may already rest on it, having come while it lay face down.
       if (waiting === i) ignite(i);
     }, (flipAt(i) + FLIP) * 1000);
@@ -775,7 +988,26 @@
     const frame = card?.querySelector('.frame');
     const kind = kindOf(s.offered[i]);
     const out = isWayOut(s.offered[i]);
-    if (frame) burning = onCards(() => (kind ? findHover(frame, card, kind) : out ? outHover(frame, card) : cardHover(frame, card, !!s.deathmatch)));
+    const fossil = fossilTierAt(s.offered[i]);
+    const sul = sulphite === s.offered[i];
+    const aura = auraAt(s.offered[i]);
+    if (frame)
+      burning = onCards(() =>
+        kind
+          ? findHover(frame, card, kind)
+          : out
+            ? outHover(frame, card)
+            : fossil
+              ? fossilHover(frame, card, fossil)
+              : sul
+                ? sulphiteHover(frame, card)
+                : aura
+                  ? auraHover(frame, card, aura)
+                  : cardHover(frame, card, !!s.deathmatch),
+      );
+    // An aura's card under the mouse: its aura answers as a token's does when it's clicked.
+    const seat = aura && card?.querySelector('[data-aura]');
+    if (seat) auraFeels(seat, { kind: 'touch' });
   }
   function leave(e: PointerEvent) {
     waiting = null;
@@ -789,6 +1021,7 @@
       el?.style.removeProperty('--tilt-x');
       el?.style.removeProperty('--tilt-y');
     }
+    for (const lamp of frame.querySelectorAll<HTMLElement>('.amber .lamp')) lamp.style.removeProperty('translate');
   }
   /** The face's twin that holds its light while CSS paints it (.pulse), tilted with it. */
   const twinOf = (frame: HTMLElement) => frame.parentElement?.querySelector<HTMLElement>(':scope > .pulse') ?? null;
@@ -805,11 +1038,15 @@
   const tilts = new Map<HTMLElement, Tilt>();
   function tiltTo(frame: HTMLElement, rx: number, ry: number) {
     const twin = twinOf(frame);
+    // A fossil's lamp, deeper than its face, swings the other way across its amber (FossilAmber).
+    const lamps = frame.querySelectorAll<HTMLElement>('.amber .lamp');
     const put = (t: Tilt) => {
       for (const el of [frame, twin]) {
         el?.style.setProperty('--tilt-x', `${t.rx.toFixed(3)}deg`);
         el?.style.setProperty('--tilt-y', `${t.ry.toFixed(3)}deg`);
       }
+      const swing = `${(-32 * Math.sin((t.ry * Math.PI) / 180)).toFixed(2)}% ${(32 * Math.sin((t.rx * Math.PI) / 180)).toFixed(2)}%`;
+      for (const lamp of lamps) lamp.style.translate = swing;
     };
     let t = tilts.get(frame);
     if (!t) {
@@ -869,6 +1106,23 @@
     tiltTo(frame, (0.5 - y) * 20, (x - 0.5) * 24);
     const light = frame.querySelector<HTMLElement>('.glare > .light');
     if (light) glareAt(light, x, y);
+    const hand = frame.querySelector<HTMLElement>('.amber .hand > .spot');
+    if (hand) handAt(hand, x, y);
+  }
+  /**
+   * Moves the light held behind a fossil's amber (FossilAmber's .hand) to
+   * `x`, `y` (across and down the card, 0 to 1), by its transform only: its
+   * middle there, as the slab inside the face's rim lies.
+   */
+  function handAt(spot: HTMLElement, x: number, y: number) {
+    const box = spot.parentElement!;
+    const [w, h] = [box.offsetWidth, box.offsetHeight];
+    const card = spot.closest('.frame') as HTMLElement;
+    const [cw, ch] = [card.offsetWidth, card.offsetHeight];
+    // (The slab's own fractions: it lies (cw - w) / 2 in from the face's edge.)
+    const [sx, sy] = [(x * cw - (cw - w) / 2) / w, (y * ch - (ch - h) / 2) / h];
+    const side = spot.offsetWidth;
+    spot.style.transform = `translate(${(((sx * w) / side) * 100 - 50).toFixed(2)}%, ${(((sy * h) / side) * 100 - 50).toFixed(2)}%)`;
   }
   /** How far the glare reaches: it fades out this far towards the card's farthest corner from it. */
   const GLARE_REACH = 0.45;
@@ -906,7 +1160,13 @@
     const kind = kindOf(category);
     if (frame && kind) onCards(() => findPicked(frame, cardEls[i], others, kind));
     else if (frame && isWayOut(category)) onCards(() => outPicked(frame, cardEls[i], others));
+    else if (frame && fossilTierAt(category)) onCards(() => fossilPicked(frame, cardEls[i], others, fossilTierAt(category)!));
+    else if (frame && sulphite === category) onCards(() => sulphitePicked(frame, cardEls[i], others));
+    else if (frame && auraAt(category)) onCards(() => auraPicked(frame, cardEls[i], others, auraAt(category)!));
     else if (frame) onCards(() => cardPicked(frame, cardEls[i], others, !!s.deathmatch));
+    // An aura it holds surges as it's chosen, as on a right answer.
+    const seat = auraAt(category) && cardEls[i]?.querySelector('[data-aura]');
+    if (seat) auraFeels(seat, { kind: 'score', streak: 1 });
     sfx(kind === 'azurite' ? 'veinStrike' : 'pick', { from: { from: cardEls[i] } });
     session.dispatch({ type: 'pick', category });
     // Allow a retry if the host rejected the pick.
@@ -973,6 +1233,8 @@
   class:coop
   class:delve={!!s.delve}
   class:beside={beside}
+  class:short-line={crowd.short}
+  class:two-notes={crowd.two}
   class:duel={!!s.deathmatch}
   class:sharp
   style:--n={s.offered.length}
@@ -1016,11 +1278,22 @@
         data-sfx="none"
         data-fx="none"
         class:dm={!!s.deathmatch}
-        class:special={!!kindOf(cat)}
+        class:special={!!kindOf(cat) || !!fossilAt(cat) || sulphite === cat || !!auraAt(cat)}
         class:out={isWayOut(cat)}
-        style={isWayOut(cat) ? outInk : undefined}
+        class:sulphite={sulphite === cat}
+        class:aura-card={!!auraAt(cat)}
+        style={isWayOut(cat) ? outInk : auraAt(cat) ? auraInk(auraAt(cat)!) : undefined}
         data-find={kindOf(cat)}
-        aria-describedby={kindOf(cat) && !s.deathmatch ? `${uid}-note-${kindOf(cat)}` : undefined}
+        data-fossil={fossilTierAt(cat) ?? undefined}
+        aria-describedby={kindOf(cat) && !s.deathmatch
+          ? `${uid}-note-${kindOf(cat)}`
+          : fossilAt(cat) && !s.deathmatch
+            ? `${uid}-note-fossil`
+            : sulphiteNoted === cat
+              ? `${uid}-note-sulphite`
+              : auraAt(cat) && auraNote
+                ? `${uid}-note-aura`
+                : undefined}
         class:mine
         class:dim={dimmed}
         class:chosen={chosen === cat || (landed && lit === i)}
@@ -1047,7 +1320,16 @@
             <span class="back" aria-hidden="true">
               {#if filled}
                 <span class="grain"></span>
-                <CardEngraving side="back" find={kindOf(cat)} custom={isWayOut(cat) ? out.variant : undefined} print={printed} hold={unseen(i, 'back')} />
+                {#if fossilTierAt(cat)}<FossilAmber side="back" tier={fossilTierAt(cat)!} seed={seedOf(cat)} />{/if}
+                <CardEngraving
+                  side="back"
+                  find={kindOf(cat)}
+                  custom={isWayOut(cat) ? out.variant : sulphite === cat ? SULPHITE_PLATE : undefined}
+                  lit={fossilTierAt(cat)}
+                  aura={auraAt(cat)}
+                  print={printed}
+                  hold={unseen(i, 'back')}
+                />
                 {@render filigree()}
               {/if}
             </span>
@@ -1059,31 +1341,53 @@
                   <span class="rim shade"></span>
                 {/if}
                 <span class="grain"></span>
-                <CardEngraving side="face" find={kindOf(cat)} custom={isWayOut(cat) ? out.variant : undefined} print={printed} hold={unseen(i, 'face')} />
+                {#if fossilTierAt(cat)}<FossilAmber side="face" tier={fossilTierAt(cat)!} seed={seedOf(cat)} />{/if}
+                <CardEngraving
+                  side="face"
+                  find={kindOf(cat)}
+                  custom={isWayOut(cat) ? out.variant : sulphite === cat ? SULPHITE_PLATE : undefined}
+                  lit={fossilTierAt(cat)}
+                  aura={auraAt(cat)}
+                  print={printed}
+                  hold={unseen(i, 'face')}
+                />
+                {#if sulphite === cat}
+                  <!-- Its bolts lit: what moves on its still plate. -->
+                  <SulphiteCharge />
+                {/if}
                 <span class="glare"><span class="light"></span></span>
               {/if}
               <span class="sheen"></span>
               {#if filled}
                 {@render filigree()}
               {/if}
-              <span class="icon" class:none={isWayOut(cat)}>
-                {#if filled}
-                  {#if heap}
-                    {@const at = heap.at}
-                    <span class="lit moons" style:--spread={heap.spread}>
-                      {#each categoryCompanions(cat) as c (c.url)}
-                        {#if at[c.kind]}
-                          {@const [x, y, k, turn] = at[c.kind]}
-                          <span class="moon" style:--mx={x} style:--my={y} style:--mk={k} style:--mr={turn}
-                            ><span class="glyph" class:fit={!!fits[c.url]} style={fitStyle(c.url, { k })} style:--src="url('{maskOf(c.url)}')" use:fineMask={maskOf(c.url)}></span></span
-                          >
-                        {/if}
-                      {/each}
-                    </span>
-                  {/if}
-                  <span class="lit"><span class="glyph" class:fit={!!fits[iconOf(cat)]} style={emblemStyle(cat, heap)} style:--src="url('{maskOf(iconOf(cat))}')" use:fineMask={maskOf(iconOf(cat))}></span></span>
+              <!-- The emblem, the items behind it, and (on a fossil) each as the amber caught it, its `part`. -->
+              {#snippet emblem(part?: 'body' | 'rim')}
+                {#if heap}
+                  {@const at = heap.at}
+                  <span class="lit moons" style:--spread={heap.spread}>
+                    {#each categoryCompanions(cat) as c (c.url)}
+                      {#if at[c.kind]}
+                        {@const [x, y, k, turn] = at[c.kind]}
+                        <span class="moon" style:--mx={x} style:--my={y} style:--mk={k} style:--mr={turn}
+                          ><span class="glyph" class:fit={!!fits[c.url]} style={fitStyle(c.url, { k })} style:--src="url('{maskOf(c.url)}')" use:fineMask={maskOf(c.url)} use:inclusion={part ? { url: maskOf(c.url), part, rare: fossilTierAt(cat) === 'rare' } : null}></span></span
+                        >
+                      {/if}
+                    {/each}
+                  </span>
                 {/if}
+                <span class="lit"><span class="glyph" class:fit={!!fits[iconOf(cat)]} style={emblemStyle(cat, heap)} style:--src="url('{maskOf(iconOf(cat))}')" use:fineMask={maskOf(iconOf(cat))} use:inclusion={part ? { url: maskOf(iconOf(cat)), part, rare: fossilTierAt(cat) === 'rare' } : null}></span></span>
+              {/snippet}
+              <span class="icon" class:none={isWayOut(cat)}>
+                {#if filled && auraAt(cat)}
+                  <!-- The aura it holds, round the item as on a token (auraAt). -->
+                  <span class="seat" class:rimless={!cardAura.rim} data-aura style:--seat="{cardAura.size}px" use:playerAura={{ kind: auraLit(i) ? auraAt(cat) : null, bare: true, clip: '.frame' }}>{@render emblem()}</span>
+                {:else if filled}{@render emblem(fossilTierAt(cat) ? 'body' : undefined)}{/if}
               </span>
+              {#if filled && fossilTierAt(cat)}
+                <!-- A fossil's emblem and the items behind it again, only the light along their edges toward the lamp: screened, where they themselves are multiplied. -->
+                <span class="icon rimlight" aria-hidden="true">{@render emblem('rim')}</span>
+              {/if}
               {#if filled && kindOf(cat) === 'azurite'}
                 <!-- The vein's crystals in the corner stand in front of the item. -->
                 <CardEngraving side="face" find="azurite" front />
@@ -1094,13 +1398,19 @@
                 {#if kindOf(cat)}
                   {@const kind = kindOf(cat)!}
                   <span class="find-tag" data-zoom>{dig && kind === 'azurite' ? 'Dig Deeper' : FIND_TEXT[kind].name}</span>
+                {:else if fossilAt(cat)}
+                  <span class="find-tag" data-zoom>{fossilAt(cat)}</span>
+                {:else if auraAt(cat)}
+                  <span class="find-tag" data-zoom>{#each tagLines(AURA_NAMES[auraAt(cat)!].name) as line, l (l)}{#if l}{' '}{/if}<span class="tag-line">{line}</span>{/each}</span>
                 {:else if isWayOut(cat)}
                   <span class="find-tag out-tag" data-zoom>{out.tag(haul)}</span>
+                {:else if sulphite === cat}
+                  <span class="find-tag" data-zoom>Sulphite</span>
                 {/if}
               {/if}
               <span class="title" class:long={cardName(cat).length > 30} use:fitPlate
                 >{#if kindOf(cat)}{@const kind = kindOf(cat)!}<span class="find-tag-row">{dig && kind === 'azurite' ? 'Dig Deeper' : FIND_TEXT[kind].name}</span
-                  >{:else if isWayOut(cat)}<span class="find-tag-row">{out.tag(haul)}</span>{/if}{cardName(cat)}</span
+                  >{:else if fossilAt(cat)}<span class="find-tag-row">{fossilAt(cat)}</span>{:else if auraAt(cat)}<span class="find-tag-row">{AURA_NAMES[auraAt(cat)!].name}</span>{:else if isWayOut(cat)}<span class="find-tag-row">{out.tag(haul)}</span>{:else if sulphite === cat}<span class="find-tag-row">Sulphite</span>{/if}{cardName(cat)}</span
               >
             </span>
             <span class="pulse" aria-hidden="true" bind:this={pulses[i]}></span>
@@ -1125,7 +1435,7 @@
                 in:scale={{ start: 0.3, duration: motion.still ? 0 : 300 }}
                 out:scale={{ start: 0.3, duration: motion.still ? 0 : 200 }}
                 animate:flip={{ duration: motion.still ? 0 : 250 }}
-                ><Avatar name={p.name} hue={p.hue} sigil={p.sigil} size={22} /></span
+                ><Avatar name={p.name} hue={p.hue} sigil={p.sigil} aura={shownAura(p.aura, p.sigil)} size={22} /></span
               >
             {/each}
             {#if voters.length > faces.length}
@@ -1149,11 +1459,12 @@
         </p>
       {/each}
     </div>
-  {:else if finds.length && !s.deathmatch}
-    <!-- One short note per find, in its colour; what stays unused on them, once for both. -->
-    {@const two = finds.length > 1}
+  {:else if (finds.length || sulphiteNoted || fossilNote || auraNote) && !s.deathmatch}
+    <!-- One short note per find, in its colour, the sulphite card's and a fossil's; what stays unused on the finds and the rush, once for both. -->
+    {@const two = finds.length + (sulphiteNoted ? 1 : 0) > 1}
     {@const team = coop && !!me && livesOf(s, me) > 0}
-    {@const held = team ? (itemsHeld ? teamUnused('a find') : '') : mine && !coop ? unused(inventoryOf(s, active.id), 'a find') : ''}
+    {@const on = sulphiteNoted ? (finds.length ? 'a find or a rush' : 'it') : 'a find'}
+    {@const held = team ? (itemsHeld ? teamUnused(on) : '') : mine && !coop ? unused(inventoryOf(s, active.id), on) : ''}
     <!-- Wide screens: each note under its own card (its column), so what a find
          gives is read where it is chosen; phones: one under the other. -->
     <div class="find-notes" data-cursor="notes">
@@ -1163,17 +1474,58 @@
           data-find={f.kind}
           id="{uid}-note-{f.kind}"
           style:--col={s.offered.indexOf(f.category) + 1}
-          data-side={sideOf(
-            s.offered.indexOf(f.category),
-            finds.map((g) => s.offered.indexOf(g.category)),
-          )}
+          data-side={sideOf(s.offered.indexOf(f.category), noteCols)}
         >
           {#if team}<strong>{FIND_TEXT[f.kind].tag}.</strong> {teamFindNote(f.kind, itemsHeld && !two)}{:else if mine && !coop}<strong
               >{FIND_TEXT[f.kind].tag}.</strong
             > {findNote(f.kind, inventoryOf(s, active.id), !two)}{:else}{FIND_TEXT[f.kind].others}{/if}
         </p>
       {/each}
-      {#if two && held}<p class="note muted">{held.trim()}</p>{/if}
+      {#if sulphiteNoted}
+        {@const rush = rushOf(s) ?? RUSH_DEFAULTS}
+        {@const text = rushText(rush.step, rush.length)}
+        {#if sulphiteLine}
+          <!-- Beside two finds' notes, as a fossil's: a short line under them, with what stays unused on the finds and the rush. -->
+          <p class="note muted sulphite-line" id="{uid}-note-sulphite">
+            <strong>Sulphite:</strong>
+            {text.line}{#if held}<span class="held">{held}</span>{/if}
+          </p>
+        {:else}
+          {@const i = s.offered.indexOf(sulphiteNoted)}
+          <p class="note find-note" data-find="sulphite" id="{uid}-note-sulphite" style:--col={i + 1} data-side={sideOf(i, noteCols)}>
+            {#if team || (mine && !coop)}<strong>{text.tag}.</strong> {text.note}{two ? '' : held}{:else}{text.others}{/if}
+          </p>
+        {/if}
+      {/if}
+      {#snippet auraLine()}
+        {@const aura = auraAt(s.offered[auraCol]!)!}
+        {@const untouched = s.delve ? (mine ? 'Your run is unaffected.' : 'The run is unaffected.') : 'It scores as any other card.'}
+        <!-- As a fossil's: what to do in bold, then what it is (a look, worn round the avatar) and that the run is untouched (in Take turns, that it scores as any card). -->
+        <p class="note find-note" data-find="aura" id="{uid}-note-aura" style={auraInk(aura)} style:--col={auraCol + 1} data-side={sideOf(auraCol, noteCols)}>
+          {#if coop}<strong>Answer right to win this aura.</strong> Each of you can wear it round your avatar, in every game. The run is unaffected.{:else if mine}<strong
+              >Answer right to win this aura.</strong
+            > You can wear it round your avatar, in every game. {untouched}{:else}A right answer wins this aura for {active.name}’s avatar. {untouched}{/if}
+        </p>
+      {/snippet}
+      <!-- An aura's note before a fossil's when its card comes first: on a phone the notes stand one under the other, in the cards' order. -->
+      {#if auraNote && fossilNote === 'full' && auraCol < fossilCol}{@render auraLine()}{/if}
+      {#if fossilNote === 'full'}
+        {@const fossil = fossilShown?.tier === 'rare' ? 'a rare fossil' : 'a fossil'}
+        <!-- As a find's: what to do in bold, then what it gives; for those watching, one plain line. -->
+        <p class="note find-note" data-find="fossil" data-tier={fossilShown?.tier} id="{uid}-note-fossil" style:--col={fossilCol + 1} data-side={sideOf(fossilCol, noteCols)}>
+          {#if coop}<strong>Answer right to excavate {fossil}.</strong> Each of you keeps one in your codex. The run is unaffected.{:else if mine}<strong
+              >Answer right to excavate {fossil}.</strong
+            > It’s kept in your codex. Your run is unaffected.{:else}A right answer excavates {fossil} for {active.name}’s codex. The run is unaffected.{/if}
+        </p>
+      {:else if fossilNote === 'line'}
+        <!-- With what stays unused on the finds: on one line where there's room (a phone on its side), else under it. -->
+        <p class="note muted fossil-line" id="{uid}-note-fossil">
+          <strong data-tier={fossilShown?.tier}>Fossil:</strong>
+          {coop ? 'one for each codex, not the run.' : mine ? 'one for your codex, not your run.' : `one for ${active.name}’s codex, not the run.`}{#if held}<span class="held">{held}</span>{/if}
+        </p>
+      {/if}
+      {#if auraNote && !(fossilNote === 'full' && auraCol < fossilCol)}{@render auraLine()}{/if}
+      {#if two && held && fossilNote !== 'line' && !sulphiteLine}<p class="note muted">{held.trim()}</p>{/if}
     </div>
   {/if}
   {#if voteLine}
@@ -1588,7 +1940,43 @@
     align-items: center;
     justify-content: center;
     /* The emblem's warm glow, under its shadow (see .lit). */
-    filter: drop-shadow(0 0 12px rgba(224, 138, 68, 0.45));
+    filter: drop-shadow(0 0 12px var(--e-glow, rgba(224, 138, 68, 0.45)));
+  }
+  /* An aura's card (auraAt): the token it burns on, centred where the item
+     stands, the item held in it and overflowing it as it lies. */
+  .seat {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--seat);
+    height: var(--seat);
+    /* (Round, as a token is: what an aura draws by its box, an after-image's rim, follows it.) */
+    border-radius: 50%;
+  }
+  /* Its rim, a line engraved as the face's are, where the glory's rays
+     begin: the circle the aura burns round, as round a token's rim. Within
+     it a well, deepening to its rim, that the item lights from its middle:
+     the window's warm glow left there flat read as a coin laid on the card.
+     (A gradient alone, no dither: a picture beside a gradient on the face
+     costs a repaint each frame it tilts (docs/category-cards.md, rule 3),
+     and this one's levels fall a pixel or two apart, too close to band.) */
+  .seat::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--ink) 70%, transparent);
+    background: radial-gradient(circle closest-side, rgba(10, 6, 3, 0.15), rgba(10, 6, 3, 0.5) 70%, rgba(10, 6, 3, 0.72));
+    pointer-events: none;
+  }
+  /* Or without the rim (lib/auraTrial's cardAura.rim): the well alone, the
+     aura's light its only edge, as a plain card's item has no ring round it.
+     The desk's alone: the owner chose the rim on 17 Dec 2026, after seeing
+     every aura's card with it and without. */
+  .seat.rimless::before {
+    border-color: transparent;
   }
   /* The emblem's shadow, on a layer of its own so the engraving stays
      crisp: the original card's, tight, just below it, as if lifted off the
@@ -1674,7 +2062,7 @@
   }
   /* (While it kindles only, so that at rest it is just its glow.) */
   .turn:global(.kindling) .icon {
-    filter: brightness(var(--kindle-lum, 1)) drop-shadow(0 0 12px rgba(224, 138, 68, 0.45));
+    filter: brightness(var(--kindle-lum, 1)) drop-shadow(0 0 12px var(--e-glow, rgba(224, 138, 68, 0.45)));
     opacity: var(--kindle-fade, 1);
   }
   /* (A browser that can't register them would step the numbers, not ease
@@ -1697,6 +2085,10 @@
     /* (The way out's, likewise: its gilt's kindle, the swell and the lamp's
        breath, which goes on for as long as the card lies there.) */
     .sharp .card.out :global(.engraving > :is(.window, .glow, .lines, .lamp, .gilt)) {
+      will-change: filter, opacity;
+    }
+    /* (The Sulphite card's glow, likewise, breathing for as long as it lies there.) */
+    .sharp .card.sulphite :global(.engraving > .glow) {
       will-change: filter, opacity;
     }
     /* (A duel's ring, likewise, for as long as the menace plays.) */
@@ -1785,15 +2177,15 @@
   @keyframes kindle-plain {
     from {
       opacity: 0.2;
-      filter: brightness(0.4) drop-shadow(0 0 12px rgba(224, 138, 68, 0.45));
+      filter: brightness(0.4) drop-shadow(0 0 12px var(--e-glow, rgba(224, 138, 68, 0.45)));
     }
     40% {
       opacity: 1;
-      filter: brightness(1.45) drop-shadow(0 0 12px rgba(224, 138, 68, 0.45));
+      filter: brightness(1.45) drop-shadow(0 0 12px var(--e-glow, rgba(224, 138, 68, 0.45)));
     }
     to {
       opacity: 1;
-      filter: brightness(1) drop-shadow(0 0 12px rgba(224, 138, 68, 0.45));
+      filter: brightness(1) drop-shadow(0 0 12px var(--e-glow, rgba(224, 138, 68, 0.45)));
     }
   }
   .sheen {
@@ -2337,8 +2729,158 @@
     --f-glow: rgba(255, 120, 40, 0.2);
     --f-glyph: linear-gradient(180deg, #fbf3e6 0%, #c8b8a0 45%, #4a3a2a 100%);
   }
+  /* An aura's card (auraAt): a plain card in its aura's colour,
+     every gold of it the aura's (auraInk sets them on the card), its face's
+     dark and its back's warm glow tinted toward it. */
+  .card.aura-card .frame {
+    background:
+      radial-gradient(ellipse 120% 90% at 50% 45%, transparent 50%, rgba(0, 0, 0, 0.5)),
+      linear-gradient(170deg, var(--a-face), var(--a-deep) 70%);
+  }
+  .card.aura-card .back {
+    background:
+      radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--warm) 22%, transparent), transparent 90px),
+      radial-gradient(ellipse 120% 90% at 50% 50%, transparent 50%, rgba(0, 0, 0, 0.5)),
+      linear-gradient(170deg, var(--a-face), var(--a-deep) 70%);
+  }
+  /* A fossil (lib/fossils.ts): a slab of amber held to the lamp
+     (FossilAmber, lib/amber.ts), the whole card, glowing at its heart where
+     the lamp is and deepening to dark resin at its edges, as PoE's fossils
+     are lit; its plate engraved as a fossil's (lib/findEngraving: the
+     ammonite's seal, earth's sign, the resin's drop round the emblem), its
+     lines honey against the dark resin and dark against the light, as
+     lines cut in amber are; its emblem caught in it, dark, as the creature
+     in a fossil's amber. A plain question in a plain card's gold; what sets
+     it apart is the amber and its light. A rare's deeper, red-gold, its sun
+     spangles catching the light: the brightest card in the Delve. Never
+     which fossil, only its tier. */
+  .card[data-fossil] {
+    --ink: #e9b062;
+    --resin: #2c0c02;
+    --f: #ffc06a;
+    --f-hi: #ffe8bc;
+    --f-border: #9c561c;
+    --f-pulse: rgba(255, 150, 40, 0.42);
+    --f-glow: rgba(255, 140, 34, 0.26);
+    --f-glyph: #56441a;
+  }
+  .card[data-fossil='rare'] {
+    --ink: #f2a552;
+    --resin: #280801;
+    --f: #ffae58;
+    --f-hi: #fff0c8;
+    --f-border: #c2521c;
+    --f-pulse: rgba(255, 96, 24, 0.56);
+    --f-glow: rgba(255, 110, 30, 0.36);
+    --f-glyph: #4e3410;
+  }
+  .card[data-fossil] .frame,
+  .card[data-fossil] .back {
+    background: #1a0703;
+  }
+  .card[data-fossil] .find-tag,
+  .card[data-fossil] .find-tag-row {
+    color: var(--f);
+  }
+  /* Its lines cut deeper: they're read against amber, lit and dark, not the plain card's black. */
+  .card[data-fossil] :is(.frame, .back) > :global(.engraving) {
+    opacity: 0.8;
+  }
+  /* On the back, which no lamp lights, they're no brighter than another card's back's. */
+  .card[data-fossil] .back > :global(.engraving) {
+    opacity: 0.6;
+  }
+  /* Its emblem caught in the amber, as the creature in a fossil's icon:
+     olive-brown, thick and dark at its core, thinner toward its edges and
+     up toward the lamp, multiplied over the amber so its light and planes
+     show through it; along its edge toward the lamp, a hair of the light
+     (its twin, .rimlight, screened). No glow, no shadow: it's in the slab,
+     not on it (its kindle, too, only brightens it). */
+  .card[data-fossil] .icon,
+  .card[data-fossil] .turn:global(.kindling) .icon {
+    filter: brightness(var(--kindle-lum, 1));
+    mix-blend-mode: multiply;
+  }
+  .card[data-fossil] .icon.rimlight,
+  .card[data-fossil] .turn:global(.kindling) .icon.rimlight {
+    mix-blend-mode: screen;
+  }
+  .card[data-fossil] .lit {
+    filter: none;
+  }
+  /* Lifted toward the player, it's held nearer the lamp: the light reaching
+     further across it, its heart brighter. */
+  .card.mine[data-fossil]:not(:global(.down)):hover :global(.amber .light) {
+    scale: 1.07;
+  }
+  .card.mine[data-fossil]:not(:global(.down)):hover :global(.amber .bloom) {
+    opacity: 1;
+    scale: 1.05;
+  }
+  /* No glare on its face, and no light run across it as it turns up: the light shines through the amber from behind instead, the pointer's and, as it turns up, one passing (FossilAmber's .hand). */
+  .card[data-fossil] .frame > .glare,
+  .card[data-fossil] .sheen {
+    display: none;
+  }
+  /* The Sulphite rush's card (lib/sulphite): the charged ore's
+     sulphur, a lemon yellow well apart from a plain card's gold and the way
+     out's lamplight (ΔE2000 21 and 15); the window lit from below, and the
+     emblem too, bright at its foot, as a find's are. Its glow breathes
+     slowly, a charge held; its bolts' light is its charge's
+     (SulphiteCharge), so the travelling glint a motif gets is left out. */
+  .card.sulphite {
+    --ink: #e4e252;
+    --warm: #6f740e;
+    --f: #eeec7e;
+    --f-hi: #fbfad8;
+    --f-border: #9a9c2c;
+    --f-pulse: rgba(232, 230, 70, 0.4);
+    --f-glow: rgba(220, 220, 60, 0.26);
+    --f-glyph: linear-gradient(0deg, #fdfce0 0%, #e2dc58 30%, #8f8a22 68%, #3e3c0c 100%);
+  }
+  .card.sulphite :global(.engraving:not(.front) > .glint) {
+    display: none;
+  }
+  .card.sulphite :global(.engraving:not(.front) > .glow) {
+    animation: sulphite-breathe 4.6s ease-in-out infinite;
+  }
+  @keyframes -global-sulphite-breathe {
+    0%,
+    100% {
+      opacity: 0.13;
+    }
+    45% {
+      opacity: 0.26;
+    }
+    60% {
+      opacity: 0.21;
+    }
+  }
+  :global(html[data-saver]) .card.sulphite :global(.engraving > .glow) {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card.sulphite :global(.engraving > .glow) {
+      animation: none;
+    }
+  }
   .card.special .glyph {
     background: var(--f-glyph);
+  }
+  /* A fossil's emblem as the amber caught it (lib/inclusion: its body and
+     its rim painted from its mask, dithered, each its own element's image,
+     written from the script): laid as its mask is, so the two meet. */
+  .card[data-fossil] .glyph {
+    background-position: center;
+    background-size: contain;
+    background-repeat: no-repeat;
+  }
+  .card[data-fossil] .glyph.fit {
+    background-size: calc(var(--e-iw) * var(--u)) calc(var(--e-ih) * var(--u));
+    background-position: calc(var(--e-x) * var(--u) * -1) calc(var(--e-y) * var(--u) * -1);
+  }
+  .card[data-fossil] .rimlight .glyph {
+    background-color: #000;
   }
   .card.special .title {
     color: var(--f-hi);
@@ -2435,6 +2977,16 @@
       inset 0 0 0 2.5px color-mix(in srgb, var(--f) 55%, transparent),
       0 0 12px var(--f-pulse);
   }
+  /* An aura's name: kept between its face's corner seals
+     (lib/auraEngraving.ts, in Sol's and Luna's places), a long one on two
+     lines (tagLines), the plaque as wide as the longer. */
+  .card.aura-card .find-tag {
+    text-align: center;
+    line-height: 1.2;
+  }
+  .tag-line {
+    display: block;
+  }
   .find-tag::before,
   .find-tag::after {
     content: '';
@@ -2454,9 +3006,11 @@
     right: -4px;
   }
 
-  /* A find's plate moves (see CardEngraving): face down, and while another card is chosen, it holds still. */
+  /* A find's plate moves (see CardEngraving): face down, and while another
+     card is chosen, it holds still. A fossil's amber only while another is
+     chosen: face down, its kindle (FossilAmber) counts down to the turn. */
   .card:global(.down) :global(.engraving *),
-  .card.faded :global(.engraving *) {
+  .card.faded :global(:is(.engraving, .amber) *) {
     animation-play-state: paused;
   }
   .find-tag-row {
@@ -2472,8 +3026,32 @@
   .find-note[data-find='flare'] {
     color: #f7a3b3;
   }
+  /* A fossil's: amber, as its pane. */
+  .find-note[data-find='fossil'] {
+    color: color-mix(in srgb, var(--fossil-ink), var(--fossil-fleck) 30%);
+  }
+  .find-note[data-find='fossil'] strong,
+  .note.fossil-line strong {
+    color: var(--fossil-ink);
+  }
+  .find-note[data-find='fossil'][data-tier='rare'] strong,
+  .note.fossil-line strong[data-tier='rare'] {
+    color: var(--fossil-rare-ink);
+  }
   .find-note[data-find='dynamite'] {
     color: #eebf96;
+  }
+  /* The sulphite card's ink (.card.sulphite), lightened as the finds' are for their notes. */
+  .find-note[data-find='sulphite'],
+  .note.sulphite-line strong {
+    color: #efeda0;
+  }
+  /* An aura's: its card's colour, kept light (auraInk's note colours, on the note). */
+  .find-note[data-find='aura'] {
+    color: var(--a-note);
+  }
+  .find-note[data-find='aura'] strong {
+    color: var(--a-lead);
   }
   .find-note strong {
     font-weight: 600;
@@ -2693,6 +3271,24 @@
     .glyph {
       width: 74px;
       height: 74px;
+    }
+    /* An aura's circle where a row's glory begins (cardEngraving: 28 px out, a tall card's 66). */
+    .seat {
+      width: calc(var(--seat) * 28 / 66);
+      height: calc(var(--seat) * 28 / 66);
+    }
+    /* A fossil's emblem a little smaller and lower, to sit inside its drop (findEngraving's rowDrop). */
+    .card[data-fossil] .icon {
+      top: 4px;
+      --e-s: 0.5;
+    }
+    .card[data-fossil] .glyph:not(.fit) {
+      width: 64px;
+      height: 64px;
+    }
+    /* (Its rim's twin over it, laid out as it is and taking no room: back by its width and the row's gap.) */
+    .card[data-fossil] .rimlight {
+      margin-left: calc(-80px - 32px);
     }
     /* A row has no room for an item to grow. */
     .glyph.fit {
@@ -3291,6 +3887,33 @@
     }
     .find-notes {
       gap: 0.25rem;
+    }
+    /* Two finds' notes and the fossil's or the sulphite card's line under the cards, and what
+       stays unused on the finds: the rows a little closer and slimmer, the
+       notes tighter, so all six lines fit a small phone's browser
+       (375 x 635) without a scroll. */
+    .choose.delve.short-line:not(.coop) .cards {
+      gap: 0.3rem;
+    }
+    .choose.delve.short-line .frame {
+      padding-block: 8px;
+    }
+    .choose.delve.short-line .find-notes {
+      gap: 0.1rem;
+    }
+    .short-line .held {
+      display: block;
+    }
+    /* Together, two notes under the cards (a find's, the sulphite card's, a
+       fossil's) and the team's vote under them: the rows slimmer and the
+       notes tighter, as beside a short line, so they fit a small phone's
+       browser (375 x 635) without a scroll. The rows keep their room for
+       the seals. */
+    .choose.delve.coop.two-notes .frame {
+      padding-block: 8px;
+    }
+    .choose.delve.coop.two-notes .find-notes {
+      gap: 0.1rem;
     }
     /* The team's vote: its line on one line however many it waits for
        (the clock, then whom), and the lock rule under it read as one block

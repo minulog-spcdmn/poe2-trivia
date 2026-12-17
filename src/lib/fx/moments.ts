@@ -35,6 +35,7 @@ import {
 import { Shape } from './particles';
 import { budget, follow, followOffset, particle, task } from './core';
 import { showAura } from './aura';
+import { auraFeels } from './playerAura';
 import { light, pulseMood, setMood } from '../lights';
 import { CALM, embers as backdropEmbers } from '../backdropEmbers';
 import { burnsBlue } from './streaks';
@@ -169,6 +170,7 @@ export function cardPicked(card: Element, base: Element, others: Element[], dm: 
 /** Delve together: a vote lands on a card (`pip`, the voter's mark on it): a small glint. */
 export function voteCast(pip: Element) {
   if (!fxActive() || detached(pip)) return;
+  auraFeels(pip, { kind: 'vote' });
   glints(pip, { count: 1, area: 'centre', size: [5, 9], color: C.goldPale, life: [0.35, 0.6] });
   ring(pip, { radius: 22, from: 4, thickness: 2.5, life: 0.4, color: C.gold, breakup: 0.5, fill: 0, intensity: 0.5 });
 }
@@ -482,6 +484,7 @@ export function fillBar(answer: Element, bar: Element, from: number, to: number,
 /** A point lands on a scoreboard entry. */
 export function scored(pill: Element, streak = 1) {
   if (!fxActive()) return;
+  auraFeels(pill, { kind: 'score', streak });
   const hype = Math.min(3, 1 + (streak - 1) * 0.5);
   sparks(pill, { count: Math.round(20 * hype), area: 'edge', colors: [C.gold, C.goldPale, C.ember], speed: [120, 420], life: [0.3, 0.8] });
   ring(pill, { radius: 90, thickness: 7, life: 0.5, color: C.gold, intensity: 0.55 });
@@ -561,6 +564,7 @@ export function doused(row: Element) {
 /** A point is lost (race: a wrong guess). */
 export function lostPoint(pill: Element) {
   if (!fxActive()) return;
+  auraFeels(pill, { kind: 'miss' });
   shards(pill, { count: 10, area: 'centre', speed: [60, 200] });
   outline(pill, { color: C.wrong, width: 8, life: 0.7, intensity: 0.45 });
   sparks(pill, { count: 10, colors: [C.wrong], angle: Math.PI / 2, spread: 2.4, gravity: 700, life: [0.3, 0.6] });
@@ -580,6 +584,7 @@ export type PhialFlow = { phial: Element; upright: boolean };
  */
 export function lifeLost(pill: Element, chamber: Element, left: number, mine: boolean, flow?: PhialFlow) {
   if (!fxActive()) return;
+  auraFeels(pill, { kind: 'hurt', left });
   const last = left === 0;
   const dir = flow && !flow.upright ? { x: 1, y: 0 } : { x: 0, y: -1 };
   const across = { x: -dir.y, y: dir.x };
@@ -989,6 +994,87 @@ export function findGained(answer: Element, slot: Element, kind: FindKind, aim: 
   });
 }
 
+/**
+ * An aura won (lib/auraWin.ts): its light rises off the question's item
+ * (`from`) and streams to a winner's token (`to`), in the aura's own
+ * colours (`main`, `pale`: lib/auraKinds.ts's AURA_GLOW), as a find's sparks
+ * stream to its slot (findGained). Each mote lifts out of the item's edge,
+ * swings out and round, and goes to the token along its own bow, wherever
+ * the token has moved meanwhile; they land between `land` and `land + span`
+ * seconds from now, each landing shedding a spark, a soft flash as the last
+ * lands. `share`: this stream's part of the motes, with others going to other
+ * tokens at once (together), so the whole stays in budget.
+ */
+export function auraStream(from: Element, to: Element, main: Vec3, pale: Vec3, o: { land: number; span: number; share?: number }) {
+  if (!fxActive() || detached(from) || detached(to)) return;
+  const src = boxOf(from);
+  const dst = boxOf(to);
+  const ends = o.land + o.span;
+  const from0 = follow(from, ends);
+  const to0 = follow(to, ends);
+  const n = budget(56 * (o.share ?? 1));
+  const R = Math.min(src.w, src.h) * 0.5;
+  const arrivals: { t: number; x: number; y: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const u = n > 1 ? i / (n - 1) : 1;
+    // Landing easing in and out: a few first, the body, the last few trailing.
+    const arrive = o.land + (u * u * (3 - 2 * u) * 0.6 + u * 0.4) * o.span + rand(-0.03, 0.03);
+    const delay = Math.max(0, arrive - rand(0.6, 0.9));
+    // Born on the item's edge, all round it.
+    const a = Math.random() * Math.PI * 2;
+    const r = R * rand(0.7, 1.05);
+    const [ox, oy] = [Math.cos(a), Math.sin(a)];
+    const x = src.x + ox * r;
+    const y = src.y + oy * r;
+    const tx = dst.x + (Math.random() - 0.5) * dst.w * 0.5;
+    const ty = dst.y + (Math.random() - 0.5) * dst.h * 0.5;
+    // Out from the item first, then bowed to one side on its way: the stream swirls off and gathers on the token.
+    const dx = tx - x;
+    const dy = ty - y;
+    const len = Math.hypot(dx, dy) || 1;
+    const side = rand(-0.3, 0.3);
+    const cx = (x + tx) / 2 + (-dy / len) * len * side + ox * R * rand(0.8, 1.6);
+    const cy = (y + ty) / 2 + (dx / len) * len * side + oy * R * rand(0.8, 1.6) - len * 0.1;
+    const mote = i % 3 !== 0;
+    particle({
+      x,
+      y,
+      life: arrive - delay,
+      delay,
+      size: mote ? rand(1.5, 2.6) : rand(0.8, 1.3),
+      sizeEnd: mote ? 1.1 : 0.7,
+      color: mote ? k3(main, 0.6) : pale,
+      colorEnd: pale,
+      shape: mote ? Shape.Ember : Shape.Spark,
+      stretch: 0.014,
+      fadeIn: 0.3,
+      seek: { cx, cy, tx, ty, from: from0, to: to0 },
+    });
+    arrivals.push({ t: arrive, x: tx, y: ty });
+  }
+  arrivals.sort((p, q) => p.t - q.t);
+  let k = 0;
+  task((_, age) => {
+    while (k < arrivals.length && arrivals[k].t <= age) {
+      const p = landed(arrivals[k++], to0);
+      if (k % 3 === 0) particle({ x: p.x, y: p.y, life: 0.35, size: 3, sizeEnd: 8, color: k3(main, 0.22), shape: Shape.Glow, fadeIn: 0.1 });
+      sparks(p, { count: 2, colors: [pale, main], cool: k3(main, 0.3), speed: [40, 170], angle: -Math.PI / 2, spread: 2.6, life: [0.15, 0.4], size: [0.5, 0.9], gravity: 300 });
+    }
+    return k < arrivals.length;
+  }, { life: arrivals.at(-1)?.t ?? 0 });
+  after(ends, () => {
+    if (detached(to)) return;
+    flash(to, { radius: Math.max(dst.w, dst.h) * 0.6 + 10, color: main, intensity: 0.3, life: 0.55 });
+    glints(to, { count: 2, area: 'centre', size: [5, 9], color: pale, life: [0.4, 0.7], delay: [0, 0.2] });
+  });
+}
+
+/** An aura won: its light stirring on the question's item (`at`) as it rises off it (auraStream), a glint or two on it. */
+export function auraRises(at: Element, pale: Vec3) {
+  if (!fxActive() || detached(at)) return;
+  glints(at, { count: 3, area: 'edge', size: [5, 9], color: pale, life: [0.4, 0.7], delay: [0, 0.35] });
+}
+
 /** Delve: a flare found (`icon`, its engraving in the player's entry): it catches and settles. */
 export function flareFound(icon: Element) {
   if (!fxActive() || detached(icon)) return;
@@ -1207,7 +1293,27 @@ function introSigil(title: Element) {
  * game screen going away after the victory screen came in must not wipe the
  * victory's gold, and the victory keeps it over a deathmatch still ending.
  */
-let moodOwner: 'deathmatch' | 'victory' | null = null;
+let moodOwner: 'deathmatch' | 'victory' | 'rush' | null = null;
+
+/**
+ * Delve, a Sulphite rush under way (lib/rushScene.ts):
+ * the scene takes a touch of the sulphite's light (`color`), and the embers
+ * burn in it, hotter and more of them as the rush gathers speed (`k`, 0 to
+ * 1); off (`k` 0, or `on` false), they go back to the zone's own. Never over
+ * a victory's gold.
+ */
+export function rushMood(on: boolean, color: Vec3, k = 1) {
+  if (moodOwner === 'victory' || moodOwner === 'deathmatch') return;
+  if (!on) {
+    if (moodOwner === 'rush') calmScene();
+    return;
+  }
+  moodOwner = 'rush';
+  setMood(color, 0.08 + 0.1 * k);
+  backdropEmbers.tint(color);
+  backdropEmbers.stoke(0.25 + 0.35 * k);
+  backdropEmbers.swarm(0.3 + 0.5 * k);
+}
 
 function calmScene() {
   moodOwner = null;
@@ -1268,6 +1374,7 @@ function coin(x: number, y: number, vx: number, vy: number, o: { life?: [number,
  */
 export function victory(avatar: Element, title: Element, color: string, lost: boolean): Handle {
   if (!fxActive()) return { stop() {} };
+  if (!lost) auraFeels(avatar, { kind: 'win' });
   const pc = hdr(color, 2.4);
   const handles: Handle[] = [];
   // Parts still to come are dropped once the screen is left.
@@ -1414,6 +1521,7 @@ export function glyphLanded(glyph: Element) {
 /** Someone walks into the lobby (through a portal, naturally). */
 export function playerArrived(row: Element) {
   if (!fxActive()) return;
+  auraFeels(row, { kind: 'arrive' });
   const b = boxOf(row);
   const left = { x: b.x - b.w / 2 + 26, y: b.y };
   flash(left, { radius: 40, color: C.portal, intensity: 0.45, life: 0.6 });
@@ -1430,6 +1538,7 @@ export function playerArrived(row: Element) {
  */
 export function creatorArrived(row: Element) {
   if (!fxActive()) return;
+  auraFeels(row, { kind: 'arrive' });
   const face = row.querySelector('.avatar') ?? row;
   const R = Math.max(boxOf(face).w / 2, 12);
   implode(face, { count: 22, radius: R * 4.5, color: C.ruby, life: 0.5 });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { announcedEntries, gemEntries, GEM_SOURCE, SOURCE, uniqueEntries } from '../scripts/poe2db-lists.mjs';
+import { announcedEntries, gemEntries, GEM_SOURCE, NOT_IN_GAME, offTheList, OFF_THE_LIST, SOURCE, uniqueEntries } from '../scripts/poe2db-lists.mjs';
 import { compare, fingerprintOf, getPage, ITEM_PAGES, LEAST_GEMS, LEAST_UNIQUES, main, pageReads, Refused, reportOf } from '../scripts/items-watch.mjs';
 
 // poe2db's list pages as the refresh (scripts/fetch-data.mjs) and the
@@ -64,16 +64,41 @@ test("a unique whose list picture isn't the game's art is read without it, its a
   assert.deepEqual(entries.map((e) => [e.name, e.img]), [['Andvarius', undefined]]);
 });
 
+test('a name poe2db misspells (MISSPELT) is left out, the spelling the game uses read', () => {
+  const art = `${ART}/Armours/BodyArmours/Uniques/TheDancingMirage.webp`;
+  const entries = uniqueEntries(newUnique('Vow of Noama', 'Wayfarer Jacket', art) + newUnique('Vow of Naoma', 'Wayfarer Jacket', art));
+  assert.deepEqual(entries.map((e) => [e.name, e.img]), [['Vow of Naoma', art]]);
+});
+
+test("the game's uniques the list leaves out (OFF_THE_LIST) are read from their own pages, a new one too, and not once the list has them again", () => {
+  assert.deepEqual(OFF_THE_LIST.map((e) => e.name), ['From Nothing', 'Megalomaniac', 'Windripper']);
+  assert.deepEqual(offTheList(uniqueEntries(newUnique('Andvarius', 'Gold Ring'))), [
+    { name: 'From Nothing', base: undefined, slug: 'From_Nothing', img: undefined, off: true },
+    { name: 'Megalomaniac', base: undefined, slug: 'Megalomaniac', img: undefined, off: true },
+    { name: 'Windripper', base: undefined, slug: 'Windripper', img: undefined, off: true },
+  ]);
+  assert.deepEqual(offTheList(uniqueEntries(newUnique('Megalomaniac', 'Diamond') + newUnique('Windripper', 'Greatbow'))).map((e) => e.name), ['From Nothing']);
+});
+
 test('the lineage gems are read in either markup, with their colour and art, each once (the page lists each twice)', () => {
-  const gems = gemEntries(oldGem("Atalui's Bloodletting") + newGem("Dreamer's Knell") + oldGem("Atalui's Bloodletting", 'gem_green'));
+  const gems = gemEntries(oldGem("Atalui's Bloodletting") + newGem("Hyrri's Draw") + oldGem("Atalui's Bloodletting", 'gem_green'));
   assert.deepEqual(
     gems.map((g) => [g.name, g.colour]),
     [
       ["Atalui's Bloodletting", 'gem_red'],
-      ["Dreamer's Knell", 'gem_blue'],
+      ["Hyrri's Draw", 'gem_blue'],
     ],
   );
-  assert.equal(gems[1].img, `${ART}/Gems/New/Lineage/DreamersKnell.webp`);
+  assert.equal(gems[1].img, `${ART}/Gems/New/Lineage/HyrrisDraw.webp`);
+});
+
+test("a gem with no attribute (gemitem) is read; one the game hasn't (NOT_IN_GAME), poe2db marks [DNT] or keeps on its second tab is left out", () => {
+  const gems = gemEntries(
+    newGem("Olroth's Conviction", 'gemitem') + newGem("Brutus' Brain", 'gem_red') + newGem('[DNT] Greybeard Fuse', 'gemitem') + '<div id="LineageSupportsRef" class="tab-pane">' + newGem("Dreamer's Knell", 'gem_blue'),
+  );
+  assert.deepEqual(gems.map((g) => [g.name, g.colour]), [["Olroth's Conviction", 'gemitem']]);
+  assert.ok(NOT_IN_GAME.has("Brutus' Brain"));
+  assert.deepEqual(uniqueEntries(newUnique("Brutus' Brain", 'Gold Ring')), []);
 });
 
 test('what poe2db lists is held against the game: new, announced new, announced in the game, gone', () => {
@@ -81,7 +106,7 @@ test('what poe2db lists is held against the game: new, announced new, announced 
   const c = compare(
     items,
     uniqueEntries(newUnique('Andvarius', 'Gold Ring') + newUnique('Brand New', 'Iron Ring')),
-    gemEntries(oldGem("Atalui's Bloodletting") + newGem("Dreamer's Knell") + newGem("Dreamer's Knell")),
+    gemEntries(oldGem("Atalui's Bloodletting") + newGem("Hyrri's Draw") + newGem("Hyrri's Draw")),
     [
       { name: 'Keelhaul', base: 'Linen Belt' },
       { name: 'Siegebreaker', base: 'Ornate Belt' },
@@ -90,14 +115,14 @@ test('what poe2db lists is held against the game: new, announced new, announced 
   assert.deepEqual(c, {
     added: [
       { name: 'Brand New', base: 'Iron Ring' },
-      { name: "Dreamer's Knell", base: 'Lineage support gem' },
+      { name: "Hyrri's Draw", base: 'Lineage support gem' },
     ],
     announcedNew: [{ name: 'Siegebreaker', base: 'Ornate Belt' }],
     reworked: [{ name: 'Keelhaul', base: 'Linen Belt' }],
     gone: [{ name: 'Old Gone' }],
   });
   const report = reportOf(c);
-  assert.match(report, /### New, with the game's art \(2\)\n\nA refresh can take these now[^\n]*\n\n- Brand New \(Iron Ring\)\n- Dreamer's Knell \(Lineage support gem\)/);
+  assert.match(report, /### New, with the game's art \(2\)\n\nA refresh can take these now[^\n]*\n\n- Brand New \(Iron Ring\)\n- Hyrri's Draw \(Lineage support gem\)/);
   assert.match(report, /### In the game now, listed as announced \(1\)[\s\S]*Don't: wait until they're back with the game's art\.\n\n- Keelhaul \(Linen Belt\)/);
   assert.match(report, /### In the game, no longer on poe2db \(1\)[\s\S]*- Old Gone/);
 });
@@ -132,7 +157,8 @@ const pages = (extra = '', item: (name: string) => string = itemPage) => {
   for (let i = 0; i < LEAST_UNIQUES; i++) site[`https://poe2db.tw/us/Unique_${i}`] = item(`Unique ${i}`);
   return site;
 };
-const known = [...Array.from({ length: LEAST_UNIQUES }, (_, i) => `Unique ${i}`), ...Array.from({ length: LEAST_GEMS }, (_, i) => `Gem ${i}`)].map((name) => ({ name }));
+// (With the uniques off the list, which a refresh reads from their own pages: OFF_THE_LIST.)
+const known = [...Array.from({ length: LEAST_UNIQUES }, (_, i) => `Unique ${i}`), ...Array.from({ length: LEAST_GEMS }, (_, i) => `Gem ${i}`), ...OFF_THE_LIST.map((e) => e.name)].map((name) => ({ name }));
 
 const run = async (site: Record<string, string> | null, items = known, refused: Record<string, number> = {}) => {
   const lines: string[] = [];

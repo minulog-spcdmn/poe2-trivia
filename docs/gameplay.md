@@ -294,11 +294,269 @@ the same thing for everyone.
   - Flares and dynamite never work on a find's own question: finds lie
     down dangerous routes, with thicker walls and a darkness nothing can
     hold back, so there is no Detonate button and nothing happens at 0. You carry up to three of each item.
+- **Fossils.** Delve's collection: 25 of PoE2's fossils, 17 common and 8
+  rare (`src/lib/fossils.ts`). They do nothing in a run; they are kept in
+  the codex. Now and then one of the ordinary cards on offer holds one
+  (never a find's card, at most one an offer). **The card says only its
+  tier, never which fossil.** The card's question is the depth's own (no
+  harder question, no shorter clock) and its category is locked out like
+  any pick. Answer it right and a fossil of that tier is drawn from the
+  ones you lack and revealed, yours at once; a miss costs a life as usual
+  and the fossil is gone. Only a tier you still lack one of is offered.
+  - **Its card** is a fossil's, not a find's or a plain card's (its own
+    colour and design, `ChooseCategory.svelte`); a note under the cards
+    says it is a collectible that doesn't change the run.
+  - **Taken,** the fossil drawn is revealed on the right answer and flies
+    to a tally of the set (`src/lib/fossilFlight.ts`). With reduced motion
+    only the tally shows, already counting it.
+  - **One a run.** A player finds at most one fossil a run; there is no
+    cap a day. An offer only rolls for one while someone on it can still
+    take one.
+  - Dealt as the finds are: one roll an offer against two slices in turn,
+    the rares' and then the commons'. A slice whose fossils its takers all
+    hold finds nothing; it never feeds the other slice.
+  - **The hooks**, by what you hold, so one waits while the run's one is
+    spent: until you hold a common, the first offer of every depth from 5
+    holds a common, certain (one after a miss there rolls as any other);
+    until you hold a rare, the first offer at 25 holds a rare, certain,
+    beside the Azurite Vein. Together, while anyone standing could take
+    one.
+  - **Commons**, from depth 5: 0.35% of an offer, 0.07% more every depth,
+    2% from depth 29 and holding. On an offer that holds a find (from 10)
+    20%, so about 4 in 5 fossil cards past 10 sit beside a find and taking
+    one means passing the find.
+  - **Rares**, none above depth 25: 1% there, 0.1% more every depth, 4%
+    from 55 and holding; three times that on an offer with a find.
+
+    | Depth (shown) | Common, plain offer | Common, beside a find | Rare, plain offer | Rare, beside a find |
+    |---|---|---|---|---|
+    | 0 to 4 | 0 | 0 | 0 | 0 |
+    | 5 | 0.35% (until you hold a common: certain) | (no finds yet) | 0 | 0 |
+    | 10 | 0.7% | 20% | 0 | 0 |
+    | 20 | 1.4% | 20% | 0 | 0 |
+    | 25 | 1.75% | 20% | 1% (until you hold a rare: certain) | 3% |
+    | 30 | 2% | 20% | 1.5% | 4.5% |
+    | 45 | 2% | 20% | 3% | 9% |
+    | 55 and down | 2% | 20% | 4% | 12% |
+
+    What that comes to (a simulation of runs ending at a set depth, about
+    80% of answers right, a fossil card picked four times in five and three
+    in five beside a find). Past the first one:
+
+    | Runs end around | Keeps one | Runs to the 17 commons | Runs to all 25 |
+    |---|---|---|---|
+    | 7 | 1 run in 90 | (hundreds) | (never: no rares above 25) |
+    | 12 | 1 in 7 | 113 | (never) |
+    | 15 | 1 in 5.5 | 90 | (never) |
+    | 20 | 1 in 4 | 66 | (never) |
+    | 25 | 1 in 2.7 | 45 | about 470 |
+    | 30 | 1 in 2 | 39 | 117 |
+    | 40 | 1 in 1.4 | 29 | 46 |
+
+  - **Together:** a fossil is offered if any standing player can take one
+    of its tier. On the team's right answer everyone standing who can (one
+    of the tier lacked, none taken this run) keeps one, each drawn from
+    their own missing ones. The host knows what each guest holds from
+    their hello (`fossils`, a mask), and keeps it for a guest whose link
+    drops.
+  - **Dynamite never fishes for them:** blasting a fossil's question loses
+    the fossil with its card (the blast says the card's tier, so the screen
+    can show it go), and the new question is never one. A flare works on it
+    as on any ordinary question.
+  - Kept in this browser (its own key, `fossils`, `src/lib/fossilStore.ts`)
+    with when and how deep each was found, and synced between paired
+    devices as their union, the earlier find of one both have kept. Older
+    builds skip the key. The Codex's Delve page shows the set, and every
+    Delve end screen shows how far it is (`recap.ts` setProgress).
+- **Auras.** Now and then an ordinary card on offer holds a player aura
+  (`src/lib/auraDeal.ts`): never a find's card, a fossil's, the sulphite
+  card or a way out, at most one an offer, never in a dig, and only on an
+  offer with a card free for it. Only auras the taker lacks are offered.
+  Its question is the depth's own (no harder, no shorter clock) and its
+  category is locked out like any pick, except as noted below. Answer it
+  right and the aura is yours for good (`src/lib/auraStore.ts`, with the
+  mode and depth) and worn at once: the engine puts it on your token in
+  the game's state as it gives it, so every screen in the room draws it
+  from that answer on, and your device keeps it on for the next lobby; a
+  miss costs a life as usual and the aura is gone. Dynamite blasting its question loses the
+  aura with the card, and the new question is never one. A flare works on
+  it as on any ordinary question.
+  - **The deal:** every offer rolls, rarest tier first and within a tier
+    in the order below. Each aura whose condition holds (for a taker who
+    lacks it) is rolled at its chance; the first hit is the card. There is
+    no gap between finds, no cap a run, and an offer after a miss rolls
+    as any other; a long wait with no find lifts the chances (the dry
+    spell, below). The rolls have their own random source, so nothing else
+    in a run draws differently for them. Depths are the ones players see.
+
+    | Tier | Aura | When | Chance |
+    |---|---|---|---|
+    | Mirror | Mirror of Kalandra | any offer | 0.008443% |
+    | Deep | Abyss | depths 50 to 59 or 80 to 89 | 1.113% |
+    | Deep | Acolyte of Chayula (Monk) | past depth 50 | 0.2427% |
+    | Rare | Ritual | a zone's first offer, the zone before it (from 10 to 19 on; never the Mines) cleared without a miss | 0.5908% |
+    | Rare | Divinity | 10 right in a row, from depth 20 | 0.7036% |
+    | Rare | Corruption | depths 40 to 49 | 0.634% |
+    | Rare | Twilight Order | on the last life, past depth 30, at least 5 depths after coming onto it | 0.1451% |
+    | Rare | Shadow (Assassin) | from depth 40; its question's art grey | 0.1204% |
+    | Rare | Sanguar | right after a question that cost you a life (not one a ward took), from depth 30 | 3.6% |
+    | Uncommon | Breach | after 2 right answers in a row, each within 2 s | 100% |
+    | Uncommon | Expedition | after you pressed Detonate this run | 1.258% |
+    | Uncommon | Herald of Ice | depths 20 to 29 | 0.6879% |
+    | Uncommon | Delirium | from depth 14; its question's picture mirrored | 1.068% |
+    | Uncommon | Chronomancer (Sorceress) | right after a right answer with under 1 s left | 14.53% |
+    | Uncommon | Slayer (Gladiator) | at the depth of the best of your last 10 runs, so the next right answer beats it | 25.88% |
+    | Uncommon | Karui | the first offer after an Azurite Vein dug to its third strike, all three right | 87% |
+    | Uncommon | Ezomyte | as the streak reaches exactly 5, from depth 25, once a streak | 13.5% |
+    | Uncommon | Maraketh | the first offer after a Sulphite rush answered all seven right | 20% |
+    | Uncommon | Lich (Witch) | the first offer after an Azurite Ward took a loss in place of a life | 8.2% |
+    | Common | Runic Seals (Bound Djinn) | as the streak reaches exactly 3, once a streak | 30% |
+    | Common | Precursor Engine | a card on offer is the tablets' (Flasks, Charms, Jewels, Relics & Tablets); the aura sits on it and its question is a tablet | 37.05% |
+    | Common | Azmeri Spirits | a run together of 3 or more players | 0.7321% |
+
+    Delve (the black sun) has no line, and stays on the bench (`BENCHED`
+    in `src/lib/auraKinds.ts`): never dealt (`dealAura` passes a benched
+    aura over, unrolled) nor worn. The chances of the
+    others but Breach, Runic Seals and Azmeri Spirits were retuned for the
+    Sulphite rush, so each takes as many runs to find as it did before the
+    rush (the drop simulation's results4).
+  - **Class auras** (the sigil in brackets) are only offered to, and only
+    found by, a player wearing that sigil.
+  - **The dry spell:** go 20 Delve runs in a row without finding an aura
+    and every aura you could be offered gets likelier: from then on each
+    one whose condition holds rolls at twice its chance, three times after
+    21 runs, and one time more for each further run with no find, up to a
+    sure thing (100%). The Mirror of Kalandra never gets likelier. Finding
+    any aura in Delve ends the spell at once, for the rest of that run
+    too. A run counts once it has ended (alone your fall, together the
+    team's end), however often it is read again; a run left before its end
+    doesn't count, nor does Take turns, whose deal is never lifted. Nothing
+    else changes: the order of the rolls, one aura card an offer, only
+    auras you lack, class auras only with their sigil (`dryBoost` and
+    `DRY_FROM` in `src/lib/auraDeal.ts`). It is the drop simulation's
+    setting B20g1nm, the owner's pick, measured for Delve alone.
+    Together, an aura is lifted by the longest spell among those it could
+    go to (who lack it and meet its condition), as they are the ones who
+    call for its roll. Each device counts its player's spell in a key of
+    its own (`aura-dry`, `src/lib/auraStore.ts` countDryRun; never synced,
+    since one device's runs in a row can't be joined to another's: the
+    longer of two would undo a find, the shorter wipe a spell), with the
+    last run it counted, so a reload of a run's end counts it once. The
+    host learns each guest's from the hello (`dry`) and keeps it up as
+    their runs end, a guest whose link drops too.
+  - **What counts:** a miss for Ritual is any wrong answer or time-out,
+    one a ward took too; the zone before must have had an offer dealt in
+    it (a rush that rode past a whole zone doesn't count it). Breach's
+    times are the answers' as the recap holds them (from the art reaching
+    the player). Slayer's runs are the last 10 ended under this ruleset,
+    alone and together, and need at least one. Twilight Order's last life
+    begins with the loss that left one, a teammate bringing you back, or a
+    life you gave one. Together a wrong answer on a question then blasted
+    away is a miss of the zone's too. Karui's third strike is the vein's
+    last (alone a miss on any strike caves it in; together every strike
+    must be cleared with nobody missing). Maraketh counts every question
+    of the rush (its length, seven), each answered right. Sanguar's
+    question is the one just before the offer: after a rush, only the
+    rush's last; together a life lost on a question then blasted away
+    counts, as it does for Ritual. The Lich's ward may be any loss's, a vein's cave-in too;
+    if the loss came in a rush, the first offer after the rush. "The first
+    offer after" is that offer alone, a card free for the aura or not.
+  - **Together:** a card is offered if anyone standing meets its condition
+    and lacks it (a class aura: wearing its sigil); the streak, the
+    answer times, Ritual's misses, Karui's vein and Maraketh's rush are the
+    team's (a question cleared with nobody missing on its offer), Detonate,
+    Slayer's runs, the last life, Sanguar's lost life and the Lich's ward
+    each player's own. Azmeri Spirits counts the players seated. On the
+    team's right answer everyone standing who lacks it and could find it
+    keeps it. The host learns what each guest owns and their Slayer best
+    from the hello (`auras`, a mask; `slayer`, a depth), and keeps them for
+    a guest whose link drops.
+  - Noted in the run for its end screen: the auras it gave (`auras`) and
+    the aura cards missed (`aurasMissed`), as the fossils are. The QA
+    desk's `game/delve-aura` shows a card the deal put there, and its
+    question; `game/delve-aura-card` tries out how any aura's card looks.
+  - **In Take turns:** only online Take turns at Merciless or Eternal deals
+    aura cards, and only those games count for them (`countedTurns` in
+    `src/lib/auraDeal.ts`). Race, Custom, Cruel and a game on one device
+    (hot-seat, or a room that couldn't go online) deal none, nor does a
+    deathmatch (its one card is drawn, not chosen). The card is one of the
+    categories offered to the player on turn, an ordinary card, one an
+    offer at most, only an aura that player lacks (a class aura only with
+    its sigil), its question the room's own difficulty but forced as in
+    Delve. A player at the host's screen is never dealt one: no device of
+    theirs would keep it. Right, it is theirs for good (mode `turns`) and
+    worn at once; missed, wrong or out of time, it is gone. The rolls are
+    Delve's way (rarest tier first, each aura whose condition holds at its
+    chance, the first hit the card), from the same random source of their
+    own; the conditions read the player on turn's own answers in this game
+    unless said:
+
+    | Tier | Aura | When | Chance |
+    |---|---|---|---|
+    | Mirror | Mirror of Kalandra | any offer | 0.004242% |
+    | Rare | Shadow (Assassin) | Eternal only; its question's art grey | 0.06139% |
+    | Rare | Sanguar | your next offer after your right answer broke a tie at the top (1 or more) to put you first alone | 0.45% |
+    | Rare | Divinity | 10 right in a row, the streak carried across counted games | 0.57% |
+    | Uncommon | Breach | after 2 right answers in a row, each within 2 s | 100% |
+    | Uncommon | Delirium | Eternal only; its question's picture mirrored | 0.5391% |
+    | Uncommon | Chronomancer (Sorceress) | right after a right answer with under 1 s left; only with a timer | 36.42% |
+    | Uncommon | Slayer (Gladiator) | your score one right answer from the target, a target of 10 or more | 4.778% |
+    | Common | Runic Seals (Bound Djinn) | as your streak this game reaches exactly 3, once a streak | 30% |
+    | Common | Precursor Engine | the tablets' card is on your offer; the aura sits on it and its question is a tablet | 19.94% |
+    | Common | Azmeri Spirits | a game of 3 or more players | 0.7321% |
+
+    Expedition, Herald of Ice, Ritual, Corruption, Twilight Order, Abyss,
+    Acolyte of Chayula, Karui, Ezomyte, Maraketh and the Lich are Delve's
+    only; Sanguar is dealt in both. Divinity's streak is carried
+    by each device in a key of its own (`aura-streak`, `src/lib/auraStore.ts`
+    loadAuraStreak; never synced, since a run of one device's answers
+    can't be joined to another's): a right answer in a counted game adds
+    one, a miss there ends it, and any other game, and Delve, leave it as
+    it is. A deathmatch's answers count too, as the game's own. The host
+    learns each guest's from the hello (`divine`) with what they own
+    (`auras`), keeps both for a guest whose link drops, and the game's
+    state carries each player's as it goes (`turnAuras`, with the card,
+    what it gave and what was missed); each device keeps its own from
+    there. The QA desk's `game/turns-aura` shows a card on offer, its
+    forced questions, and one won worn at once.
+- **The Sulphite rush.** Voltaxic Sulphite is the fuel Niko's crawler burns
+  to travel down the mine. Now and then one of the ordinary cards on offer
+  carries sulphite (never a find's card, a fossil's or a vein's). Taken, it
+  starts a rush: the next seven questions all come from its category, one
+  after another, with no offer between them and a short pause after each
+  (1.4 s). Each right answer takes the run three depths down; a miss costs
+  a life as usual and the rush goes on at the same depth. Its questions
+  are asked under the rules and clock of ten depths deeper, as a find's
+  are. It ends after its seventh question, or with nobody standing. Passed
+  by, the card is gone.
+  - **When:** every run finds its first sulphite card on one offer between
+    depths 3 and 9, each as likely. After it the next come by entropy, as
+    evasion does in Path of Exile: a hidden gauge starts at a random level
+    as the first card turns up and fills by a twentieth with every depth
+    played (not a depth a rush rode down); full, the next offer that can
+    hold a card holds one, and the gauge keeps what it had over. So the
+    second comes 11 to 20 depths played after the first, then one every
+    20. None comes on the first offer after a rush.
+  - **On the way:** a zone stepped into arrives as on an offer (the next
+    question waits for the plunge), and a find certain on a depth the rush
+    passed comes on the first offer after it. Flares and dynamite don't
+    work on its questions; its category is locked out once, at the pick.
+  - **Together:** the team votes for its card as for any other, and each
+    of its questions is the team's: the first right answer takes everyone
+    three depths down, a wrong pick strikes its option and costs that
+    player a life, and nobody right leaves the team at the same depth.
+  - **Tuning:** `RUSH_DEFAULTS` in `src/lib/delve.ts`. On the beta and the
+    dev server the URL can tune it (`rushLength`, `rushPace`, `rushDeeper`,
+    `rushStep`, `rushZone`, `rushChance`); never on the live game, where
+    depth N means the same in every run.
+  - What it comes to (a rough simulation, every sulphite card taken):
+    runs alone end about a fifth deeper; together 0 to 12% deeper, less the
+    bigger the team.
 - **Alone**, you delve until your third life is gone; the depth where it went
   is your result. **Together**, the run goes on while anyone stands, and
   the depth where the last of the team perished is the team's result.
 - Each run starts with the whole item pool, and alone or together it asks
-  one question a depth.
+  one question a depth (in a Sulphite rush, one right answer for three).
 - The clock starts once the art has reached everyone answering (alone the
   player, together everyone standing; the host waits at most 3 s for it)
   and, together, once the draw has played out. Nobody sees the options
@@ -474,6 +732,13 @@ the same thing for everyone.
   lives lost, given and brought back ("Lost 2 lives, gave 1 life,
   was brought back once"). The warmth dies out of the rune circle and ash
   settles, to a slowed toll and an ember crackling out.
+- Every Delve end screen shows the set's progress ("6 of 25"), leading
+  to the codex's Delve page, with the fossil the run gave or the fossil
+  card it missed (`recap.ts` setProgress, `delve.ts` missedFossils). And
+  when the run
+  lifts the runs chart's usual depth (its median, once the chart drew one
+  before this run), one line says so ("Your usual is now 12."); a usual
+  that holds or drops is never mentioned.
 - The share button copies (on a phone, shares) "I reached depth N in Delve.
   Can you beat me? poe2.quest/?delve"; together, any player of the run
   shares the team's depth: "We reached depth N in Delve together. Can you
@@ -560,16 +825,9 @@ browser's localStorage only (`src/lib/codex.ts`).
 The start menu's Codex entry says how far it has come: "Uniques
 discovered: 462 of 540. Deepest delve: 12." (on a phone, in its half of the
 pair, a line each: "Uniques: 462 of 540.", "Deepest delve: 12."; before
-anything is met, what the Codex is for). While any item new with the
-newest release is still to meet, it says how many came with it, so a
-returning player knows why their share fell and that there's something
-new to find: "Uniques discovered: 462 of 540; 39 came with 1.0.
-Deepest delve: 12." (on a phone a line of its own, "39 came with 1.0.",
-between the two). Once all of them are met it goes back to the line
-before. Which items came with a release is the day a refresh first listed
-them (`src/lib/releases.ts`; docs/development.md, "Refreshing item data");
-until 1.0's refresh none have, so the line says nothing of it
-(`src/lib/startMenu.ts`, `codexLine`).
+anything is met, what the Codex is for; `src/lib/startMenu.ts`,
+`codexLine`). It doesn't count a release's new items: a third number made
+the line too busy.
 
 The Codex has two tabs: **Collection** (the above) and **Delve**, built
 from the same parts. Alone and together are kept apart and never summed:
@@ -584,8 +842,11 @@ items, from all your answers; where you fall (lives lost in each zone that
 5 runs reached); a Together panel (usual depth and lives lost together,
 times you perished and were brought back, lives you gave); finds and wards
 (veins and caches taken and what they gave, questions blasted away, lives
-warded, flares burnt), one panel alone and one together; the zones reached, each dated,
-with your deepest over time; and a run log (the latest ten rows, all on
+warded, flares burnt), one panel alone and one together; the zones reached,
+each with the depth it starts at and the day you first got there, the
+zones ahead as empty seals at their depths (past five, the middle ones on
+request, then all of them as seals at a glance, the one pointed at or
+tapped read out under them); and a run log (the latest ten rows, all on
 request; runs under other rules listed apart). Zones you haven't reached
 are never named, and "Begin the descent" starts a run alone. Only runs
 under the current rules count, judged by the rules each run was played
@@ -598,6 +859,21 @@ and an end, once recorded, never changes. Records or a codex this build
 can't read are never written over: a newer build's are left alone, damaged
 ones kept aside. An item's page also shows its Delve answers. The runs are
 kept in this browser too (`src/lib/delveRecord.ts`).
+
+Under the last run, **Fossils** (`src/components/codex/DelveFossils.svelte`):
+a line on what they are (collectibles a Delve card turns up now and then,
+nothing in a run, one a run at most), then the set of 25, commons first, with "N of 25":
+five across on a phone, as many as fit beside the tooltip on a wider
+screen. One found shows its art, the rest stand as silhouettes (the rare
+ones' cells edged in gold). The cells touch, their spacing inside them, so
+the mouse passing over the grid never falls between two: the cell it rests
+on shows until it enters another, as does one clicked or tapped (a tap
+only, never a drag or a scroll). The tooltip shows it as the game's would,
+in Fontin: its name, a rare one's mark, and when and at what depth it was
+found (and whether together), in a space that never changes height. The
+latest found shows until one is chosen. Erasing the codex erases the
+fossils too (they are part of what it collected); a device paired for sync
+brings back what it holds.
 
 ## Achievements
 
@@ -660,6 +936,22 @@ One unlocked is worn on their avatar behind their initial, for everyone in the
 room to see (it comes with their join). Unlocked stays unlocked, also when the
 codex is erased; then achievements earned afresh unlock more only once
 they're worth more sigils than are unlocked already. Kept in this browser (`src/lib/sigils.ts`).
+
+**Player auras:** an aura found is owned for good, with when it was found
+(and where, a mode and a depth, when that's known); one owned can be worn,
+and everyone in the room sees it burn round the player's avatar (it comes
+with their join and changes in the lobby, as a sigil does; mid-game the one
+worn as it began stays, but for one the game itself gives, worn at once). The class auras are found only while their
+class's sigil is worn (Chronomancer with the Sorceress, Slayer with the
+Gladiator, Shadow with the Assassin, Acolyte of Chayula with the Monk, the
+Lich with the Witch;
+`findableWith` in `src/lib/auraKinds.ts`), but once owned show with any
+sigil, as the others do; `shownAura` there decides what is shown, for
+everything sent and drawn. Erasing the codex keeps them, as it keeps the sigils. Paired
+devices take in each other's, every aura either owns at the earlier find and
+the one put on latest worn, and the passkey backup keeps them with the rest.
+Auras a build doesn't know (a newer one's) are kept through all of it, and
+worn count as none. Kept in this browser (`src/lib/auraStore.ts`).
 
 ## Multiplayer
 
@@ -802,11 +1094,12 @@ they're worth more sigils than are unlocked already. Kept in this browser (`src/
     WebRTC. Then everyone can still play at the host's screen.
 - **Open rooms:** a host can set their room to **Public**, which lists it
   under "Open rooms" on the start page. A first-time host's room starts
-  public (and in Delve); after that the room starts the way the host left
-  the last one. A room whose host has gone from the end screen (idle there,
-  or away from it for a minute) or from the lobby (no sign of them for ten
-  minutes) is left off the list until they're back, since only they can
-  start the next game; it keeps its listing number meanwhile, and its
+  public; after that the room starts the way the host left the last one,
+  but always on Delve, the recommended way to play. A room whose host has
+  gone from the end screen (idle there, or away from it for a minute) or
+  from the lobby (no sign of them for ten minutes) is left off the list
+  until they're back, since only they can start the next game; it keeps
+  its listing number meanwhile, and its
   invite link still says whose room it is (`src/lib/presence.ts`
   goneFromEnd, goneFromLobby).
   Without a server there's no central list, so a public room claims the
@@ -820,7 +1113,13 @@ they're worth more sigils than are unlocked already. Kept in this browser (`src/
   players at their screen. A hot-seat game saved before that, or a Delve run
   started from a shared link, still plays on one device as before.
 
-The host picks the mode (take turns, race or Delve: three buttons, each
-with an engraved emblem, and only the chosen mode's description below
-them), then, outside Delve, the difficulty, the target score and an
-optional time limit per question (off / 8 / 16 / 32 / 64 s).
+The host picks the mode in two cards, each with an engraved emblem: Delve,
+the recommended way to play, on the wider card first, and Versus. A box
+under the cards says what the chosen one is, its notch sliding to point up
+at it. Versus brings its settings: first its mode, take turns or race, on a
+switch like the room's Private / Public (the box then describes the one
+picked), then the difficulty, the target score and an optional time limit
+per question (off / 8 / 16 / 32 / 64 s). Versus's card goes back to the
+mode the host last played, a Delve game between or not, in the next room
+too (saved with the room's settings, `src/lib/prefs.ts`, in the field older
+builds read as the mode; a hot-seat room takes turns).

@@ -31,6 +31,13 @@ export const ANNOUNCED_DAY = '2026-08-25';
 export const LAUNCH_SOURCE = 'https://pathofexile2.com/fullrelease';
 /** After the launch, the counter says it's out for this long, then goes. */
 export const OUT_FOR_DAYS = 7;
+/**
+ * Whether the start page and the header show it at all. Off from the site's
+ * own 1.0 update (the owner's call, December 16, 2026): PoE2 is out, so the
+ * hourglass gives way. The counter itself stays as it was, on its bench on
+ * the QA desk (`?b=launch`), for the next time there's a day to count to.
+ */
+export const LAUNCH_ON_PAGE = false;
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

@@ -8,6 +8,10 @@
   import { engine, session } from '../lib/session.svelte';
   import { categoryGlyph, itemSrcset, itemThumb, playerColor } from '../lib/ui';
   import Avatar from './Avatar.svelte';
+  import { AURA_NAMES, shownAura, type AuraKind } from '../lib/auraKinds';
+  import { auraInk } from '../lib/auraInk';
+  import { listed, runAuraFacts, turnsAuraLines, type AuraFact } from '../lib/auraRecap';
+  import type { Stroke } from '../lib/cardEngraving';
   import PlayerName from './PlayerName.svelte';
   import You from './You.svelte';
   import { endCircle, endHollow } from './gameCircles.svelte';
@@ -21,6 +25,7 @@
   import SiteFooter from './SiteFooter.svelte';
   import AchievementSeal from './AchievementSeal.svelte';
   import { backdropShadow } from '../lib/backdropShadow';
+  import { backdropDropShadow } from '../lib/backdropDropShadow';
   import { fxActive, onFxChange, overPage } from '../lib/fx/core';
   import { victory, winnerIgnites } from '../lib/fx/moments';
   import { fallen } from '../lib/fx/delveEnd';
@@ -28,7 +33,7 @@
   import { countEvent } from '../lib/count';
   import { portal } from '../lib/portal';
   import { dock, flat, phone } from '../lib/layout';
-  import { FINDS_IN_ORDER, delveStandings, isGroupRun, shownDepth, teamDepth } from '../lib/delve';
+  import { FINDS_IN_ORDER, delveStandings, isGroupRun, runFossils, shownDepth, teamDepth } from '../lib/delve';
   import { FIND_RULES, FIND_TEXT, MODE_NAMES } from '../lib/difficultyText';
   import { loadRecords } from '../lib/delveRecord';
   import { GROUND_Y } from '../lib/runsPlate';
@@ -48,8 +53,10 @@
     ranked,
     runFacts,
     score,
+    setProgress,
     scoreLine,
     soloHighlights,
+    usualLifted,
     yourGame,
     zoneOf,
     type Icon,
@@ -59,12 +66,22 @@
   // Read as the screen comes in, not a moment after, so what they fill (your lives, what you earned) is there in its first
   // frame instead of pushing the column down. (The game has loaded both by its end anyway.)
   import { loadCodex } from '../lib/codex';
+  import { FOSSIL_FROM, fossilArt, fossilArticle, fossilById, type FossilId } from '../lib/fossils';
+  import { loadFossils } from '../lib/fossilStore';
   import { achievementById, type Achievement } from '../lib/achievements';
   import { readsShellHeights } from '../lib/shellHeights.svelte';
   import { backGuard } from '../lib/backGuard';
 
   // Its styles read the shell's --header-h and --legal-h (App.svelte).
   readsShellHeights();
+
+  /** Where the set stands, as the fossil line says it (`count` of `total`: this device's, this run's with them). */
+  type FossilFact =
+    | { kind: 'found'; id: FossilId; depth: number; count: number; total: number }
+    | { kind: 'missed'; depth: number; count: number; total: number }
+    | { kind: 'held' | 'none' | 'all'; count: number; total: number };
+  /** A line among the run's facts: the engine's, the fossil line, or an aura's (lib/auraRecap.ts). */
+  type Fact = Line | { fossil: FossilFact } | { aura: AuraFact };
 
   // The end of a game, as the lobby is laid out: on the left the result in
   // a rune circle, the eye or the monad, or after a Delve the moth (the
@@ -200,13 +217,16 @@
     const t = setTimeout(() => (codex = loadCodex()), 1500);
     return () => clearTimeout(t);
   });
+  // Once, after a game with enough played for it to matter, once the screen and what it earned are in: the offer to keep it safe with a passkey (lib/backup/).
+  onMount(() => {
+    const t = setTimeout(() => void import('../lib/backup/backup.svelte').then((m) => m.offerBackup()), 4000);
+    return () => clearTimeout(t);
+  });
   /** Achievements this device earned in this game (judged as it ends: they may come in a moment after the screen). */
   const earned = $derived<Achievement[]>(s.startedAt !== undefined && session.earned?.game === s.startedAt ? session.earned.ids.flatMap((id) => achievementById.get(id) ?? []) : []);
   /** This device's runs of the kind, for the chart, ending with this one; re-read once the run is recorded. */
-  const chart = $derived.by(() => {
-    if (!run || !self || !measured) return [];
-    return chartRuns(loadRecords().runs, run.startedAt, together, local ? null : self);
-  });
+  const kept = $derived(run && self && measured ? loadRecords().runs : []);
+  const chart = $derived(run && self && measured ? chartRuns(kept, run.startedAt, together, local ? null : self) : []);
   const lives = $derived(run && self && codex ? livesLost(s, local ? null : self, codex.log) : []);
   /**
    * Delve alone: how many uniques were met this run, and those met for the
@@ -265,8 +285,91 @@
     if (place && !button) place.tabIndex = -1;
     (button ?? place)?.focus();
   }
-  const facts = $derived(run ? runFacts(s, solo ? self : null) : []);
-  const lines = $derived<Line[]>(!run ? highlights(s) : solo && self ? soloHighlights(s, self, first) : partyHighlights(s));
+  /**
+   * The chart's usual depth, when this run lifted it (lib/recap.ts usualLifted): said once, under where it reached. A
+   * drop is never said.
+   */
+  const lifted = $derived(run && self && measured && chart.length >= 3 ? usualLifted(kept, run.startedAt, together, local ? null : self) : null);
+  /**
+   * The fossils (lib/fossils.ts) as this device holds them, this run's with them (kept as it gave them, at the
+   * reveal): read as the screen comes in, and again with the codex, should the last one still have been on its way.
+   */
+  let fossils = $state.raw(loadFossils());
+  onMount(() => {
+    const t = setTimeout(() => (fossils = loadFossils()), 1500);
+    return () => clearTimeout(t);
+  });
+  /**
+   * Every Delve end screen's fossil line, the set's progress in this device's codex: the one this run gave you (alone
+   * this device's; together yours), else one whose card you picked and answered wrong, else where the set stands.
+   */
+  const fossilLine = $derived.by((): FossilFact | null => {
+    if (!run) return null;
+    const set = setProgress(fossils, s, me, local);
+    const at = { count: set.found, total: set.total };
+    const mine = set.run.length ? runFossils(s).find((f) => f.id === set.run[0]) : undefined;
+    if (mine) return { kind: 'found', id: mine.id, depth: shownDepth(mine.depth), ...at };
+    if (set.complete) return { kind: 'all', ...at };
+    const missed = set.missed[0];
+    if (missed) return { kind: 'missed', depth: shownDepth(missed.depth), ...at };
+    return { kind: set.found ? 'held' : 'none', ...at };
+  });
+  /** The auras the run gave and lost (lib/auraRecap.ts): alone this device's delver's, together the party's. */
+  const auraFacts = $derived(run ? runAuraFacts(s, self) : []);
+  /** At most this many facts: as many as before every run had a fossil line, so the column is never taller. */
+  const MAX_FACTS = 5;
+  const facts = $derived.by((): Fact[] => {
+    if (!run) return [];
+    const out: Fact[] = runFacts(s, solo ? self : null);
+    if (lifted !== null) out.splice(1, 0, { icon: { usual: true }, parts: ['Your usual is now ', { n: lifted }, '.'] });
+    const head = lifted !== null ? 2 : 1;
+    const prize = fossilLine?.kind === 'found' || fossilLine?.kind === 'missed';
+    // In the order shown: where it reached (and the usual); the auras won, then a fossil kept or lost; what the
+    // finds did; an aura lost; where the set stands. Kept by worth where they're too many: the auras won first,
+    // then the fossil, an aura lost, the set, the finds.
+    const all: { f: Fact; worth: number }[] = [
+      ...out.slice(0, head).map((f) => ({ f, worth: 0 })),
+      ...auraFacts.filter((a) => a.kind !== 'lost').map((a) => ({ f: { aura: a }, worth: 1 })),
+      ...(fossilLine && prize ? [{ f: { fossil: fossilLine }, worth: 2 }] : []),
+      ...out.slice(head).map((f) => ({ f, worth: 5 })),
+      ...auraFacts.filter((a) => a.kind === 'lost').map((a) => ({ f: { aura: a }, worth: 3 })),
+      ...(fossilLine && !prize ? [{ f: { fossil: fossilLine }, worth: 4 }] : []),
+    ];
+    const kept = new Set([...all].sort((a, b) => a.worth - b.worth).slice(0, MAX_FACTS));
+    return all.filter((x) => kept.has(x)).map((x) => x.f);
+  });
+  /** The first run's facts besides its fossil line: none, and it says what can be found instead. */
+  const runDid = $derived(facts.filter((f) => !('fossil' in f)).length);
+  /** Online Take turns at Merciless or Eternal: the auras the game gave and lost lead its highlights. */
+  const lines = $derived<Line[]>(!run ? [...turnsAuraLines(s), ...highlights(s)] : solo && self ? soloHighlights(s, self, first) : partyHighlights(s));
+  /**
+   * The auras' signs (lib/auraEngraving.ts auraSign, as the aura picker draws them) for the lines that name one,
+   * engraved once the screen is up (their files come with it); a box kept for each meanwhile.
+   */
+  let signs = $state.raw<Partial<Record<AuraKind, Stroke[]>>>({});
+  const signed = $derived([...new Set([...auraFacts.flatMap((a) => (a.kind === 'won' ? [a.aura] : a.auras)), ...lines.flatMap((l) => ('aura' in l.icon ? [l.icon.aura] : []))])]);
+  $effect(() => {
+    const want = signed.filter((k) => !signs[k]);
+    if (!want.length) return;
+    let gone = false;
+    void import('../lib/auraEngraving').then(({ auraSign }) => {
+      if (!gone) signs = { ...signs, ...Object.fromEntries(want.map((k) => [k, auraSign(k)])) };
+    });
+    return () => {
+      gone = true;
+    };
+  });
+
+  /** Stroke widths by class, as `.aura-sign` sets them below. */
+  const SIGN_STROKES: Record<string, string> = { main: 'stroke-width:.8', thin: 'stroke-width:.6', hair: 'stroke-width:.4', hatch: 'stroke-width:.35;stroke-linecap:round', sign: 'stroke-width:.6;stroke-linejoin:round' };
+  /** A won aura's sign as an image in its lead ink (`--a-lead`, lib/auraInk.ts), drawn at the size it shows at twice. */
+  function signImage(k: AuraKind): string {
+    const ink = /--a-lead:([^;]+)/.exec(auraInk(k))![1];
+    const paths = (signs[k] ?? [])
+      .map(({ cls, d }) => (cls === 'fill' ? `<path d="${d}" fill="${ink}"/>` : `<path d="${d}" fill="none" stroke="${ink}" stroke-miterlimit="12" style="${SIGN_STROKES[cls] ?? ''}"/>`))
+      .join('');
+    return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 26 26">${paths}</svg>`)}`;
+  }
 
   // ---- the start row ---------------------------------------------------------
   /** Spectators who take a seat in the next game (not those who just watch). */
@@ -313,6 +416,19 @@
   $effect(() => {
     if (itemOpen) return backGuard.layer(() => (open = null));
   });
+  /** The fossil set, over the screen (the fossil line opens it). */
+  let FossilsDialog = $state<typeof import('./FossilsDialog.svelte').default | null>(null);
+  let setOpen = $state(false);
+  $effect(() => {
+    if (setOpen) return backGuard.layer(() => (setOpen = false));
+  });
+  function openSet() {
+    void import('./FossilsDialog.svelte').then((m) => {
+      FossilsDialog = m.default;
+      fossils = loadFossils();
+      setOpen = true;
+    });
+  }
   function inspect(id: string) {
     const it = engine.byId.get(id);
     if (!it) return;
@@ -794,8 +910,21 @@
   {#each parts as p, i (i)}
     {#if typeof p === 'string'}{p}{:else if 'n' in p}<b class="n">{p.n}</b>{:else if 'who' in p}<span class="who"
         ><PlayerName name={nameOf(p.who)} />{#if p.who === me}<em class="you"><You /></em>{/if}</span
-      >{:else if 'item' in p}<button class="it" onclick={() => inspect(p.item)} title="Open in the codex">{itemName(p.item)}</button>{:else}{p.cat}{/if}
+      >{:else if 'item' in p}<button class="it" onclick={() => inspect(p.item)} title="Open in the codex">{itemName(p.item)}</button>{:else if 'aura' in p}<span class="aura-name" style={auraInk(p.aura)}
+        >{AURA_NAMES[p.aura].name}</span
+      >{:else}{p.cat}{/if}
   {/each}
+{/snippet}
+
+<!-- A won aura's sign, larger and lit: an image of the same strokes in its ink, so the backdrop draws its light
+     dithered from its own shape (lib/backdropDropShadow.ts), as a kept fossil's; CSS paints it where the backdrop can't. -->
+{#snippet keptSign(k: AuraKind)}
+  {#if signs[k]}<img class="kept-sign" src={signImage(k)} alt="" use:backdropDropShadow />{/if}
+{/snippet}
+
+<!-- An aura's sign (lib/auraEngraving.ts auraSign), as the aura picker draws it, in the colour its holder sets. -->
+{#snippet auraSign(k: AuraKind)}
+  <svg class="aura-sign" viewBox="0 0 26 26" aria-hidden="true">{#each signs[k] ?? [] as { cls, d }, i (i)}<path {d} class={cls} />{/each}</svg>
 {/snippet}
 
 <!-- The column in front of a line: a player's avatar, or a square box as an item's thumb is, holding the item or a sign (a
@@ -805,7 +934,7 @@
     {#if 'avatar' in ic && personOf(ic.avatar)}
       {@const p = personOf(ic.avatar)!}
       <!-- Its rim reaches 3 px round it: inside that, the size of the thumbs and the medallions. -->
-      <Avatar name={p.name} hue={p.hue} sigil={p.sigil} size={ICON - 4} />
+      <Avatar name={p.name} hue={p.hue} sigil={p.sigil} aura={shownAura(p.aura, p.sigil)} size={ICON - 4} />
     {:else if 'item' in ic}
       <button class="mini" tabindex="-1" onclick={() => inspect(ic.item)}><img src={itemThumb(ic.item, 128)} alt="" /></button>
     {:else if !('avatar' in ic)}
@@ -821,6 +950,13 @@
           >
         {:else if 'cat' in ic}
           <span class="cat-ic" style:--src="url('{categoryGlyph(ic.cat)}')"></span>
+        {:else if 'fossil' in ic}
+          <img class="fossil-ic" src={fossilArt(ic.fossil, 128)} alt="" title={fossilById(ic.fossil).name} />
+        {:else if 'aura' in ic}
+          <span class="aura-ic" class:lost={ic.lost} style={auraInk(ic.aura)}>{@render auraSign(ic.aura)}</span>
+        {:else if 'usual' in ic}
+          <!-- The chart's dotted level, raised. -->
+          <svg class="usual-ic" viewBox="-11 -11 22 22"><path d="M-9 4H9" stroke-dasharray="2 2.4" /><path d="M0 1V-7M-3.5 -3.5 0 -7 3.5 -3.5" /></svg>
         {/if}
       </span>
     {/if}
@@ -842,14 +978,89 @@
 {/snippet}
 
 <!-- Lines with an icon in front; folding under `key` (refit's fold). -->
-{#snippet lineList(list: Line[], key?: string, what = '')}
+{#snippet lineList(list: Fact[], key?: string, what = '')}
   {@const f = key ? folded(key, list) : { shown: list, more: 0 }}
   <ul class="fx" data-fold={key} data-unit="line">
     {#each f.shown as l, i (i)}
-      <li>{@render icon(l.icon)}<span class="txt">{@render say(l.parts)}</span></li>
+      {#if 'fossil' in l}
+        {@render fossilFact(l.fossil)}
+      {:else if 'aura' in l}
+        {@render auraFact(l.aura)}
+      {:else}
+        <li>{@render icon(l.icon)}<span class="txt">{@render say(l.parts)}</span></li>
+      {/if}
     {/each}
     {#if f.more && key}{@render moreLine(key, f.shown.length, f.more, what)}{/if}
   </ul>
+{/snippet}
+
+<!-- The fossil line, every Delve run's: the set's progress in amber, a link that opens the set (not gold: Delve again
+     keeps the one gold button). A fossil kept this run is its prize: its icon lit from behind, and its name. -->
+{#snippet fossilFact(f: FossilFact)}
+  {#snippet count(f: FossilFact, words: string)}<button class="set-link" onclick={openSet} aria-haspopup="dialog"
+      >{#if words}{words}{:else}<b class="n">{f.count}</b> of <b class="n">{f.total}</b> fossils{/if}</button
+    >{/snippet}
+  {#if f.kind === 'found'}
+    {@const fossil = fossilById(f.id)}
+    <li class="fossil-line prize" class:rare={fossil.rare} data-fossil="found">
+      <span class="ic" aria-hidden="true"><img class="kept-ic" src={fossilArt(f.id, 128)} alt="" use:backdropDropShadow /></span>
+      <span class="txt">
+        <span class="kept">Kept {fossilArticle(f.id)} <span class="fossil-name">{fossil.name}</span></span>
+        <span class="kept-at">at depth <b class="n">{f.depth}</b>; {@render count(f, '')}.</span>
+      </span>
+    </li>
+  {:else}
+    <li class="fossil-line" data-fossil={f.kind}>
+      <span class="ic" aria-hidden="true"></span>
+      <span class="txt">
+        {#if f.kind === 'missed'}
+          Lost a fossil at depth <b class="n">{f.depth}</b>; {@render count(f, '')}.
+        {:else if f.kind === 'held'}
+          {@render count(f, '')} in your codex.
+        {:else if f.kind === 'all'}
+          {@render count(f, `All ${f.total} fossils`)} kept.
+        {:else}
+          {@render count(f, 'Fossils')} for your codex turn up on cards from depth <b class="n">{FOSSIL_FROM.common}</b>.
+        {/if}
+      </span>
+    </li>
+  {/if}
+{/snippet}
+
+<!-- An aura's line among a Delve run's facts (lib/auraRecap.ts). One won is a prize, as a fossil kept is: its sign larger
+     than the line's marks, in its card's ink and lit in its light, its name, where it was won and who wears it now (the
+     token wearing it is in the circle beside, and on every screen of the room's). One lost is a plain line, its sign in
+     stone grey. -->
+{#snippet auraFact(a: AuraFact)}
+  {#if a.kind === 'won'}
+    <li class="aura-line prize" data-aura-fact="won" style={auraInk(a.aura)}>
+      <span class="ic" aria-hidden="true">{@render keptSign(a.aura)}</span>
+      <span class="txt">
+        <span class="kept">Won the {@render say([{ aura: a.aura }])} aura</span>
+        <span class="kept-at"
+          >at depth <b class="n">{a.depth}</b>{#if a.to.length}; {@render say(listed(a.to, (id) => ({ who: id })))}
+            {a.to.length === 1 ? 'wears' : 'wear'} it now{:else if a.worn}; worn from now on{:else}; yours to wear{/if}.</span
+        >
+      </span>
+    </li>
+  {:else if a.kind === 'many'}
+    {@const last = a.auras.at(-1)!}
+    <li class="aura-line prize" data-aura-fact="many" style={auraInk(last)}>
+      <span class="ic" aria-hidden="true">{@render keptSign(last)}</span>
+      <span class="txt">
+        <span class="kept">Won <b class="n">{a.auras.length}</b> auras</span>
+        <span class="kept-at">{@render say(listed(a.auras, (k) => ({ aura: k })))}.</span>
+      </span>
+    </li>
+  {:else}
+    <li class="aura-line" data-aura-fact="lost">
+      {@render icon({ aura: a.auras[0], lost: true })}
+      <span class="txt"
+        >Missed the {@render say(listed(a.auras, (k) => ({ aura: k })))}
+        {a.auras.length === 1 ? 'aura' : 'auras'}{#if a.depth !== null}&#32;at depth <b class="n">{a.depth}</b>{/if}.</span
+      >
+    </li>
+  {/if}
 {/snippet}
 
 <!-- A folded list's last place: how many more, opening it in place. A row of thumbs ends in a "+N" place, a list of
@@ -868,7 +1079,7 @@
     <!-- (Named as its tooltip names it, so a screen reader doesn't say it twice.) -->
     <button class="thumb" onclick={() => inspect(id)} title={itemName(id)} aria-label={itemName(id)}>
       <span class="art"><img src={itemThumb(id, 128)} srcset={itemSrcset(id)} alt="" /></span>
-      {#if by}<span class="badge"><Avatar name={by.name} hue={by.hue} sigil={by.sigil} size={20} /></span>{/if}
+      {#if by}<span class="badge"><Avatar name={by.name} hue={by.hue} sigil={by.sigil} aura={shownAura(by.aura, by.sigil)} size={20} /></span>{/if}
     </button>
   </li>
 {/snippet}
@@ -949,7 +1160,7 @@
   {@const gone = !local && !x.p.connected}
   {@const mark = markFor(x.p)}
   <span class="rank">{x.rank}</span>
-  <Avatar name={x.p.name} hue={x.p.hue} sigil={x.p.sigil} size={28} dim={gone} />
+  <Avatar name={x.p.name} hue={x.p.hue} sigil={x.p.sigil} aura={shownAura(x.p.aura, x.p.sigil)} size={28} dim={gone} />
   <span class="name cut-name"><span class="cut"><PlayerName name={x.p.name} /></span>{#if you}<em class="you"><You /></em>{/if}</span>
   {#if mark && !pin}<StandingMark {mark} />{/if}
   <span class="pts">{score(x.p.score)}</span>
@@ -985,13 +1196,13 @@
                 {@const p = s.players.find((x) => x.id === f.id)}
                 {#if p}
                   <span class="face" class:you={f.id === me} style:left="calc(50% + {f.x}px)" style:top="calc(50% + {f.y}px)">
-                    <Avatar name={p.name} hue={p.hue} sigil={p.sigil} size={ring.size} />
+                    <Avatar name={p.name} hue={p.hue} sigil={p.sigil} aura={shownAura(p.aura, p.sigil)} size={ring.size} />
                   </span>
                 {/if}
               {/each}
             {:else}
               {@const p = solo ? (s.players[0] ?? winner) : winner}
-              <Avatar name={p.name} hue={p.hue} sigil={p.sigil} size={avatarSize} />
+              <Avatar name={p.name} hue={p.hue} sigil={p.sigil} aura={shownAura(p.aura, p.sigil)} size={avatarSize} />
             {/if}
           </div>
           <div class="words">
@@ -1015,7 +1226,7 @@
           <h3>Your game</h3>
           {#if mine.place}
             {@const p = s.players.find((x) => x.id === me)}
-            <p class="place">{#if p}<Avatar name={p.name} hue={p.hue} sigil={p.sigil} size={30} />{/if}<span>{@render say(mine.place)}</span></p>
+            <p class="place">{#if p}<Avatar name={p.name} hue={p.hue} sigil={p.sigil} aura={shownAura(p.aura, p.sigil)} size={30} />{/if}<span>{@render say(mine.place)}</span></p>
           {/if}
           {#if mine.game}<p>{@render say(mine.game)}</p>{/if}
           {#if mine.missed.length}
@@ -1144,7 +1355,7 @@
               {@const p = s.players.find((x) => x.id === d.id)}
               {#if p}
                 <li class:you={d.id === me} class:gone={!p.connected} data-dim={!p.connected || undefined} data-cursor="row:{s.players.indexOf(p)}" in:settle|global={{ delay: 450 + i * 60, y: 10 }}>
-                  <Avatar name={p.name} hue={p.hue} sigil={p.sigil} size={plateAvatar} dim={!p.connected} />
+                  <Avatar name={p.name} hue={p.hue} sigil={p.sigil} aura={shownAura(p.aura, p.sigil)} size={plateAvatar} dim={!p.connected} />
                   <span class="who-col">
                     <span class="name cut-name"><span class="cut"><PlayerName name={p.name} /></span>{#if d.id === me}<em class="you"><You /></em>{/if}</span>
                     <span class="dep">Depth <b class="n">{shownDepth(d.depth)}</b></span>
@@ -1159,7 +1370,7 @@
         {#if run}
           <div class="runs" data-cursor="runs" in:settle|global={{ delay: 700 }}>
             {#if first}
-              {#if facts.length > 1}
+              {#if runDid > 1}
                 <p class="cap">This run</p>
                 {@render lineList(facts.slice(1), 'facts', 'from this run')}
               {:else}
@@ -1175,6 +1386,7 @@
                       </span>
                     </li>
                   {/each}
+                  {#if fossilLine}{@render fossilFact(fossilLine)}{/if}
                 </ul>
               {/if}
             {:else if chart.length >= 2}
@@ -1236,6 +1448,9 @@
 
 {#if open && CodexItem && codex}
   <CodexItem item={open} {codex} onclose={() => (open = null)} onopen={(it) => (open = it)} />
+{/if}
+{#if setOpen && FossilsDialog}
+  <FossilsDialog store={fossils} onclose={() => (setOpen = false)} />
 {/if}
 
 <style>
@@ -2099,6 +2314,164 @@
     font-size: max(11px, calc(var(--mini) * 0.32));
   }
   /* The finds, as the lobby lists them. */
+  /* A fossil found (lib/fossils.ts): its own picture in the line's medallion. */
+  .fossil-ic {
+    width: 78%;
+    height: 78%;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+  }
+  /* The fossil line's amber (the fossil card's note, lib/fossils): the set's count, a link to the set; its numbers too. */
+  .set-link {
+    display: inline;
+    padding: 0;
+    font: inherit;
+    line-height: inherit;
+    text-align: left;
+    color: var(--fossil-ink);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-decoration: underline dotted color-mix(in srgb, var(--fossil-ink) 40%, transparent);
+    text-underline-offset: 3px;
+    transition:
+      color 0.2s,
+      text-decoration-color 0.2s;
+  }
+  .set-link .n {
+    color: inherit;
+  }
+  .set-link:hover,
+  .set-link:focus-visible {
+    color: color-mix(in srgb, var(--fossil-ink), var(--fossil-fleck) 45%);
+    text-decoration-color: color-mix(in srgb, var(--fossil-ink), var(--fossil-fleck) 45%);
+  }
+  /*
+   * A fossil kept: its icon, larger than the line's marks (it reaches out of their column), lit from behind as amber
+   * held to a lamp. The light is its own shape's, drawn dithered by the backdrop (lib/backdropDropShadow.ts); CSS
+   * paints it where the backdrop can't, small enough not to band.
+   */
+  .prize {
+    min-height: 38px;
+    align-items: center;
+  }
+  .prize .ic {
+    position: relative;
+    align-self: stretch;
+  }
+  .kept-ic {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 38px;
+    height: 38px;
+    translate: -50% -50%;
+    object-fit: contain;
+    --drop-shadow: 0 0 3px color-mix(in srgb, var(--fossil-core) 85%, transparent), 0 0 12px color-mix(in srgb, var(--fossil-edge) 60%, transparent);
+  }
+  .kept-ic:not([data-bs-drop]) {
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--fossil-core) 85%, transparent)) drop-shadow(0 0 12px color-mix(in srgb, var(--fossil-edge) 60%, transparent));
+  }
+  .rare .kept-ic {
+    --drop-shadow: 0 0 3px color-mix(in srgb, var(--fossil-rare-core) 95%, transparent), 0 0 14px color-mix(in srgb, var(--fossil-rare-edge) 70%, transparent);
+  }
+  .rare .kept-ic:not([data-bs-drop]) {
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--fossil-rare-core) 95%, transparent)) drop-shadow(0 0 14px color-mix(in srgb, var(--fossil-rare-edge) 70%, transparent));
+  }
+  .prize .txt {
+    display: flex;
+    flex-direction: column;
+    padding-top: 0;
+  }
+  /* Its name as PoE's tooltip names it, in its own type, the amber's light. */
+  .fossil-name {
+    font-family: var(--font-tooltip);
+    color: var(--fossil-core);
+  }
+  .rare .fossil-name {
+    color: var(--fossil-rare-core);
+  }
+  .kept-at {
+    /* (Of the line's 15px at its smallest, a short screen's Delve; 17px wider.) */
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+
+  /*
+   * An aura (lib/auraRecap.ts): its sign, engraved as the aura picker's (lib/auraEngraving.ts auraSign), in its card's
+   * colours (auraInk, set on the line or the mark), kept light as its note under the cards is, so a deep one reads.
+   * Its name likewise. One lost, in stone grey, as the picker shows one not found.
+   */
+  .aura-ic {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: var(--a-note);
+    filter: drop-shadow(0 0 3px var(--f-glow));
+  }
+  .aura-ic.lost {
+    color: var(--muted);
+    filter: none;
+  }
+  .aura-sign {
+    width: 76%;
+    height: 76%;
+  }
+  .aura-sign path {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: butt;
+    stroke-linejoin: miter;
+    stroke-miterlimit: 12;
+  }
+  .aura-sign :global(.main) {
+    stroke-width: 0.8;
+  }
+  .aura-sign :global(.thin) {
+    stroke-width: 0.6;
+  }
+  .aura-sign :global(.hair) {
+    stroke-width: 0.4;
+  }
+  .aura-sign :global(.hatch) {
+    stroke-width: 0.35;
+    stroke-linecap: round;
+  }
+  .aura-sign :global(.sign) {
+    stroke-width: 0.6;
+    stroke-linejoin: round;
+  }
+  .aura-sign :global(.fill) {
+    fill: currentColor;
+    stroke: none;
+  }
+  .aura-name {
+    color: var(--a-lead);
+  }
+  /* One won: its sign out of the marks' column, a little smaller than a fossil kept, lit in its aura's light as a kept fossil is. */
+  .kept-sign {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 34px;
+    height: 34px;
+    translate: -50% -50%;
+    --drop-shadow: 0 0 2px color-mix(in srgb, var(--ink) 90%, transparent), 0 0 11px color-mix(in srgb, var(--ink) 70%, transparent);
+  }
+  .kept-sign:not([data-bs-drop]) {
+    filter: drop-shadow(0 0 2px color-mix(in srgb, var(--ink) 90%, transparent)) drop-shadow(0 0 11px color-mix(in srgb, var(--ink) 70%, transparent));
+  }
+  /* The usual depth raised: the chart's dotted level, an arrow up from it, in its gold. */
+  .usual-ic {
+    width: 62%;
+    height: 62%;
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   .finds li[data-find='azurite'] {
     --find: #a9cdf5;
   }
@@ -2109,11 +2482,14 @@
     --find: #eebf96;
   }
   .finds .txt {
-    display: flex;
-    flex-direction: column;
     font-size: 0.93rem;
     line-height: 1.3;
     color: var(--text);
+  }
+  /* A find's name over what it does. (Not the fossil line under them, one sentence: its words would stack.) */
+  .finds li[data-find] .txt {
+    display: flex;
+    flex-direction: column;
   }
   .find-name {
     font-family: var(--font-display);

@@ -62,6 +62,12 @@ export type Sfx =
   | 'blast'
   /** Delve: a deeper depth's cards are dealt and the scene sinks. */
   | 'plunge'
+  /** Delve, the Sulphite rush: the sulphite catching as its card is taken, */
+  | 'rushIgnite'
+  /** ...each step down in it, over the plunge, */
+  | 'rushSurge'
+  /** ...and its end, the crawler landing at the depth it reached. */
+  | 'rushLand'
   /** Delve: an Azurite Ward takes a loss in place of a life. */
   | 'wardShatter'
   /** Delve: a find answered right; its sparks reach the item's slot. */
@@ -116,7 +122,9 @@ export type Sfx =
   /** A deal's cards flying in: one smooth swoosh of air for them all, shaped to their slide. */
   | 'deal'
   /** ...and each turning face up: a short, full flap of air as it stands on edge, gone before the next one turns. */
-  | 'dealTurn';
+  | 'dealTurn'
+  /** A try-out (the QA desk's aura cards): the Mirror of Kalandra's card turning face up, to PoE2's own sound of a Mirror dropping. */
+  | 'mirrorDrop';
 
 let muted = (() => {
   return readStored('muted') === '1';

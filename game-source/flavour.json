@@ -1,0 +1,3088 @@
+{
+ "Ab Aeterno": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/AbAeterno.dds",
+   "text": "His enemy was for endurance forged. His own waned."
+  }
+ ],
+ "Abyssus": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Abyssus.dds",
+   "text": "When you have slain all of your enemies,\nwhat is left to fear?"
+  }
+ ],
+ "Adonia's Ego": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Wands/Uniques/CourtlyDiscord.dds",
+   "text": "Adonia rose with eyes afire, emanating a ghastly aura, and\nbroke off a carving from the wall of the Throne Room.\n\"You think me powerless without my wand? Insult me again!\""
+  }
+ ],
+ "Aegis Aurora": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/AegisAurora.dds",
+   "text": "\"May the stars above bear witness to this oath:\nfor as long as I hold this throne, so shall the people\nof Kalguur never want for my protection.\"\n- King Aldur"
+  }
+ ],
+ "Against the Darkness": [
+  {
+   "art": "Art/2DItems/Jewels/SanctumJewel.dds",
+   "text": "After the fires, in the depths of the Winter of the World, all life in the Vastiri banded together. Whether serpent, hyena, human, or golem, hated enemies clasped hand to claw, built refuge, and fought side by side against the Abyssals. Thus, the Third Pact was born."
+  }
+ ],
+ "Agnar": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Agnar.dds",
+   "text": "\"We unite under magicks older than man! Those of the First Ones,\nand those of the Stars. With the Greatwolf's strength, blessed by \nAgnar's runes, we will rend man's Corruption from the very earth!\"\n- Varric, the First Thane"
+  }
+ ],
+ "Ako's Answer": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/WarStaves/Uniques/AkosAnswer.dds",
+   "text": "At Atziri's behest, Ako created his singular instrument\nof war. A cascade of tuned bells, capable of carrying the \nsound of command farther than sense would deem possible."
+  }
+ ],
+ "Alkem Eira": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/AlkemEira.dds",
+   "text": "May your resolve never waver."
+  }
+ ],
+ "Alpha's Howl": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/AlphasHowl.dds",
+   "text": "Nature respects the strong\nAnd paints the snow red\nWith the blood of the weak"
+  }
+ ],
+ "Amor Mandragora": [
+  {
+   "art": "Art/2DItems/Offhand/Talismans/Uniques/AmorMandragora.dds",
+   "text": "A sensitive few among the first settlers of Ezomyr\nfollowed the wisps by canoe. On a misty forested\nisland, Cirel of Tarth stood waiting to greet them."
+  }
+ ],
+ "Ancestral Arbalest": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/IronCommander.dds",
+   "text": "\"Hyrri's arrows broke tavukai, but also sealed Kaom's victory. The rules of men do \nnot sway my hand. With each bolt I draw, I call upon the ancestors themselves!\"\n- Akamui of the Ngamahu Tribe"
+  }
+ ],
+ "Andvarius": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/Andvarius.dds",
+   "text": "Danger is the price of wealth."
+  }
+ ],
+ "Apep's Supremacy": [
+  {
+   "art": "Art/2DItems/Offhand/Foci/Uniques/ApepsSupremacy.dds",
+   "text": "Give him your body, and your burdens will follow."
+  }
+ ],
+ "Apron of Emiran": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/ApronOfEmiran.dds",
+   "text": "\"Prepare the rack, boy. And be careful with those hooks!\"\n- the Master Torturer's last words"
+  }
+ ],
+ "Arakaali's Gift": [
+  {
+   "art": "Art/2DItems/Charms/Uniques/AntidoteUniqueCharm.dds",
+   "text": "Devotees of the Goddess of Lust\nneeded never fear her sting."
+  }
+ ],
+ "Arvil's Wheel": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/ArvilsWheel.dds",
+   "text": "The unending carnage of war\nmercilessly grinds away\nat body and mind."
+  }
+ ],
+ "Ashcaller": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Wands/Uniques/Ashcaller.dds",
+   "text": "\"We do not command fire.\nNgamahu lends it, and Hinekora returns it.\"\n- Lavianga, Advisor to Kaom"
+  }
+ ],
+ "Ashrend": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Ashrend.dds",
+   "text": "\"The Great Fire drove our people here long ago.\nNow the Eternals bring fire to our gate. Let us not run\nfrom flames any longer. Nay... let us command them!\"\n- Count Lachlann"
+  }
+ ],
+ "Asphyxia's Wrath": [
+  {
+   "art": "Art/2DItems/Quivers/Uniques/AsphyxiasWrath.dds",
+   "text": "Mist of breath\nIcing to lips and throat\nAs the warm ones choke and fall\nUpon the frozen wasteland."
+  }
+ ],
+ "Assailum": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Assailum.dds",
+   "text": "A moment of calm before the battle can end the war."
+  }
+ ],
+ "Astramentis": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/Astramentis.dds",
+   "text": "Mindless rage will shake the world,\nCunning lies will bend it.\nReckless haste will break the world,\nAnd into darkness send it."
+  }
+ ],
+ "Atsak's Sight": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/BalefulTemperance.dds",
+   "text": "Remaining unseen, the Dishonoured Assassin struck\nonly in the depths of the harshest sandstorms."
+  }
+ ],
+ "Atziri's Acuity": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/AtzirisAcuity.dds",
+   "text": "\"The heart is the herald. \nIt will tell me when it is best to strike.\"\n- Atziri, Queen of the Vaal"
+  }
+ ],
+ "Atziri's Contempt": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSpears/Uniques/AtziriStaffBlood.dds",
+   "text": "\"My people? I'm not doing this for them.\nThey belong to me. They want this for me.\nTheir sacrifice is a gift they give out of love\nand adoration... I deserve it. I am their Queen.\""
+  }
+ ],
+ "Atziri's Disdain": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/AtzirisDisdain.dds",
+   "text": "They screamed her name in adulation as they gave\ntheir very lives. She looked on with impatience."
+  }
+ ],
+ "Atziri's Rule": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/AtziriStaff.dds",
+   "text": "Bow before her... or suffer the most gruelling death imaginable."
+  }
+ ],
+ "Atziri's Splendour": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/AtzirisSplendour.dds",
+   "text": "\"When you have nothing to hide,\nyou have nothing to fear.\"\n- Atziri, Queen of the Vaal"
+  }
+ ],
+ "Atziri's Step": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/AtzirisStep.dds",
+   "text": "\"Those who dance are considered insane\nby those who cannot hear the music.\"\n- Atziri, Queen of the Vaal"
+  }
+ ],
+ "Aurseize": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Aurseize.dds",
+   "text": "Wealth is not to be borne lightly."
+  }
+ ],
+ "Beacon of Azis": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/BeaconOfAzis.dds",
+   "text": "The homeguard signalled for aid against a surprise attack,\nbut it was not their dekharas that responded.\nIt was Solerai herself."
+  }
+ ],
+ "Beetlebite": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/ChainsOfDeshret.dds",
+   "text": "They crawl and chitter and swarm\nin the shadow of his presence."
+  }
+ ],
+ "Beira's Anguish": [
+  {
+   "art": "Art/2DItems/Charms/Uniques/DousingUniqueCharm.dds",
+   "text": "They found a crying child tied to a frozen pyre.\nShe was clad in ice, but the village was ash."
+  }
+ ],
+ "Belly of the Beast": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/BellyOfTheBeast.dds",
+   "text": "\"I have gorged myself on the sweet succour of Nightmare,\nand now we are melded – the Beast to me and I to it.\nI once sought to keep my mind my own. What a fool I was...\nnot for believing it possible, but for ever thinking it desirable.\"\n- Malachai the Soulless"
+  }
+ ],
+ "Belmund's Bandolier": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/BelmundsBandolier.dds",
+   "text": "Riben Fell's courtyard filled with the sound of Belmund's practice\neach night. Bleary-eyed, his deft hands rained torrential fire upon\nhis marks. He would not sleep until the Sanguar were slain."
+  }
+ ],
+ "Belmund's Bane": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Daggers/Uniques/BelmundsBane.dds",
+   "text": "The Sanguar drew closer. The bloodied hunter was quick.\nHis sword flashed. Bats shrieked and scattered.\nThe Sovereign was gone. Belmund's corpse remained,\nher dagger in his heart."
+  }
+ ],
+ "Benevolence": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/ChayulasSword.dds",
+   "text": "The Keepers fashioned for their master\na symbol of their unerring devotion.\nThe Dreamer took the blade in hand,\nand rent a hole in reality itself."
+  }
+ ],
+ "Berek's Grip": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/BereksGrip.dds",
+   "text": "\"Berek hid from Storm's lightning wrath\nIn the embrace of oblivious Frost\nRepelled by ice, blinded by blizzards\nStorm raged in vain\nWhile Berek slept.\"\n- Berek and the Untamed"
+  }
+ ],
+ "Berek's Pass": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/BereksPass.dds",
+   "text": "\"From Frost's ice-bound pass\nBerek taunted and jeered\nUntil furious Flame scaled the mountain\nBerek escaped through the thaw\nAnd Frost's tortured moans.\"\n- Berek and the Untamed"
+  }
+ ],
+ "Berek's Respite": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/BereksRespite.dds",
+   "text": "\"With Flame licking at his heels\nBerek berated the clouds\nUntil vengeful Storm spewed forth his rains\nAnd Berek held on tight\nAs Fire screamed and steamed\nAnd fled.\"\n- Berek and the Untamed"
+  }
+ ],
+ "Beyond Reach": [
+  {
+   "art": "Art/2DItems/Quivers/Uniques/BreachQuiver.dds",
+   "text": "The limit of our knowledge is a barrier\nthat protects us from ourselves."
+  }
+ ],
+ "Bijouborne": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/Twinclasp.dds",
+   "text": "Kabala was first to break her promise,\nallowing her kin to swarm the ruins of Keth\nin flagrant violation of the Third Pact."
+  }
+ ],
+ "Birth of Fury": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/BirthOfFury.dds",
+   "text": "As the sun rises and the light approaches,\nso too shall your enemies fear you."
+  }
+ ],
+ "Birthright Buckle": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/BirthrightBuckle.dds",
+   "text": "Some families have peculiar gifts..."
+  }
+ ],
+ "Bitterbloom": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/DarkwoodPerianth.dds",
+   "text": "The soul cannot flourish in a doubting mind."
+  }
+ ],
+ "Black Sun Crest": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/BlackSunCrest.dds",
+   "text": "The beasts we fear the most\nare the ones who dwell in total darkness."
+  }
+ ],
+ "Blackbraid": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Blackbraid.dds",
+   "text": "An Ezomyte endures."
+  }
+ ],
+ "Blackflame": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/Blackflame.dds",
+   "text": "Beyond the veil of death, there burns a fire\nby whose light night is borne."
+  }
+ ],
+ "Blackgleam": [
+  {
+   "art": "Art/2DItems/Quivers/Uniques/Blackgleam.dds",
+   "text": "Molten feathers, veiled spark,\nHissing arrows from the dark."
+  }
+ ],
+ "Blackheart": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/Blackheart.dds",
+   "text": "If evil must always exist, so be it.\nEmbrace it. Become its master."
+  }
+ ],
+ "Blessed Bonds": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/BlessedBonds.dds",
+   "text": "\"We survived the endless winter.\nWe endure the long summer.\nOne day, spring will return the rains.\""
+  }
+ ],
+ "Blistering Bond": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/BlisteringBond.dds",
+   "text": "\"The Brotherhood of Silence does not set out to torture our targets.\nExcruciating pain is simply a byproduct of certain... necessary methods.\""
+  }
+ ],
+ "Blood Price": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/BloodPrice.dds",
+   "text": "\"All of life's maladies can be mastered. What is\nmastered can be utilised. Blood fever is no exception.\"\n- Toromai of the Rongokurai Tribe"
+  }
+ ],
+ "Blood of the Warrior": [
+  {
+   "art": "Art/2DItems/Flasks/Uniques/BloodOfTheKarui.dds",
+   "text": "\"Tukohama may be asleep, but he still gives us his strength. A small\nneedle, an offering, and a vial... drink deeply, my son, and you\nwill more than survive the coming battle... you will thrive.\""
+  }
+ ],
+ "Bloodbarrier": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/BloodBarrier.dds",
+   "text": "A window onto a realm of red,\nwhere countless voices scream..."
+  }
+ ],
+ "Blueflame Bracers": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/SunConstrictor.dds",
+   "text": "The secret was lost with its maker."
+  }
+ ],
+ "Bluetongue": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/Bluetongue.dds",
+   "text": "\"Do you know how many lives this blade\nhas claimed? All in the name of the First Ones,\nand all in defiance of those who would stand\nin our way of joining them in the Great Grove.\"\n- Varric, the First Thane "
+  }
+ ],
+ "Bonemeld": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/Bonemeld.dds",
+   "text": "\"Before you stands a horde, heaving, undulating,\nlonging to snuff out the light of the living. Ally with me,\nand my golems shall banish them to the darkest depths,\nfor death only serves to replenish the Lightless ranks.\"\n- Ahkeli, the Clayshaper"
+  }
+ ],
+ "Bones of Ullr": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/BonesOfUllr.dds",
+   "text": "The dead man walks where\nthe living fear to tread."
+  }
+ ],
+ "Brain Rattler": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandMaces/Uniques/Brainrattler.dds",
+   "text": "The mind may have no limits, but the skull sure does."
+  }
+ ],
+ "Bramblejack": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Bramblejack.dds",
+   "text": "It is safer to be feared than to be loved."
+  }
+ ],
+ "Breath of the Mountains": [
+  {
+   "art": "Art/2DItems/Charms/Uniques/SapphireUniqueCharm.dds",
+   "text": "\"To scrape the sky,\nto touch the clouds themselves,\nis to know true freedom.\"\n- Mutewind saying"
+  }
+ ],
+ "Briarpatch": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Briarpatch.dds",
+   "text": "The druids walk the Grelwood without fear."
+  }
+ ],
+ "Briskwrap": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Briskwrap.dds",
+   "text": "\"I carry neither food nor drink. I rely on the charity\nof my fellow wayfarers. Dead men are generous men.\"\n- Taruk of the Wildmen"
+  }
+ ],
+ "Bristleboar": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Bristleboar.dds",
+   "text": "When cornered and desperate, look within for the rage to break loose."
+  }
+ ],
+ "Bronzebeard": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Bronzebeard.dds",
+   "text": "Heavy is the head."
+  }
+ ],
+ "Brutus' Lead Sprinkler": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Uniques/BrutusLeadSprinkler.dds",
+   "text": "\"A sprinkle of liquid encouragement is often\nrequired to garnish the perfect confession.\"\n- Brutus, Warden of Axiom"
+  }
+ ],
+ "Brynhand's Mark": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Uniques/BrynhandsMark.dds",
+   "text": "The mark of the smith was widely known."
+  }
+ ],
+ "Bursting Decay": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/BurstingDecay.dds",
+   "text": "\"All Beidat desires is a foothold, a grip on your flesh,\non the world... he will offer you anything to get it...\"\n- Rantings of a Templar prisoner, page thirty"
+  }
+ ],
+ "Bushwhack": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Bushwack.dds",
+   "text": "Banished for his tragic failure,\nErian learned to hunt to survive."
+  }
+ ],
+ "Byrnabas": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/Byrnabas.dds",
+   "text": "The Brinerot sail without fear of storms."
+  }
+ ],
+ "Cadiro's Gambit": [
+  {
+   "art": "Art/2DItems/Quivers/Uniques/PerandusTurnstile.dds",
+   "text": "\"One can never fully eliminate Chance, but with the right\nmachinations, all the outcomes may be turned in your favour...\"\n- Cadiro Perandus"
+  }
+ ],
+ "Calgyra's Arc": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/CalgyrasArc.dds",
+   "text": "\"There is nowhere my vengeance cannot find you.\""
+  }
+ ],
+ "Call of the Brotherhood": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/CallOfTheBrotherhood.dds",
+   "text": "Forged by three brothers\nso that they may recognize each other\nacross any distance of time or travel."
+  }
+ ],
+ "Candlemaker": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Candlemaker.dds",
+   "text": "Athilda stood before the village pyre, her skin cold.\nUnder her silent breath, she captured her sister's burning soul.\nThe longer she would burn, the deadlier her anguish became."
+  }
+ ],
+ "Carnage Heart": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/CarnageHeart.dds",
+   "text": "Forged from the blood of countless wars, \nits thirst has only begun."
+  }
+ ],
+ "Carrion Call": [
+  {
+   "art": "Art/2DItems/Offhand/Foci/Uniques/CarrionCall.dds",
+   "text": "Obedience stretches beyond the grave."
+  }
+ ],
+ "Cat O' Nine Tails": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/CatONineTails.dds",
+   "text": "A Templar thinks he's righteous for flogging\nhimself once for every ten lashings he gives."
+  }
+ ],
+ "Chainsting": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSpears/Uniques/Chainsting.dds",
+   "text": "The Sacred Hunt ends with mercy."
+  }
+ ],
+ "Chernobog's Pillar": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/ChernobogsPillar.dds",
+   "text": "Fire dances with those who doubt\nLicks the skin and flesh from the fearful\nWhere there is no fear\nThere is no flame"
+  }
+ ],
+ "Chober Chaber": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandMaces/Uniques/ChoberChaber.dds",
+   "text": "The faithful may continue to serve, even after death."
+  }
+ ],
+ "Choir of the Storm": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/ChoirOfTheStorm.dds",
+   "text": "But the fool did not bow.\nThe fool stood and questioned.\nAnd the fool was unwritten."
+  }
+ ],
+ "Cloak of Defiance": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/CloakOfDefiance.dds",
+   "text": "When the throat roars,\nAs eyes weep,\nWhen the hand grips hard\nWith trembling fingers,\nWhen belly twists\nYet legs stand strong,\nThat is the work\nOf the Defiant Heart."
+  }
+ ],
+ "Cloak of Flame": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/CloakOfFlame.dds",
+   "text": "He who sows an ember shall reap an inferno."
+  }
+ ],
+ "Coat of Red": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/CoatOfRed.dds",
+   "text": "For those noble families obsessed\nwith keeping their bloodline pure,\nthere was a price to pay..."
+  }
+ ],
+ "Collapsing Horizon": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/WarStaves/Uniques/CollapsingHorizon.dds",
+   "text": "The edges bend, the world flexes, the infinite spills into view."
+  }
+ ],
+ "Constricting Command": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/ConstrictingCommand.dds",
+   "text": "\"Be vigilant, Nezahul! When the serpent is cornered, does it give up?\nNo... It waits. Then it bites the first hand it finds. \nThe danger of numbers is all in your mind!\"\n- Viper Napuatzi, instructing Royal Commander Nezahul"
+  }
+ ],
+ "Controlled Metamorphosis": [
+  {
+   "art": "Art/2DItems/Jewels/BreachJewel.dds",
+   "text": "Our world was dying, but we chose to survive.\nWe broke free from the chains within."
+  }
+ ],
+ "Cornathaum": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Cornathaum.dds",
+   "text": "Pain brings clarity."
+  }
+ ],
+ "Corona of the Red Sun": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/CoronaOfTheRedSun.dds",
+   "text": "Only the High Priests could enact the sacrifices,\nbut all who witnessed shared in exultation."
+  }
+ ],
+ "Corpsewade": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Corpsewade.dds",
+   "text": "Natural decay can be twisted to dark ends."
+  }
+ ],
+ "Cospri's Will": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/CosprisWill.dds",
+   "text": "Curse their vile Council,\nThey cast me aside as if I am some bastard child.\nIf they only knew the power I possess."
+  }
+ ],
+ "Couture of Crimson": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/CoutureOfCrimson.dds",
+   "text": "It is often said of nobles that they live off their\npeasants... sometimes, it's truer than any suspect."
+  }
+ ],
+ "Coward's Legacy": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/CowardsLegacy.dds",
+   "text": "Death is your most important duty.\nFace it, or curse your bloodline for all eternity."
+  }
+ ],
+ "Cracklecreep": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/Cracklecreep.dds",
+   "text": "Fear the fire that spreads like a plague."
+  }
+ ],
+ "Cradle of Blood": [
+  {
+   "art": "Art/2DItems/Flasks/Uniques/CradleOfBlood.dds",
+   "text": "Her skin crawled at the sound of its cries. Something stirred\nwithin the basin. She opened a vein, blood streaming\ninto the hungry vial. In time, she too would be fed."
+  }
+ ],
+ "Crest of Ardura": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/CrestOfArdura.dds",
+   "text": "When the Red Sekhema called,\nthe Ardura were the first to answer."
+  }
+ ],
+ "Crown of Eyes": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/CrownOfEyes.dds",
+   "text": "Turning, gazing, blinking,\nbehold the eyes of void.\nBurning, razing, drinking,\nyour mind is destroyed."
+  }
+ ],
+ "Crown of Thorns": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/CrownOfThorns.dds",
+   "text": "Lift it lightly, don it slow.\nThe spikes point out and in, you know."
+  }
+ ],
+ "Crown of the Pale King": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/CrownOfThePaleKing.dds",
+   "text": "A lightless world\na silent reign\ntwo sightless eyes\nfeed on your pain."
+  }
+ ],
+ "Crown of the Victor": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/CrownOfTheVictor.dds",
+   "text": "An endless river of bodies lie in the wake of ambition."
+  }
+ ],
+ "Cursecarver": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Wands/Uniques/Clawmark.dds",
+   "text": "Lost in the Black Fen, Erian hoped that dawn would save him.\nHe had no idea how far away the light truly was."
+  }
+ ],
+ "Daevata's Wind": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSpears/Uniques/DaevatasWind.dds",
+   "text": "\"You killed their Golden Sekhema. The Maraketh will think of nothing\nbut vengeance now.\" - Dimos, Advisor to General Titucius"
+  }
+ ],
+ "Daresso's Defiance": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/DaressosDefiance.dds",
+   "text": "Daresso stepped in rhythm, evading Barkhul's fury. Swing after\nswing, Barkhul advanced, blindly snaring himself in Daresso's trap.\nBarkhul's axe fell as Daresso gutted him, like any beast of the pit."
+  }
+ ],
+ "Darkness Enthroned": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/DarknessEnthroned.dds",
+   "text": "Kulemak sat triumphant, raising the crown.\nDarkness coiled the world in eternal night.\nVictory, a mere moment, came crashing down.\nNo conqueror, no conquered, only searing Light."
+  }
+ ],
+ "Darkray Vectors": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/DarkrayVectors.dds",
+   "text": "\"Sirrius flew on wings of light, faster than wind, faster\nthan thought. But try as he might to outrun the darkness,\nit was there, at every turn, waiting for him.\"\n- Azmerian legend"
+  }
+ ],
+ "Death Articulated": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/DeathArticulated.dds",
+   "text": "\"The mind at the centre of the swarm... K'Tash does\nthe thinking... but it has only one thought... hate.\"\n- Rantings of a Templar prisoner, page ninety-four"
+  }
+ ],
+ "Death Rush": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/DeathRush.dds",
+   "text": "To truly appreciate life you must be there when it ends"
+  }
+ ],
+ "Death's Hand": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/DeathsHand.dds",
+   "text": "There are some whom even Hinekora spurns. Those wretched souls\nwho have long since hardened their hearts to all plights outside their own...\nthey are returned to the world of the living. Twisted. Tormented.\nLeft to wander forevermore."
+  }
+ ],
+ "Death's Harp": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/DeathsHarp.dds",
+   "text": "\"Come, weary travellers, and lend me your ears!\nDrink, be merry — let my song allay your fears!\nAs the final chord is struck, let the requiem begin,\nand black wings descend upon all here within.\"\n- Saquin, the Nocturn Bard"
+  }
+ ],
+ "Deathblow": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Deathblow.dds",
+   "text": "His heedless march to Utzaal would see them all killed.\nThat night, Irvin sharpened an axe. Treason, or death?\nOne opportune swing, and they'd be free of his folly."
+  }
+ ],
+ "Deathrattle": [
+  {
+   "art": "Art/2DItems/Offhand/Foci/Uniques/DeathRattle.dds",
+   "text": "The cry of death whispers in the wind."
+  }
+ ],
+ "Decree of Acuity": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/SightlessConviction.dds",
+   "text": "\"Focus. Hone your mind. Your lessers rely on the tangible.\nShed your senses, and raze them from this physical realm.\""
+  }
+ ],
+ "Decree of Flight": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/BoundlessAuthority.dds",
+   "text": "\"Soar. Be swift. Let none trespass here, from\nabove or below, lest your purpose be forfeit.\""
+  }
+ ],
+ "Decree of Loyalty": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/UnfalteringFaith.dds",
+   "text": "\"Hold firm. Let no word but the Mothers' turn your head.\nThrough your unfaltering fealty, you achieve perfection.\""
+  }
+ ],
+ "Defiance of Destiny": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/DefianceOfDestiny.dds",
+   "text": "The respect of Karui warriors is hard to earn,\nbut lasts a lifetime... and beyond."
+  }
+ ],
+ "Deidbell": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Deidbell.dds",
+   "text": "May you never hear it toll."
+  }
+ ],
+ "Demon Stitcher": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/DemonStitcher.dds",
+   "text": "Xibaqua's treachery was met with divine fury.\nOne by one, the gods reclaimed their flesh,\nuntil all that remained was a droplet of pure light:\nThe first Vaal."
+  }
+ ],
+ "Dionadair": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Dionadair.dds",
+   "text": "Praetor Draven knew his only chance to subjugate\nthe Ezomytes was to catch them unaware."
+  }
+ ],
+ "Doedre's Damning": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/DoedresDamning.dds",
+   "text": "Where her mouth should have been there was only a whirling, black void."
+  }
+ ],
+ "Doedre's Tenure": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/EnraptHands.dds",
+   "text": "While Doedre lacked Maligaro's sense of style,\nshe surpassed her master in pure malevolence."
+  }
+ ],
+ "Doomfletch": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/Doomfletch.dds",
+   "text": "\"Toasted or frozen\nOr twitching in the light\nI'm not fussy\nAnd neither is Death.\"\n- Koralus Doomfletch"
+  }
+ ],
+ "Doomgate": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Doomgate.dds",
+   "text": "Welcome to Wraeclast."
+  }
+ ],
+ "Doryani's Prototype": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/DoryanisPrototype.dds",
+   "text": "\"This was the first step in some grand design,\nlost to the ages, now ours to decipher.\"\n- Dominus, High Templar"
+  }
+ ],
+ "Double Vision": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/DoubleVision.dds",
+   "text": "For those without a home in the Vastiri, the\nhot day is harsh, but the chill night is far worse."
+  }
+ ],
+ "Dreadfist": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Dreadfist.dds",
+   "text": "What is worse, the sting of the past, the pain of the present, or the fear of the future?"
+  }
+ ],
+ "Dreadroar": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/Dreadroar.dds",
+   "text": "\"Our crops have failed. We stand on the verge of starvation.\nAnd so I submit myself to Farrul, First of the Plains,\nthat she might bestow upon us a bounty to last the winter.\nWithout it, we will not live to see the next.\"\n- Count Diarmuid"
+  }
+ ],
+ "Dream Fragments": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/DreamFragments.dds",
+   "text": "Doryani stumbled into a realm of madness\nAnd awoke its Master."
+  }
+ ],
+ "Dreamer's Benediction": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/HandOfTheLords.dds",
+   "text": "Her feet seemed to move of their own accord as many hands\nbeckoned her forward. In their twisted grasp, a bargain was made,\nand the young woman coursed with newfound power. She could not know \nthe price she had paid... that her soul was no longer her own."
+  }
+ ],
+ "Drillneck": [
+  {
+   "art": "Art/2DItems/Quivers/Uniques/Drillneck.dds",
+   "text": "\"Why waste such a fine arrow on just one man?\"\n- Kiravi, Vaal Archer"
+  }
+ ],
+ "Duality": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/WarStaves/Uniques/Stjorvar.dds",
+   "text": "Dannig saw Seren in his mind's eye, a public ornament of\nextravagance. Until she bore Cadigan a son and vanished.\nDecadence covering brutality, like all Kalguuran customs."
+  }
+ ],
+ "Dunkelhalt": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Dunkelhalt.dds",
+   "text": "\"A thief in the night, Draven did creep,\nfamilies asleep, taken, held on high.\nClever, he thought, 'til his children paid.\nNay, villain, a man never bleeds alone.\""
+  }
+ ],
+ "Dusk Vigil": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/DuskVigil.dds",
+   "text": "The candlemass tradition was born in a time of darkness and fear."
+  }
+ ],
+ "Duskblight": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Duskblight.dds",
+   "text": "\"A taste of Midnight, and you may never see the dawn.\"\n- Inquisitor Maligaro"
+  }
+ ],
+ "Dustbloom": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Dustbloom.dds",
+   "text": "Wraeclast has suffered many great disasters,\nbut life always springs back anew."
+  }
+ ],
+ "Earthbound": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/Earthbound.dds",
+   "text": "An ancient Azmeri staff, overgrown by roots..."
+  }
+ ],
+ "Echo of Kalandra": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/IterExsilium.dds",
+   "text": "\"You see in this blade an echo of the past: a time when my brothers\nand sisters still roamed. I see in it a radiant future: the shattering\nof glass, and my return to a world I have for so long only observed.\""
+  }
+ ],
+ "Edge of Confluence": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/EdgeOfConfluence.dds",
+   "text": "Orbala was a shining jewel, moulded by the sands; a woman worthy of\nher ascension to Garukhan. Thereafter, the winds shaped her;\neach gust taking with it grains of who Orbala once was."
+  }
+ ],
+ "Edyrn's Tusks": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/EdyrnsTusks.dds",
+   "text": "In death, the legendary boar's tusks were turned\nto the slaying of Phaaryl's Eternal oppressors."
+  }
+ ],
+ "Effigy of Cruelty": [
+  {
+   "art": "Art/2DItems/Offhand/Foci/Uniques/EffigyOfCruelty.dds",
+   "text": "The horrors we imagined as children\nstill exist somewhere in the dark..."
+  }
+ ],
+ "Elevore": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Elevore.dds",
+   "text": "She donned her mask, a carving most careful, and\ndanced with the First Ones 'neath the fey spirits' light."
+  }
+ ],
+ "Elysium": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/WarpedHorizon.dds",
+   "text": "\"Like sands in the wind, time distorts beneath each strike.\nYou will carve glory for the Faridun into the fabric of destiny.\"\n- Zarokh, the Temporal"
+  }
+ ],
+ "Empire's Grasp": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/EmpiresGrasp.dds",
+   "text": "\"I like my vassals at sword point,\nbut my enemies as close as the hilt.\"\n- Emperor Chitus"
+  }
+ ],
+ "Enezun's Charge": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Wands/Uniques/EnezunsCharge.dds",
+   "text": "He alone was welcome in the sacred spaces of the Titans."
+  }
+ ],
+ "Enfolding Dawn": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/EnfoldingDawn.dds",
+   "text": "The gleam of the night and howling teeth alike could not abate the rising of the sun."
+  }
+ ],
+ "Erian's Cobble": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/GrimrotCoif.dds",
+   "text": "Sometimes patching up your\nequipment gets out of hand."
+  }
+ ],
+ "Ervig's Cane": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/ErvigsRuin.dds",
+   "text": "For three centuries, the Wayward Druid returned each\nspring to bless the lands of Ogham. None knew from\nwhence he came, or where he went, but he was loved."
+  }
+ ],
+ "Eshtera's Path": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/RimeveilSeal.dds",
+   "text": "During the Winter of the World, her akhara began\nshepherding jingakh across the harsh Vastiri. Sekhema\nEshtera planted the seeds of Maraketh diplomacy."
+  }
+ ],
+ "Essentia Sanguis": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/EssentiaSanguis.dds",
+   "text": "The darkest clouds clashed and coupled,\ngiving birth to four lightning children of hate."
+  }
+ ],
+ "Eventide Petals": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/Nattblom.dds",
+   "text": "Dannig sculpted the Verisium to evoke the\nnight-blooming lotus of Middengard's stygian peaks,\nwhich grow only where ash meets the snow and stars."
+  }
+ ],
+ "Evergrasping Ring": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/EvergraspingRing.dds",
+   "text": "Power comes to those who seek\nDeath comes to those who reach"
+  }
+ ],
+ "Eye of Chayula": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/EyeOfChayula.dds",
+   "text": "Never blinking, always watching."
+  }
+ ],
+ "Eyes of the Runefather": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Vindromyr.dds",
+   "text": "From aeons past, Dannig felt the Runefather's\ngaze, challenging him. There is no honour in ease.\nTrue greatness is torn from the jaws of defeat."
+  }
+ ],
+ "Ezomyte Peak": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/EzomytePeak.dds",
+   "text": "Centuries of servitude, a day\nof glory, an eternity of death."
+  }
+ ],
+ "Facebreaker": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Facebreaker.dds",
+   "text": "\"You think us savages?\" mused the Red Wolf, as\nhe pulled teeth from the Eternal's skull. \"I will\nshow your kind the way of tooth and claw.\""
+  }
+ ],
+ "Fairgraves' Curse": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/DealersHand.dds",
+   "text": "The power of the Allflame rends\nsouls just as easily as flesh."
+  }
+ ],
+ "Feathered Fortress": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/FeatheredFortress.dds",
+   "text": "Ride the western wind, and take flight."
+  }
+ ],
+ "Fellflight": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/Fellflight.dds",
+   "text": "\"Come, honoured guests, and eat your fill. Saqawal\nteaches us that we are all one – a people united. And so,\nshould any man go hungry, the whole village starves.\"\n- Varric, the First Thane"
+  }
+ ],
+ "Fidelio": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Fidelio.dds",
+   "text": "\"I, Fidelio, would wrest the stars themselves for you, my lady!\"\nBalon Azadi proclaimed from behind his mask.\nA brilliant flash of light elicited rapturous applause,\nthough not a sound came from the first two rows of Bardiyans."
+  }
+ ],
+ "Fireflower": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/Fireflower.dds",
+   "text": "Tale-women in training drink of a painful desert fruit.\nFire, they learn, springs from agony."
+  }
+ ],
+ "Fixation of Yix": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/FixationOfYix.dds",
+   "text": "He knew not why he was changing, only\nthat he wanted to hold his family close..."
+  }
+ ],
+ "Flesh Crucible": [
+  {
+   "art": "Art/2DItems/Jewels/Uniques/Vivisection.dds",
+   "text": "\"Never mind the pain, it's only... making room. Unrelated fact,\na person can live a normal life with just one kidney. Or just one\nlung. You never know what Vaal technology will cost you...\""
+  }
+ ],
+ "Font of Power": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/FontOfPower.dds",
+   "text": "Tale-women may not fight directly,\nfor they have a much higher purpose."
+  }
+ ],
+ "For Utopia": [
+  {
+   "art": "Art/2DItems/Charms/Uniques/StoneUniqueCharm.dds",
+   "text": "\"It may be centuries hence, but I still hold utmost faith.\nThe Saviour will rise, and mankind will be free.\""
+  }
+ ],
+ "Forbidden Gaze": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/ForbiddenGaze.dds",
+   "text": "Keep your heart as ice,\nlest your passions stir."
+  }
+ ],
+ "Forgotten Warden": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TheAncientOrder.dds",
+   "text": "A gift from the Draíocht, lost in Darkness.\nThe bronze hums. The cloth sighs.\nLiving pieces of her, yearning to exist."
+  }
+ ],
+ "Forsaken Bangle": [
+  {
+   "art": "Art/2DItems/Charms/Uniques/ChaosUniqueCharm.dds",
+   "text": "Among the Templars, a secret few ate the sins of others.\nThey bore this burden to empower their hidden Order."
+  }
+ ],
+ "Foxshade": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Foxform.dds",
+   "text": "To catch an animal, think like an animal."
+  }
+ ],
+ "From Nothing": [
+  {
+   "art": "Art/2DItems/Jewels/RitualJewel.dds",
+   "text": "They clawed their way up from the agonising depths of nonexistence,\nbreathing deep with joy the exquisite light of meaning."
+  }
+ ],
+ "Frostbreath": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Uniques/Frostbreath.dds",
+   "text": "A merciful murderer swept through the streets of Sarn\nRobbing breath from the weak and worthless."
+  }
+ ],
+ "Fury of the King": [
+  {
+   "art": "Art/2DItems/Offhand/Talismans/Uniques/VesselOfWrath.dds",
+   "text": "Gruthkul was the Mother of Despair...\nbut one day, the Father will return,\nand discover the fate of his children."
+  }
+ ],
+ "Gamblesprint": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Gamblesprint.dds",
+   "text": "All your tomorrows lie ahead of you,\nunknown and snarled to the very last."
+  }
+ ],
+ "Gatecrasher": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/ImpactCrossbow.dds",
+   "text": "\"Diplomacy is a civilised art,\" Gaius shouted. His Eternal legion\nreadied their weapons, aiming at the gate. Ezomytes gathered\nabove it, eyes wide. \"But to savages, we show no mercy!\""
+  }
+ ],
+ "Geofri's Sanctuary": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/GeofrisSanctuary.dds",
+   "text": "Faith does not make us invulnerable.\nIt makes us immortal."
+  }
+ ],
+ "Ghostmarch": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Ghostmarch.dds",
+   "text": "The cursed ones march forever,\nOn their hopeless, last endeavour.\n"
+  }
+ ],
+ "Ghostwrithe": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Ghostwrithe.dds",
+   "text": "Faith springs abundant at the edge of death."
+  }
+ ],
+ "Gifts from Above": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/GiftsFromAbove.dds",
+   "text": "God blesses those who bless themselves."
+  }
+ ],
+ "Glimpse of Chaos": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/GlimpseOfChaos.dds",
+   "text": "Man retains sanity and strives toward civilisation\nonly under the blessed veil of ignorance."
+  }
+ ],
+ "Gloamgown": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Gloamgown.dds",
+   "text": "The tale-women of old knew how to build anticipation."
+  }
+ ],
+ "Gloomform": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/GatheringGloom.dds",
+   "text": "\"It was in this forsaken land that thieves,\nmurderers, and outcasts sought refuge:\nfirst from the Empire, and later from themselves.\"\n- Kylian Cyaxan"
+  }
+ ],
+ "Glowswarm": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/Glowswarm.dds",
+   "text": "As their eyes adjusted, they became aware of a strange\nblue light. Countless glowing worms crawled above,\nblissfully unaware of their flight from the sirens."
+  }
+ ],
+ "Goldrim": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Goldrim.dds",
+   "text": "No metal slips as easily through the fingers as gold."
+  }
+ ],
+ "Goregirdle": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/Goregirdle.dds",
+   "text": "\"Should I live to see the dawn, it will\nbe through a smear of Eternal blood\nthat I look upon the rising sun.\"\n- Hrimnor, Ezomyte Commander"
+  }
+ ],
+ "Grand Spectrum": [
+  {
+   "art": "Art/2DItems/Jewels/Uniques/GrandSpectrum_Ruby.dds",
+   "text": "A wellspring of vitality bubbling from within."
+  },
+  {
+   "art": "Art/2DItems/Jewels/Uniques/GrandSpectrum_Emerald.dds",
+   "text": "An indomitable force of control."
+  },
+  {
+   "art": "Art/2DItems/Jewels/Uniques/GrandSpectrum_Sapphire.dds",
+   "text": "Skin like steel tempered by bright flames."
+  }
+ ],
+ "Grasp of Undeath": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Wands/Uniques/RodOfEnervation.dds",
+   "text": "\"The dead deserve no rest. What foolishness to think\nthey are better given to the sky, or burned upon the pyre.\nWhy throw away what can still serve a purpose?\"\n- Saresh, Necromancer of Weeping Black"
+  }
+ ],
+ "Gravebind": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Gravebind.dds",
+   "text": "Try as you like to hide the\nblood on your hands.\nYou'll still know the truth."
+  }
+ ],
+ "Graveturn Bell": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Wands/Uniques/DeadRinger.dds",
+   "text": "\"A proper necropolis flows. The plots are dug just so; \nthe corpses laid with care. My bell's call stirs the soil. \nA heartbeat toll. The faithful rise once more.\"\n- Balabus Arimor"
+  }
+ ],
+ "Greed's Embrace": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/GreedsEmbrace.dds",
+   "text": "Some would question if the risk was worth it.\nThe rest were already dead."
+  }
+ ],
+ "Greentusk": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/Greentusk.dds",
+   "text": "\"By the green tusks of Gorthir were the Eternal dogs repelled,\nsent scurrying back to Sarn with their tails between their legs...\nor else left to feed the soil they dared sully with their conquest.\"\n- Thane Rigwald"
+  }
+ ],
+ "Greymake": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Greymake.dds",
+   "text": "In the end, even heroes fade away."
+  }
+ ],
+ "Grip of Kulemak": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/TokenOfPassage01.dds",
+   "text": "Drink deeply of the Well.\nLet the Abyss coil within."
+  },
+  {
+   "art": "Art/2DItems/Rings/Uniques/TokenOfPassage02.dds",
+   "text": "Drink deeply of the Well.\nLet the Abyss coil within."
+  },
+  {
+   "art": "Art/2DItems/Rings/Uniques/TokenOfPassage03.dds",
+   "text": "Drink deeply of the Well.\nLet the Abyss coil within."
+  },
+  {
+   "art": "Art/2DItems/Rings/Uniques/TokenOfPassage04.dds",
+   "text": "Drink deeply of the Well.\nLet the Abyss coil within."
+  },
+  {
+   "art": "Art/2DItems/Rings/Uniques/TokenOfPassage05.dds",
+   "text": "Drink deeply of the Well.\nLet the Abyss coil within."
+  }
+ ],
+ "Grip of Winter": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/GripOfWinter.dds",
+   "text": "After the eruption, the skies turned grey,\nash began to fall, and a chill set in..."
+  }
+ ],
+ "Guiding Palm": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/GuidingPalmFire.dds",
+   "text": "\"Power of the Red Pyre! Flaming Heart of the Hive!\nI release your burning message to rest here, forevermore.\"\nThe Dreamer declared, casting out the lingering dark embers within him."
+  },
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/GuidingPalmCold.dds",
+   "text": "\"With piercing eyes, you saw through the Stillness.\nUndulating as one, you gloriously covered all in white. \nBut... I can bear you no longer.\"\nThe Dreamer whispered with fogging breath, ice creeping down his hand."
+  },
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/GuidingPalmLightning.dds",
+   "text": "\"Deep in thought, you would tremble the very air before you.\nWreathed in light, you nurtured them all. \nAnd yet... Your nature became you.\"\nThe Dreamer mused with aching heart, as remnants of forking tendrils burst forth."
+  }
+ ],
+ "Guiding Palm of the Eye": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/GuidingPalmCold.dds",
+   "text": "\"With piercing eyes, you saw through the Stillness.\nUndulating as one, you gloriously covered all in white. \nBut... I can bear you no longer.\"\nThe Dreamer whispered with fogging breath, ice creeping down his hand."
+  }
+ ],
+ "Guiding Palm of the Heart": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/GuidingPalmFire.dds",
+   "text": "\"Power of the Red Pyre! Flaming Heart of the Hive!\nI release your burning message to rest here, forevermore.\"\nThe Dreamer declared, casting out the lingering dark embers within him."
+  }
+ ],
+ "Guiding Palm of the Mind": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/GuidingPalmLightning.dds",
+   "text": "\"Deep in thought, you would tremble the very air before you.\nWreathed in light, you nurtured them all. \nAnd yet... Your nature became you.\"\nThe Dreamer mused with aching heart, as remnants of forking tendrils burst forth."
+  }
+ ],
+ "Hand of Weeping Black": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/ArmOfSaresh.dds",
+   "text": "\"I have defied death, bent it to my command.\nYou think me cursed? No. It is you who are plagued\nby a pathetic impermanence that will one day betray you.\"\n- Saresh"
+  }
+ ],
+ "Hand of Wisdom and Action": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/HandOfWisdomAndAction.dds",
+   "text": "She thinks and we act.\nShe acts and we think.\nFragments of the whole that washes clean the skies."
+  }
+ ],
+ "Hateforge": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Hateforge.dds",
+   "text": "The first Karui born on the fringes of the Vaal empire developed a blood fever born of corruption."
+  }
+ ],
+ "Headhunter": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/Headhunter.dds",
+   "text": "\"A man's soul rules from a cavern of bone, learns and\njudges through flesh-born windows. The heart is meat.\nThe head is where the Man is.\"\n- Lavianga, Advisor to Kaom"
+  }
+ ],
+ "Heart of the Well": [
+  {
+   "art": "Art/2DItems/Jewels/Uniques/ApostatesHeart.dds",
+   "text": "Countless souls scream in agonising harmony,\nforever sinking under the weight of the newly dead."
+  }
+ ],
+ "Heartbound Loop": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/HeartboundLoop.dds",
+   "text": "When the axe finally fell, Seryl shared his pain,\nand the last thought that flickered through his\nfading mind was her broken, shattered scream."
+  }
+ ],
+ "Heatshiver": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Heatshiver.dds",
+   "text": "Give of your heated passions.\nGive of your cold resolve.\nYou will be repaid."
+  }
+ ],
+ "Heroic Tragedy": [
+  {
+   "art": "Art/2DItems/Jewels/ExpeditionJewel.dds",
+   "text": "They believed themselves courageous and selfless,\nbut that bravery became the doom at their door."
+  }
+ ],
+ "Hiltless": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Hiltless.dds",
+   "text": "Death marched on Highgate. The Black Sekhema watched,\ntearing blade from hilt. Blood oozed between white\nknuckles. She'd pay any price to stay time's hand."
+  }
+ ],
+ "Hinekora's Sight": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/HinekorasSight.dds",
+   "text": "Remember the past, anticipate the future."
+  }
+ ],
+ "Hinekora's Will": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/HinekorasFarsight.dds",
+   "text": "Unravel the past, weave the future."
+  }
+ ],
+ "Hoghunt": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandMaces/Uniques/Hoghunt.dds",
+   "text": "There was a very clear and delicious\nreason why the Ezomytes chose to\nstop their flight and settle in Phaaryl."
+  }
+ ],
+ "Horns of Brynden": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/HornsOfBrynden.dds",
+   "text": "\"We go to our deaths, brother.\nYet as in life, we go together.\"\n- Brynden of Holten"
+  }
+ ],
+ "Horror's Flight": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/ChokingMists.dds",
+   "text": "If fear doesn't kill you, I will."
+  }
+ ],
+ "Hrimnor's Hymn": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandMaces/Uniques/HrimnorsHymn.dds",
+   "text": "\"The crack of bone, the spray of blood.\nIs there sweeter music?\"\n- Hrimnor of the Ezomytes."
+  }
+ ],
+ "Hyrri's Ire": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/HyrrisIre.dds",
+   "text": "Hyrri loosed a barrage of arrows,\ntipped with a poisoned hatred\nonly oppression can ferment."
+  }
+ ],
+ "Hysseg's Claw": [
+  {
+   "art": "Art/2DItems/Offhand/Talismans/Uniques/HandOfTheClan.dds",
+   "text": "In a time of great need, surrounded by Abyssals,\nthe Wayward Druid came to the Sun Clan's aid.\nIt is a debt they have never forgotten."
+  }
+ ],
+ "Icefang Orbit": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/IcefangOrbit.dds",
+   "text": "Those members of the Brotherhood who employ the venom of \nTrarthan ice snakes must take great care with the volatile substance."
+  }
+ ],
+ "Icetomb": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Icetomb.dds",
+   "text": "When Solaris closes her burning eye\nAt the end of time,\nthe world will perish in ice."
+  }
+ ],
+ "Idle Hands": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/IdleHands.dds",
+   "text": "The devil finds work for idle hands."
+  }
+ ],
+ "Idol of Uldurn": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/IdolOfUldurn.dds",
+   "text": "Worship of house gods was tolerated\nin Oriath, so long as it remained private."
+  }
+ ],
+ "Igniferis": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/Igniferis.dds",
+   "text": "A hearth unyielding, ever warm,\nA light unbroken, endlessly reborn."
+  }
+ ],
+ "Immaculate Adherence": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/ChainsOfAdherence.dds",
+   "text": "To stray is to condemn this world to sin."
+  }
+ ],
+ "Indigon": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Indigon.dds",
+   "text": "Where the body's limits begin,\nthe mind's limits end."
+  }
+ ],
+ "Ingenuity": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/Widowmaker.dds",
+   "text": "Experiments with geomancy taught\nthe Maji more than they ever expected."
+  }
+ ],
+ "Innsmouth": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Innsmouth.dds",
+   "text": "Beyond madness lies inspiration."
+  }
+ ],
+ "Ironbound": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/Ironbound.dds",
+   "text": "Each crest was a Thane's word, bolted to Ivor's bow.\nThey would join the Count's side, or die by his hands."
+  }
+ ],
+ "Irongrasp": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Irongrasp.dds",
+   "text": "We are as one – an extension of his will,\nawash in the blinding light of his Benevolence."
+  }
+ ],
+ "Ironride": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Ironride.dds",
+   "text": "Let the rider's aim be true."
+  }
+ ],
+ "Jarngreipr": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Jarngreipr.dds",
+   "text": "The whispers of the old gods hum through the iron. They demand a hero."
+  }
+ ],
+ "Kalandra's Touch": [
+  {
+   "art": "Art/2DItems/Rings/MirrorRing.dds",
+   "text": "Power is a matter of perspective."
+  }
+ ],
+ "Kaltenhalt": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Kaltenhalt.dds",
+   "text": "Cold, miserable and alone... but alive."
+  }
+ ],
+ "Kaom's Heart": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/KaomsHeart.dds",
+   "text": "The warrior who fears will fall."
+  }
+ ],
+ "Kaom's Roots": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/KaomsRoots.dds",
+   "text": "\"The sky breaks. The wind bends. Water bows before us.\nWe are of earth and fire. When we move, all else stands still.\"\n- Kaom, the Conqueror"
+  }
+ ],
+ "Keelhaul": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/Keelhaul.dds",
+   "text": "As the storm raged, Kishara's crew flung possessions\noverboard in a desperate attempt to appease\nthe Brine King. Kishara alone accepted her fate,\nand willingly gave her body and soul to the depths."
+  }
+ ],
+ "Keeper of the Arc": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/KeeperOfTheArc.dds",
+   "text": "The priests of the Kalguur keep faith through numbers\nand calculation, not unprovable promises."
+  }
+ ],
+ "Killjoy": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Killjoy.dds",
+   "text": "\"Stitches? Wouldn't that defeat the purpose?\" \n- Jeffry, Torturer's Apprentice"
+  }
+ ],
+ "Kitoko's Current": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/GaruksCurrent.dds",
+   "text": "Reality is a puzzle. Ingenuity is power."
+  }
+ ],
+ "Lavianga's Spirits": [
+  {
+   "art": "Art/2DItems/Flasks/Uniques/LaviangasSpirit.dds",
+   "text": "\"How do I cope with what I witnessed on Wraeclast?\nThank the Ancestors! My cup, it overflows.\"\n- Lavianga, former advisor to Kaom"
+  }
+ ],
+ "Leer Cast": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Leercast.dds",
+   "text": "For none of us are as cruel as all of us."
+  }
+ ],
+ "Legionstride": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Legionstride.dds",
+   "text": "A wall of steel and muscle."
+  }
+ ],
+ "Leopold's Applause": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/LeopoldsApplause.dds",
+   "text": "\"Keep smiling. The deepest cut comes not from insults, but from false praise.\""
+  }
+ ],
+ "Levinstone": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/StoneOfOndar.dds",
+   "text": "Highgate held other secrets."
+  }
+ ],
+ "Lifesprig": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Wands/Uniques/Lifesprig.dds",
+   "text": "From the smallest seeds\nTo the tallest redwoods,\nLife endures in Wraeclast."
+  }
+ ],
+ "Lightning Coil": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/LightningCoil.dds",
+   "text": "The world churned during the Great Wasting.\nTawhoa may have stilled the rioting earth,\nbut it was Valako that tamed the broken sky."
+  }
+ ],
+ "Ligurium Talisman": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/LiguriumTalisman.dds",
+   "text": "Healing the soul requires sacrifice."
+  }
+ ],
+ "Liminal Coil": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Wands/Uniques/CoilOfUndoing.dds",
+   "text": "In that moment, Viridi's bones became \nbranches, weaving over the Darkness. \nShe coiled around the nothing, \ntrapping it within her everything."
+  }
+ ],
+ "Lioneye's Glare": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/LioneyesGlare.dds",
+   "text": "\"Kinslayer, you dishonour your own traditions to turn the tide of battle! \nLet us see which is stronger... Karui savagery or the might of the Empire!\"\n- General Marceus Lioneye"
+  }
+ ],
+ "Lochtonial Caress": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/LochtonialCaress.dds",
+   "text": "Why cling to your sanity? It offers you nothing.\nSurrender to me, and I will grant you everything."
+  }
+ ],
+ "Loreweave": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Loreweave.dds",
+   "text": "The collector need not even speak. Each ring\nregaled them with tales of his conquest."
+  }
+ ],
+ "Luminous Pace": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/BatedPace.dds",
+   "text": "Blessed are those who tend the Grove."
+  }
+ ],
+ "Lycosidae": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Lycosa.dds",
+   "text": "A true predator does not chase; It waits."
+  }
+ ],
+ "Mageblood": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/Mageblood.dds",
+   "text": "Rivers of power coursed through their veins.\nNow, that power is yours, for good or ill."
+  }
+ ],
+ "Mahuxotl's Machination": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/MahuxotlsMachination.dds",
+   "text": "The Banished Architect sought to employ the darkest secrets of the Vaal."
+  }
+ ],
+ "Makoto": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Makoto.dds",
+   "text": "A deal was struck. From its unearthly domain, the entity wrapped\ntheir bargain around her blade. But death did not take Aukuna\nthat day. Her blade is restored, its promise yet unfulfilled."
+  }
+ ],
+ "Maligaro's Virtuosity": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/MaligarosVirtuosity.dds",
+   "text": "Maligaro operated effortlessly,\nwith great speed and terrible consequences."
+  }
+ ],
+ "Marohi Erqi": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandMaces/Uniques/MarohiErqi.dds",
+   "text": "\"Drunken Erqi boasted to Tukohama; the God of War\nchallenged him to a clash of strength. Woe to the\nDivine - he should have made it a test of skill!\""
+  }
+ ],
+ "Mask of the Sanguimancer": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/PhantomBlood.dds",
+   "text": "A terror of ancient times, his identity\nremains lost... but his power does not."
+  }
+ ],
+ "Mask of the Stitched Demon": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/MaskOfTheStitchedDemon.dds",
+   "text": "From the flesh of the gods, Xibaqua was born.\nFrom the carnage of Xibaqua, we were born.\nIt is our duty to return to the gods what was once theirs."
+  }
+ ],
+ "Matsya": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/WarStaves/Uniques/Matsya.dds",
+   "text": "In our tales, and in our hearts, the rivers still flow."
+  }
+ ],
+ "Megalomaniac": [
+  {
+   "art": "Art/2DItems/Jewels/DeliriumJewel.dds",
+   "text": "If you're going to act like you're better\nthan everyone else, make sure you are."
+  }
+ ],
+ "Meginord's Girdle": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/MeginordsGirdle.dds",
+   "text": "Kaom's strength was rivaled only by\nthe great Meginord of the north."
+  }
+ ],
+ "Melting Maelstrom": [
+  {
+   "art": "Art/2DItems/Flasks/Uniques/MeltingMaelstrom.dds",
+   "text": "What is life, but a dreamlike spiral of panic?"
+  }
+ ],
+ "Merit of Service": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/MeritOfService.dds",
+   "text": "Lead by example, and you shall never be alone."
+  }
+ ],
+ "Midnight Braid": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/MidnightBraid.dds",
+   "text": "\"Gaius did not reckon on our appetite for rebellion.\nLet him learn that our reserves are endless,\nthat we Ezomytes are stout of spirit and body.\"\n- Thane Rigwald"
+  }
+ ],
+ "Mind of the Council": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/MindOfTheCouncil.dds",
+   "text": "The sky tore asunder, black cleaving upon blue\nThe end of life, of Time, with no escape\nBut they found a fragment, a void, a haven\nAnd there they waited, as it all began again\nDark will, dark knowledge, enemies of Fate\nThey know your mind, because they remember"
+  }
+ ],
+ "Ming's Heart": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/MingsHeart.dds",
+   "text": "Ming slew Tranquillity\nTook Chaos for his wife\nAnd on Her immortal finger\nHe placed his Heart"
+  }
+ ],
+ "Mist Whisper": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/MistWhisper.dds",
+   "text": "Sibilant promises surrounded them in the night.\nAll the travellers had to give him was their devotion..."
+  }
+ ],
+ "Mjölner": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Uniques/Mjolner.dds",
+   "text": "Look the storm in the eye and you will have its respect."
+  }
+ ],
+ "Molten Tenet": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/Infernoclasp.dds",
+   "text": "\"Forged in their flame, tempered by our sands. Through that flux, the\nPact was drawn. All who are bound wear a piece of its promise.\"\n- The Molten Sekhema"
+  }
+ ],
+ "Morior Invictus": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/MoriorInvictus_M.dds",
+   "text": "The Unblinking Eye did not cower and wail.\nThey stood against the end."
+  }
+ ],
+ "Murkshaft": [
+  {
+   "art": "Art/2DItems/Quivers/Uniques/Murkshaft.dds",
+   "text": "\"Boiling frogs isn't for spells, dear. That's a disgusting\nrumour. They're actually for brewing poisons.\"\n- Selassie of the Black Fen"
+  }
+ ],
+ "Myris Uxor": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/MyrisUxor.dds",
+   "text": "The end always comes sooner than we think."
+  }
+ ],
+ "Nascent Hope": [
+  {
+   "art": "Art/2DItems/Charms/Uniques/ThawingUniqueCharm.dds",
+   "text": "\"Even in the face of the Winter of the World,\nlife found a way. The Spirit always provides.\""
+  }
+ ],
+ "Nazir's Judgement": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/WarStaves/Uniques/NazirsJudgement.dds",
+   "text": "The first witch hunter knew one critical tactic:\nnever let your enemy have a clear moment."
+  }
+ ],
+ "Nebuloch": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Uniques/Nebuloch.dds",
+   "text": "They hoped that, trapped in its prison,\nthe creature would age and perish.\nBut time would not touch the fiend."
+  }
+ ],
+ "Necromantle": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Necromantle.dds",
+   "text": "Fueled by the blackness in the hearts of men,\nthe armies of Saresh were just as relentless."
+  }
+ ],
+ "Ngamahu's Chosen": [
+  {
+   "art": "Art/2DItems/Charms/Uniques/RubyUniqueCharm.dds",
+   "text": "Kaom was not known for his restraint."
+  }
+ ],
+ "Nightfall": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/TulShield.dds",
+   "text": "\"Upon plains of endless chill,\nThey Who Never Tire... dominate.\nThey Who Never Surrender... terrify.\n And They Who Lay Beneath... wait for Nightfall.\"\n- Tul, She That Silences"
+  }
+ ],
+ "Nighthowl": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/Nighthowl.dds",
+   "text": "\"To receive the Greatwolf's gift, a price must\nbe paid... and for my people, I will pay it gladly.\"\n- Thane Rigwald"
+  }
+ ],
+ "Nightscale": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Nightscale.dds",
+   "text": "Diamora sings not for hunger, but for longing."
+  }
+ ],
+ "Nightwalker": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Shadowstep.dds",
+   "text": "Balon, son of Ratha, sought the Silent Brotherhood\nand bargained for the secrets of parleying with Prospero. \nHe took these lessons home, offering as recompense \nthe souls of House Azadi's finest assassins."
+  }
+ ],
+ "Nocturne": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Nocturne.dds",
+   "text": "Light and shadow chase eternal,\nbut neither knows the other exists..."
+  }
+ ],
+ "Northpaw": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Northpaw.dds",
+   "text": "Fight with the ferocity of the First Ones."
+  }
+ ],
+ "Oaksworn": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Oaksworn.dds",
+   "text": "The druids swore to protect the Grelwood with their very lives."
+  }
+ ],
+ "Obern's Bastion": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/ObernsBastion.dds",
+   "text": "The storm cannot sway those of sure footing."
+  }
+ ],
+ "Olroth's Resolve": [
+  {
+   "art": "Art/2DItems/Flasks/Uniques/OlrothsResolve.dds",
+   "text": "Olroth the Gallant,\ntireless and true,\nhe fights for me,\nhe fights for you!"
+  }
+ ],
+ "Olrovasara": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Uniques/Olrovasara.dds",
+   "text": "\"True heroes grow stronger in the face of adversity.\"\n- Fourth Tenet of the Knights of the Sun"
+  }
+ ],
+ "Opportunity": [
+  {
+   "art": "Art/2DItems/Flasks/Uniques/TranscendantThirst.dds",
+   "text": "\"Calculations complete, and He is assembled.\nOur immaculate tactics are set in motion.\""
+  }
+ ],
+ "Original Sin": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/OriginalSin.dds",
+   "text": "Innocence rose to godhood not on inspired faith,\nbut on the vilification and hatred of another."
+  }
+ ],
+ "Oro's Sacrifice": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/OrosSacrifice.dds",
+   "text": "Oro stepped forward. The field ahead shifted into a roiling caldera.\nHe took another step. Now, a dozen men lay charred at his feet. \nHe smiled. The stolen flame searing his palms would serve him well."
+  }
+ ],
+ "Painter's Servant": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/PaintersServant.dds",
+   "text": "Bloodshed on the crimson shores,\nlonging for the endless sea.\nTreasures, life, I'd give it all\njust to capture thee."
+  }
+ ],
+ "Pale Sovereign's Demand": [
+  {
+   "art": "Art/2DItems/Jewels/Uniques/ConquerorsDemand.dds",
+   "text": "Her endeavours to halt the Waking Decay demanded blood,\nand the nations fell over themselves to answer her call.\nEach offering was a new thread to unravel the Flaw of Flesh,\nthough treading new ground does result in some failures..."
+  }
+ ],
+ "Palm of the Dreamer": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/OpenPalmOfTheDreamer.dds",
+   "text": "\"We sometimes fail. We sometimes succeed. Who determines one from the other?\nI now know we can never be made One, if we are bore of differing desires.\nAnd yet, I have hope for a new truth. And I will see it... made real.\"\n- The Benevolent Dreamer"
+  }
+ ],
+ "Pariah's Embrace": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/PariahsEmbrace.dds",
+   "text": "His isolation caused him to treasure\ntheir companionship all the more."
+  }
+ ],
+ "Penance": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/VampiricCrossbow.dds",
+   "text": "\"In the name of Avella, Martyr of Dawn, I wield your sin against you!\nMine own soul be damned! I will do whatever it takes to find her.\"\n- Emile of the Dawn Crusade"
+  }
+ ],
+ "Perandus Seal": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/PerandusSeal.dds",
+   "text": "A pact with Prospero always comes at a price."
+  }
+ ],
+ "Perfidy": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Perfidy.dds",
+   "text": "The Trickster God turned the very Day and Night against each other.\nWhat hope have you?"
+  }
+ ],
+ "Periphery": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/Fluttermoth.dds",
+   "text": "As the Maji approached the edge of Nothingness, she strung \nfragments of the Wildwood's carcass together. When she \nnocked her arrow, she pulled upon the elements of life itself."
+  }
+ ],
+ "Pillar of the Caged God": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/WarStaves/Uniques/PillarOfTheCagedGod.dds",
+   "text": "Forged to rule the waves and tide\nDestined to serve the monkey's paw\nStrong as a tower of iron\nDeft as the needle doubt"
+  }
+ ],
+ "Plaguefinger": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Plaguefinger.dds",
+   "text": "Ulcers, scabs, and pocks, the third army makes its claim."
+  }
+ ],
+ "Pledge of Absolution": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/AerisvanesWings.dds",
+   "text": "Salvation is not given, nor bestowed as a blessing.\nIt must be fought for, pursued with a temerity that only\ndesperation yields, lest the world succumb to wickedness."
+  }
+ ],
+ "Polcirkeln": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/Polcirkeln.dds",
+   "text": "I rule the north\nA legacy earned\nTime and time again\nSing Meginord's song!"
+  }
+ ],
+ "Powertread": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Powertread.dds",
+   "text": "The combat stance used by Vaal nobles\nwas as elegant as it was deadly."
+  }
+ ],
+ "Pragmatism": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Pragmatism.dds",
+   "text": "The Wildwood was not Viridi's only gift -\nin time, she bestowed another upon the Maji.\nA shimmering light said to protect its wearer\nagainst the dangers betwixt this realm and the Unlight."
+  }
+ ],
+ "Prayers for Rain": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/PrayersForRain.dds",
+   "text": "In its final era, the roofs of Keth were rife with\nanything and everything that could hold water...\nshould the opportunity arise."
+  }
+ ],
+ "Prism Guardian": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/PrismGuardian.dds",
+   "text": "When blood is paid, the weak think twice."
+  }
+ ],
+ "Prism of Belief": [
+  {
+   "art": "Art/2DItems/Jewels/Uniques/PrismOfBelief.dds",
+   "text": "Entropy can be reversed."
+  }
+ ],
+ "Prized Pain": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/PrizedPain.dds",
+   "text": "Agony brings clarity to those of pure mind."
+  }
+ ],
+ "Quatl's Molt": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/QuatlsMolt.dds",
+   "text": "Once a respected architect, Quatl drew suspicion\nwhen he alone survived a poisoned banquet.\nDesiring such immunity for herself, Atziri decreed\nhe be the vessel upon which all toxins were tested."
+  }
+ ],
+ "Quecholli": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandMaces/Uniques/Quecholli.dds",
+   "text": "\"The finest prosperity grows from the direst\ncarnage. Such is the nature of progress.\"\n- Doryani of the Vaal"
+  }
+ ],
+ "Queen of the Forest": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/QueenOfTheForest.dds",
+   "text": "Shedding away her regal past,\nshe forged a new destiny.\nSacrificing the ephemeral joys of man,\nshe embraced the eternal grasp of nature.\nSeizing her one true wish,\nshe found peace at last."
+  }
+ ],
+ "Quill Rain": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/QuillRain.dds",
+   "text": "\"The rain of a thousand quills that whittle\npresent into past, life into death.\"\n- Rigwald of the Ezomytes"
+  }
+ ],
+ "Radiant Grief": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/RadiantGrief.dds",
+   "text": "No man burns alone."
+  }
+ ],
+ "Rampart Raptor": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/RampartRaptor.dds",
+   "text": "\"His approach to the gate was met with sounding trumpets\nand an unfurling of banners. He never saw it coming.\"\n- anonymous Brotherhood of Silence report"
+  }
+ ],
+ "Rathpith Globe": [
+  {
+   "art": "Art/2DItems/Offhand/Foci/Uniques/RathpithGlobe.dds",
+   "text": "The Vaal emptied their slaves of beating hearts,\nand left a mountain of twitching dead."
+  }
+ ],
+ "Rearguard": [
+  {
+   "art": "Art/2DItems/Quivers/Uniques/Rearguard.dds",
+   "text": "\"It's a rare man that has eyes in the back of his head.\"\n- Kiravi, Vaal Archer"
+  }
+ ],
+ "Redbeak": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/Redbeak.dds",
+   "text": "\"Hear me, great Saqawal! Your skies blacken with the smoke\nof conquest. Lend us the strength to cast off our oppressors,\nso that we warriors of Ezomyr might fly free once more!\"\n- Count Lachlann"
+  }
+ ],
+ "Redblade Banner": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/RedbladeBanner.dds",
+   "text": "Forged in flames of the Molten One's making,\nand imbued with the screams\nof those the caldera claimed."
+  }
+ ],
+ "Redemption": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/TheRedemption.dds",
+   "text": "\"The time has passed for diplomacy!\nIf they will not respect House Azadi, \nthen let them die gloriously... and loudly.\nWe are the masters of the Death Trades!\"\n- Ratha Azadi"
+  }
+ ],
+ "Redflare Conduit": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/RedflareConduit.dds",
+   "text": "Blood-red bolts leapt from subject to soul core\nas Jiquani beheld his latest innovation.\nSuch progress only begat his hunger for power –\nand he would soon grow insatiable."
+  }
+ ],
+ "Reins of the Lord": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/ReinsOfTheLord.dds",
+   "text": "\"My wife, her sons, the city of Sarn – all deserve death. Let their ungrateful blood flow.\nLet the city burn. Drink your fill of their penance. Tonight, we begin anew.\"\n- Emperor Romira Phrecian"
+  }
+ ],
+ "Requiem": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/WarpedHorizon.dds",
+   "text": "\"There is no true death for one such as myself.\nTime ebbs and flows in the direction of my choosing.\nI will sever all that will be from all that has been.\"\n- Zarokh, the Temporal"
+  }
+ ],
+ "Revered Resin": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/ReveredResin.dds",
+   "text": "The sacred sap flows slowly, but surely."
+  }
+ ],
+ "Reverie": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/HuskOfDreams.dds",
+   "text": "\"Do not despair! Give yourself to the woods!\nBecome empty, and the Goddess will find you.\nFrom within her roots... you shall be restored.\"\n- Cirel of Caer Tarth"
+  }
+ ],
+ "Riptide": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSpears/Uniques/Depthcharge.dds",
+   "text": "Pierce the surface. Charge into the depths.\nLet the waters crest and break over you.\nEmerge anew, one with the unstoppable Flow."
+  }
+ ],
+ "Rise of the Phoenix": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/RisenPhoenix.dds",
+   "text": "My bearer shall be guarded by flame,\nfor I am the phoenix, forever radiant in glory."
+  }
+ ],
+ "Rite of Passage": [
+  {
+   "art": "Art/2DItems/Charms/Uniques/GoldenUniqueCharm.dds",
+   "text": "To become a warrior and a hunter, each young\nAzmeri must prove themselves before the Spirit."
+  }
+ ],
+ "Rondel de Ezo": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/RondelDeEzo.dds",
+   "text": "\"Resist for long enough, and your oppressor\nwill lose his will. Then, you've won.\""
+  }
+ ],
+ "Rondel of Fragility": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/RondelOfFragility.dds",
+   "text": "Fanatics are the most dangerous enemy,\nfor they care not for their own survival."
+  }
+ ],
+ "Runeseeker's Call": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Wands/Uniques/RunicDiviner.dds",
+   "text": "Smithed from ancient metal \nwrought from the very stars.\nIt is a means to call upon them, \nfor one capable of wielding it."
+  }
+ ],
+ "Ryslatha's Coil": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/RyslathasCoil.dds",
+   "text": "All creatures have the potential for greatness or unequivocal failure."
+  }
+ ],
+ "Sable Edge": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/ReachOfNight.dds",
+   "text": "\"The slightest caress ruptures the skin, so sharp is its bite.\nSuch wounds should elicit sanguine fountains... but the blade is greedy.\"\n- Rencliffe, Pale Sovereign"
+  }
+ ],
+ "Sacred Flame": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/SacredFlame.dds",
+   "text": "Fire destroys, but fire also purifies.\nLife always springs anew."
+  }
+ ],
+ "Sacrosanctum": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Sacrosanctum.dds",
+   "text": "The Twilight Order rejected the gods, choosing\ninstead to put their faith in each other."
+  }
+ ],
+ "Sadist's Mercy": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Uniques/Murkmaw.dds",
+   "text": "\"You mortals are insidious. You repress your\nevil, or deny it exists. Liars! When I open\nyour heads, that violence floods out.\"\n- The Raven Trickster"
+  }
+ ],
+ "Saffell's Frame": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/SaffelsFrame.dds",
+   "text": "A swift mind solves problems before they occur."
+  }
+ ],
+ "Safrin's Resolve": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/EmberheartSeal.dds",
+   "text": "The Vaal protected those who integrated into their \nculture. Many neighbours became one. Sekhema Safrin \nvowed the Maraketh identity would remain resolute."
+  }
+ ],
+ "Saitha's Spear": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSpears/Uniques/SaithasSpear.dds",
+   "text": "Born in a star of man's own make,\nfused to her hand by her last mistake."
+  }
+ ],
+ "Sands of Silk": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/SandsOfSilk.dds",
+   "text": "\"Be as the sand: ever-shifting. Let no steel befoul your honour.\"\n- Varashta, the Winter Sekhema"
+  }
+ ],
+ "Sandstorm Visage": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/SandstormVisage.dds",
+   "text": "A fell wind brings death."
+  }
+ ],
+ "Sanguine Diviner": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Wands/Uniques/SanguineDiviner.dds",
+   "text": "One way or another, it will find what it seeks."
+  }
+ ],
+ "Sanguis Heroum": [
+  {
+   "art": "Art/2DItems/Charms/Uniques/StaunchingUniqueCharm.dds",
+   "text": "Wraeclast has known too few true heroes.\nIt remembers those that stood in defiance."
+  }
+ ],
+ "Scold's Bridle": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/ScoldsBridle.dds",
+   "text": "\"The sharper the pain, the sharper the mind.\nA curious paradox.\"\n- Shavronne of Umbra"
+  }
+ ],
+ "Screamcatcher": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/Screamcatcher.dds",
+   "text": "\"Capture their fear, their agony... their screams. No method is forbidden.\nWe are to forge a weapon without equal for his Gemling Legion.\nWhatever it takes, Sabine, we must appease Emperor Chitus.\nLest we find ourselves in their stead.\"\n- Inquisitor Maligaro"
+  }
+ ],
+ "Sculpted Suffering": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Uniques/SculptedSuffering.dds",
+   "text": "The Abyssals were created, not born,\nand every moment in the light was agony."
+  }
+ ],
+ "Seed of Cataclysm": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/SeedOfCataclysm.dds",
+   "text": "The dawn of a new era is set into motion"
+  }
+ ],
+ "Seeing Stars": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Uniques/SeeingStars.dds",
+   "text": "Within lies a window."
+  }
+ ],
+ "Serle's Grit": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Uniques/SerlesMasterwork.dds",
+   "text": "A common soldier from a common family kept hammering into the night\nafter each grueling march, his eyes afire with starlight and determination.\nFew suspected that he would one day become the greatest among them."
+  }
+ ],
+ "Serpent's Egg": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/TheSerpentsEgg.dds",
+   "text": "When Kabala the Serpent Queen was banished from Keth,\nthe Sekhemas took a single hostage as punishment."
+  }
+ ],
+ "Serpent's Lesson": [
+  {
+   "art": "Art/2DItems/Offhand/Foci/Uniques/TonesOfFate.dds",
+   "text": "Sinuous, entwined... inextricable."
+  }
+ ],
+ "Seske's Spoon": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Daggers/Uniques/Headscrambler.dds",
+   "text": "An eye peered up at Countess Seske from her soup.\nShe drove her spoon through the waiting girl's hand.\nA wicked curse escaped the girl's tongue. Then she\nand her kind were banished to the Grelwood forevermore."
+  }
+ ],
+ "Seven-League Step": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/SevenLeagueStep.dds",
+   "text": "\"Death can be outrun with these, but beware!\nIn running from death, you may forget to live.\"\n- Icius Perandus, Antiquities Collection, Item 202"
+  }
+ ],
+ "Shackles of the Wretched": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/ShacklesOfTheWretched.dds",
+   "text": "Captivity breeds creativity."
+  }
+ ],
+ "Shankgonne": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Shankgonne.dds",
+   "text": "\"Captain Hiff Greybeard accomplished what nary a Brinerot\ncould: he died of old age. Almost had him a dozen times\nmeself, if it weren't for that damn leg of his... crafty shite...\""
+  }
+ ],
+ "Shattered Moon": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Wands/Uniques/ShatteredMoon.dds",
+   "text": "The sky itself was streaked with blood as Arohongui\ngazed up at the moon that was her birthright. \nWhere once she found comfort, now there was grief...\na roaring absence in her heart that would not heal. "
+  }
+ ],
+ "Shavronne's Satchel": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/ShavronnesSatchel.dds",
+   "text": "Bring mystery to life. Again and again."
+  }
+ ],
+ "Shiversting": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Shiversting.dds",
+   "text": "Hrimnor swung wildly, his blade carving chasms\nout of flesh. Blood bloomed where it had struck, \nbut the rivulets soon hardened to ice, a deathly\nfrost that would not thaw."
+  }
+ ],
+ "Shyaba": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandMaces/Uniques/Shyaba.dds",
+   "text": "Be not deceived by the treachery of men."
+  }
+ ],
+ "Siegebreaker": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/Siegebreaker.dds",
+   "text": "\"The Ezomytes will break under the weight of Eternal supremacy.\nVictory shall be ours... by any means necessary.\"\n- Gaius Sentari"
+  }
+ ],
+ "Sierran Inheritance": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/MutewindSail.dds",
+   "text": "Born among the high peaks, many Mutewind\nlive their entire lives in snow and ice."
+  }
+ ],
+ "Silks of Veneration": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/SilksOfVeneration.dds",
+   "text": "Hallowed Dordalus was cast into the pit as a heretic,\nbut his piety was so great, he would not burn.\nHe rose again, lauded, his faith forever changed...\nbut not the way the Templar believed."
+  }
+ ],
+ "Silver Wolves Heirloom": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/DomhansDespair.dds",
+   "text": "His father's sword felt heavy in Domhan's hands. A blade said to\nonly strike true. But, deceived, Domhan felled his own Captain.\nAs life drained from Oran's eyes, that betrayal bore itself into the steel.\nThe blade would now rend souls, not flesh."
+  }
+ ],
+ "Silverthorne": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Silverthorne.dds",
+   "text": "As a boy, in the arena, Daresso learned to\nfeign weakness to open up a lethal blow."
+  }
+ ],
+ "Sine Aequo": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/SineAequo.dds",
+   "text": "The greatest warrior of his era fought with honour."
+  }
+ ],
+ "Sire of Shards": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/SireOfShards.dds",
+   "text": "That which was broken may yet break."
+  }
+ ],
+ "Skin of the Loyal": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/SkinOfTheLoyal.dds",
+   "text": "We happily give our limbs.\nA net woven to keep safe the bones of the Lords."
+  }
+ ],
+ "Skysliver": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSpears/Uniques/Skysliver.dds",
+   "text": "Heads fall to the sand, just as the star fell from the sky"
+  }
+ ],
+ "Slivertongue": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/Slivertongue.dds",
+   "text": "A hundred blind heads, each seeking the taste of prey on the air."
+  }
+ ],
+ "Snakebite": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Snakebite.dds",
+   "text": "As the serpent shuns thought,\nIt shuns fear.\nIt strikes with the speed of wrath\nAnd the skill of compulsion."
+  }
+ ],
+ "Snakepit": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/Snakepit.dds",
+   "text": "They wrap around you until your blood turns as cold as theirs."
+  }
+ ],
+ "Solerai's Radiance": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/SoleraisRadiance.dds",
+   "text": "\"When we first saw the Sun, our eyes were not above,\nbut on her. She was the burning heart of fury, and the\ndead turned to flee. We drove them beneath for all time.\""
+  }
+ ],
+ "Solus Ipse": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/SolusIpse.dds",
+   "text": "One warrior alone survived to face the Arbiter."
+  }
+ ],
+ "Sorrowshroud": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Sorrowshroud.dds",
+   "text": "He waded deeper, wrapping grief like a cloak around his throat.\nThere, in the water between worlds, the Perandus found himself."
+  }
+ ],
+ "Soul Mantle": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/SoulMantle.dds",
+   "text": "The greatest mistakes cause suffering\nlong after they have been made"
+  }
+ ],
+ "Soul Tether": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/SoulTether.dds",
+   "text": "Vaal bloodpriests were among the earliest intellectuals on record.\nIt was they who found that a newly freed soul would\ndesperately cling to any other source of life."
+  }
+ ],
+ "Spinehail": [
+  {
+   "art": "Art/2DItems/Quivers/Uniques/Spinehail.dds",
+   "text": "Aggrieved by the loss of her children, Asinia hounded those responsible\nuntil the war's end. She could not know who had struck the killing blow,\nand so she tore out the spine of each and every person she considered\nsuspicious, determined to make examples of them one and all."
+  }
+ ],
+ "Spire of Ire": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSpears/Uniques/SpireOfIre.dds",
+   "text": "The spear was specially forged to assassinate Voll,\nbut Maligaro never got a chance to use it..."
+  }
+ ],
+ "Spiteful Floret": [
+  {
+   "art": "Art/2DItems/Offhand/Talismans/Uniques/CrimsonChrysalis.dds",
+   "text": "If you see the blushing tree of the northern woods,\nremember: \"Blossoms of red, the tree's been fed.\nBlossoms of white, prepare for a fight.\""
+  }
+ ],
+ "Splinter of Lorrata": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSpears/Uniques/SplinterOfLorrata.dds",
+   "text": "The Baleful Gem's corruption lingers still..."
+  }
+ ],
+ "Splinterheart": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/Splinterheart.dds",
+   "text": "The forests of the Vastiri held many secrets\nmystical and dark. Men learned not to wander,\nlest they return with a strange new purpose."
+  }
+ ],
+ "Split Personality": [
+  {
+   "art": "Art/2DItems/Jewels/Uniques/SplitPersonality.dds",
+   "text": "\"Try on another life. See how it fits. You'll\nfind that your one life is utterly inadequate.\"\n- He of Many Names and Many Faces"
+  }
+ ],
+ "Stalwart Ode": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Mageguard.dds",
+   "text": "\"Too many of our own have succumbed to the temptations of\nCorruption. My dearest Baran, in your honour, I protect\nthat oath which lesser Templars would forsake.\"\n- Landren, the Devout"
+  }
+ ],
+ "Starkonja's Head": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/StarkonjasHead.dds",
+   "text": "There was no hero made out of Starkonja's death,\nbut merely a long sleep made eternal."
+  }
+ ],
+ "Stone of Lazhwar": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/StoneOfLazhwar.dds",
+   "text": "You are slow, foolish and ignorant.\nI am not."
+  }
+ ],
+ "Strugglescream": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/DeliriumAmulet.dds",
+   "text": "There is no light at the end of this inner strife,\nbut the shadows eventually become home."
+  }
+ ],
+ "Sunsplinter": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Sunsplinter.dds",
+   "text": "\"Lundara held back the hordes, while Solerai rose to split the sky.\nWith a single stroke, she ended the Winter of the World.\"\n- Wranga, tale-woman of the Wahida akhara"
+  }
+ ],
+ "Surefooted Sigil": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/SurefootedSigil.dds",
+   "text": "Natural grace is born, not earned."
+  }
+ ],
+ "Surge of the Tide": [
+  {
+   "art": "Art/2DItems/Offhand/Talismans/Uniques/TawhoasDominion.dds",
+   "text": "\"A traditional hatungo does not carry an axe,\nit is true. But as Narumoa showed us, there\nare many ways to crush one's enemy...\""
+  }
+ ],
+ "Svalinn": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Svalinn.dds",
+   "text": "The priests found the Great Shield the night it fell to Middengard,\nbut it was the smiths who delved into the secrets it held."
+  }
+ ],
+ "Sylvan's Effigy": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/Packleader.dds",
+   "text": "Darkness howls through ancient bones, a wistful cry\non hollow winds. The moon listens. The pack gathers."
+  }
+ ],
+ "Tabula Rasa": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TabulaRasa.dds",
+   "text": ""
+  }
+ ],
+ "Tangletongue": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSpears/Uniques/Tangletongue.dds",
+   "text": "\"In the hands of Orbala, it made a god bleed.\"\n- Wranga, tale-woman of the Wahida akhara"
+  }
+ ],
+ "Taryn's Shiver": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/TarynsShiver.dds",
+   "text": "Shed by the winged beast of night,\nA scaly frost-encrusted thorn.\nAll who feel its wintry light\nShiver in pain at the frozen dawn."
+  }
+ ],
+ "Temporalis": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/PilgrimsImage.dds",
+   "text": "The final element the tale-women\nmastered was Time itself."
+  }
+ ],
+ "Tetzlapokal's Desire": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TetzlapokalsDesire.dds",
+   "text": "A faith born of flesh."
+  }
+ ],
+ "The Adorned": [
+  {
+   "art": "Art/2DItems/Jewels/TrialmasterJewel.dds",
+   "text": "At their height, the Vaal glittered under the sun.\nA decade, a century, an aeon of prosperity...\nnow nothing more than a passing wonder."
+  }
+ ],
+ "The Anvil": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/TheAnvil.dds",
+   "text": "Forge your Perseverance on the Anvil of Faith."
+  }
+ ],
+ "The Auspex": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/The Auspex.dds",
+   "text": "\"The boy is a bad omen,\" he cried. \"Ravens gather\nbefore him!\" That night, a new raven appeared, and\nshadowed the Auspex for the rest of his days."
+  }
+ ],
+ "The Barrow Dweller": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TheBarrowDweller.dds",
+   "text": "In the mists they dwell,\nforever hungry,\nforever cold."
+  }
+ ],
+ "The Biting Gale": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Kingsguard.dds",
+   "text": "The caravan swayed over uneven snow. Iyaad turned his gaze\ntowards the mountains. His grandfather descended those \npeaks, in this very armour. Those Mutewind were\nnow the greatest threat to safe passage."
+  }
+ ],
+ "The Black Cat": [
+  {
+   "art": "Art/2DItems/Charms/Uniques/GroundingUniqueCharm.dds",
+   "text": "The most beloved member of every Brinerot crew\nis the one that refuses to do any actual work."
+  }
+ ],
+ "The Black Doubt": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TheBlackDoubt.dds",
+   "text": "Suspicion is a sinister shadow slithering in the soul."
+  }
+ ],
+ "The Black Insignia": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/TheBlackCrest.dds",
+   "text": "Brinerot pirates live in a perpetual blaze of glory,\npushing their luck right to the end."
+  }
+ ],
+ "The Blood Thorn": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/WarStaves/Uniques/TheBloodThorn.dds",
+   "text": "Touch not the thorn, for only blood and pain await."
+  }
+ ],
+ "The Brass Dome": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/BrassDome.dds",
+   "text": "The turtle's shell one day becomes its tomb."
+  }
+ ],
+ "The Bringer of Rain": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/BringerOfRain.dds",
+   "text": "\"What lies beneath your feet?!\"\n\"Sacred ground, watered with tears of blood!\""
+  }
+ ],
+ "The Burden of Shadows": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/BurdenOfShadows.dds",
+   "text": "Nothingness is loathe to relinquish its grip.\nEvery moment is a struggle to exist."
+  }
+ ],
+ "The Burrower": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/TheBurrower.dds",
+   "text": "It coils deeper and deeper\nIt slithers between thoughts\nIt lies beneath the valley\nIt lies in our minds"
+  }
+ ],
+ "The Celestial Brace": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/TheCelestialBrace.dds",
+   "text": "The role of Royal Protector was once a proud tradition under Aldur,\nnow a dubious distinction under Cadigan. To be assigned\nto Aldur's protection was an honour without equal;\nassignment to Cadigan's is a death sentence draped in silk. "
+  }
+ ],
+ "The Coming Calamity": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TheComingCalamity.dds",
+   "text": "Whiff of cold, tiny spark, faintest flicker in the dark.\nEmbers swirl, ice takes form, sky exposed - Death's perfect storm.\nFrost and thunder, flames shine bright, ruin walks the land tonight.\nBy your hand they dance and bend, wield them and brook no end."
+  }
+ ],
+ "The Covenant": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TheCovenant.dds",
+   "text": "My Soul is your Strength\nMy Price is your Blood"
+  }
+ ],
+ "The Dark Defiler": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/DarkDefiler.dds",
+   "text": "Rare is the Necromancer who leads\nhis undead armies from the front."
+  }
+ ],
+ "The Deepest Tower": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/TheDeepestTower.dds",
+   "text": "Death crawls in darkness, closer than we think."
+  }
+ ],
+ "The Devouring Diadem": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/DevouringDiadem.dds",
+   "text": "The spirit hungers for the flesh."
+  }
+ ],
+ "The Empty Roar": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandMaces/Uniques/TheEmptyRoar.dds",
+   "text": "Secrecy and silence are powers all their own."
+  }
+ ],
+ "The Eternal Spark": [
+  {
+   "art": "Art/2DItems/Offhand/Foci/Uniques/EternalSpark.dds",
+   "text": "A flash of blue, a stormcloud's kiss,\nher motionless dance the pulse of bliss"
+  }
+ ],
+ "The Everlasting Gaze": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/TheEverlastingGaze.dds",
+   "text": "What they saw was what they believed, and\nthey believed Lunaris had not abandoned them."
+  }
+ ],
+ "The Fall of the Axe": [
+  {
+   "art": "Art/2DItems/Charms/Uniques/SilverUniqueCharm.dds",
+   "text": "\"When the headsman's blade swings,\nyour last moments stretch to eternity.\"\n- Vorm, the Twice-Pardoned"
+  }
+ ],
+ "The Fallen Formation": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/FallenFormation.dds",
+   "text": "\"Forgive me, brothers. I could not carry you all.\nI shall bear the imperial blades that took your lives,\nuntil the Empire has paid for every one of them!\"\n- Artair, Commander of the Ogham Rebellion"
+  }
+ ],
+ "The Flame of Hope": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/TheFlameOfHope.dds",
+   "text": "\"So long as a single flame flickers, our akhara lives.\nAnd when there is nothing left to give to the fire,\nwe shall burn the enemy for warmth!\"\n- Varashta, the Winter Sekhema"
+  }
+ ],
+ "The Flesh Poppet": [
+  {
+   "art": "Art/2DItems/Offhand/Talismans/Uniques/TheSkinThief.dds",
+   "text": "Long ago, the witches of the Azak Tribe learned\nhow to tap into the flow of Vivid lifeforce to\n'cooperate' with their enemies... forcefully."
+  }
+ ],
+ "The Gnashing Sash": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/GnashingSash.dds",
+   "text": "\"Ghorr knows only hunger, only ravenous feasting.\nIt will consume all that lives, and more!\"\n- Rantings of a Templar prisoner, page fourteen"
+  }
+ ],
+ "The Hallowed Monarch": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/TheHallowedMonarch.dds",
+   "text": "\"A true emperor leads from the front. He does not cower\nbehind his walls, or sit idle by the hearth. He is himself\nthe bellows... the wind that fans the flames of fealty.\"\n- High Templar Voll"
+  }
+ ],
+ "The Hammer of Faith": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandMaces/Uniques/HammerOfTheChurch.dds",
+   "text": "The secret Order endured by publicly\npraying however the Templars demanded.\nOne day, justice would fall upon them..."
+  }
+ ],
+ "The Hollow Mask": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/MaskOfTheHollow.dds",
+   "text": "The roots burrow deeper, unveiling the wood's bounty..."
+  }
+ ],
+ "The Honoured Dead": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/DevotionHelm.dds",
+   "text": "\"Look upon this helm. Your predecessor wore it with pride,\nknowing that to die in service of his king would be the highest\nof honours... and die he did. May you be so lucky.\"\n- King Cadigan IV"
+  }
+ ],
+ "The Infinite Pursuit": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/TheInfinitePursuit.dds",
+   "text": "Across emerald seas, over towering mountains, through \nthe endless sands, Uul-Netol followed him. A hundred\nthousand bones left in the wake of her weeping flesh."
+  }
+ ],
+ "The Knight-errant": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/KnightErrant.dds",
+   "text": "Some search forever for their path."
+  }
+ ],
+ "The Last Lament": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/TheGrandDesign.dds",
+   "text": "\"And here we shall remain... \ntrapped in our symphony of eternal anguish.\nArtist and Composer, their fates entwined for all of time.\"\n- Adamantia Brektov, the Composer\n"
+  }
+ ],
+ "The Lethal Draw": [
+  {
+   "art": "Art/2DItems/Quivers/Uniques/TheLethalDraw.dds",
+   "text": "Life and death ooze from the same sap."
+  }
+ ],
+ "The Leviathan": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TheLeviathan.dds",
+   "text": "Forged from the scales of that great beast, presumed\nimmortal, until Valako's lightning pierced its hide."
+  }
+ ],
+ "The Mutable Star": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/MutableStar.dds",
+   "text": "Through every great purge, and every fiery inquisition,\nthe Twilight Order endured in secret."
+  }
+ ],
+ "The Ordained": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSpears/Uniques/TheOrdained.dds",
+   "text": "May the Lightless drown in the violence of His devotion."
+  }
+ ],
+ "The Pandemonius": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/ThePandemonius.dds",
+   "text": "A single moment sets in motion an eternal fall,\nbeneath which all are buried."
+  }
+ ],
+ "The Prisoner's Manacles": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/PrisonersManacles.dds",
+   "text": "Only once did Maligaro wonder if he'd gone too far.\nHis greatest success took three entire legions to capture."
+  }
+ ],
+ "The Rat Cage": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TheRatCage.dds",
+   "text": "The truth lies inside every man, if you dig around. \nMany a confession was found in the bowels of Axiom."
+  }
+ ],
+ "The Raven's Flock": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/RoostOfTheRavenKing.dds",
+   "text": "\"Where the boy went, ravens gathered,\nfeasting on misery. His vile influence\nspread, swift as the carnage they wrought.\""
+  }
+ ],
+ "The Road Warrior": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TheRoadWarrior.dds",
+   "text": "That most legendary caravan bandit had\none rule: never let them see you flinch."
+  }
+ ],
+ "The Sands of Time": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/TheSandsOfTime.dds",
+   "text": "A future of untold power and doom opened\nbefore Zarokh in that moment. He realised\nthere was not one Time, but many..."
+  }
+ ],
+ "The Searing Touch": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/SearingTouch.dds",
+   "text": "Burn to cinders, scar and maim,\nRule a world, bathed in flame."
+  }
+ ],
+ "The Sentry": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/WarStaves/Uniques/TheSentry.dds",
+   "text": "The night Draven attacked,\nErian was asleep at his post."
+  }
+ ],
+ "The Smiling Knight": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/TheSmilingKnight.dds",
+   "text": "He never spoke a word. His opponents imagined\ntheir own personal mockeries, most cruel."
+  }
+ ],
+ "The Sunken Vessel": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TheSunkenVessel.dds",
+   "text": "\"What are you lot looking at? We're\nunder fire! Get to your stations!\"\n- Captain Sventura, the Unlucky"
+  }
+ ],
+ "The Surrender": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/TheSurrender.dds",
+   "text": "Our hearts cry out\nbut are silenced by our flesh\nand so we give up our flesh."
+  }
+ ],
+ "The Taming": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/TheTaming.dds",
+   "text": "\"Moon after moon did Berek make fools\nOf the great and Untamed Three\nUntil malice for a Brother\nSlew the hatred of the Other\nAnd Berek did hunt\nAlone and free.\"\n- Berek and the Untamed"
+  }
+ ],
+ "The Thaumic Draw": [
+  {
+   "art": "Art/2DItems/Quivers/Uniques/TheThaumicDraw.dds",
+   "text": "The mage's soul was condemned, though not to a barya.\nThe Sekhema performed the ritual. For his heinous crimes,\nJavad would serve the akhara against the Lightless. His anguish\nsoared with every arrow as though borne on the wings of a storm."
+  }
+ ],
+ "The Three Dragons": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/TheThreeDragons.dds",
+   "text": "\"The ice seared his naked feet\nAs the lightning stilled his heart,\nBut it was the flames upon his lover's face\nThat roused him to vengeance.\"\n- From 'The Three Dragons' by Victario of Sarn"
+  }
+ ],
+ "The Unborn Lich": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/KulemaksBirth.dds",
+   "text": "In ghastly pits beneath the world,\nKulemak grows countless new bodies,\neach more powerful than the last.\nNot all of his abominations survive."
+  }
+ ],
+ "The Unleashed": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Endurfaedyr.dds",
+   "text": "His latent potential unleashed itself, a beast\nbursting from its shackles. Each strike of Farrow's\nhammer rang out a song for the First Ones."
+  }
+ ],
+ "The Vertex": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/TheVertex.dds",
+   "text": "\"A queen should be seen, admired, but never touched.\"\n- Atziri, Queen of the Vaal"
+  }
+ ],
+ "The Vile Knight": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/TheVileKnight.dds",
+   "text": "Familiarity breeds contempt."
+  }
+ ],
+ "The Wailing Wall": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/TheWailingWall.dds",
+   "text": "Some stories are never told."
+  }
+ ],
+ "The Wanderer": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TheWanderer.dds",
+   "text": "\"See how men of small ambition cling to the borders\nof their parchment? The uncharted beyond – that is\nwhere you will find me, drawing new edges to the world.\"\n- Serle, c. 399 BIC"
+  }
+ ],
+ "The Watcher in the Dark": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/ScullStaff.dds",
+   "text": "With Kulemak destroyed and the Abyssals defeated, the\nMaster Below All could do nothing but wait... and plan.\nAs the cold crept in, an age of gods and heroes began."
+  }
+ ],
+ "The Whispering Ice": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Staves/Uniques/WhisperingIce.dds",
+   "text": "\"From what beast you derived, we can only fathom.\nAye, you of living ice, rotting gill, and untold nightmare!\nWe Brinerot return ye to the sea.\"\n- Weylam Roth\n"
+  }
+ ],
+ "The Wicked Quill": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Wands/Uniques/TheWickedQuill.dds",
+   "text": "With a flick of the finger, their fates are written,\nthe pages torn to a million pieces."
+  }
+ ],
+ "Thief's Torment": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/ThiefsTorment.dds",
+   "text": "The ring I stole,\nMy finger they took,\nA shrouded mind,\nCut their curses short,\nAs I drained their spirit\nAnd stole their soul.\nA blessing is often a curse."
+  }
+ ],
+ "Threaded Light": [
+  {
+   "art": "Art/2DItems/Offhand/Foci/Uniques/ThreadedLight.dds",
+   "text": "A gift, a braid, of golden hair.\nThe war, forgotten.\nThe reason, remembered."
+  }
+ ],
+ "Thrillsteel": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/Thrillsteel.dds",
+   "text": "We may fight, and we may die, but in these\nmoments of blood and battle, we truly live."
+  }
+ ],
+ "Thunderfist": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Thunderfist.dds",
+   "text": "The roar of the heavens\nStrikes more than fear\nInto the hearts of Man"
+  }
+ ],
+ "Thunderstep": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/ThunderousSilence.dds",
+   "text": "Radya descended upon them, a raging tempest. The impact was heard\nacross the Vastiri. The thieves' bodies splayed across a crater of\nsand, her storm clouds dispersing as fast as they'd formed."
+  }
+ ],
+ "Tidebreaker": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandMaces/Uniques/Tidebreaker.dds",
+   "text": "The sea strikes the rock relentlessly.\nWhether in one day or in ten thousand years,\neventually the rock will crumble,\nand the Brine King's domain will grow."
+  }
+ ],
+ "Titanrot Cataphract": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TitanrotCataphract.dds",
+   "text": "Not the sound of thunder on the wind, but the\nrhoaback riders—death charging from the sands. "
+  }
+ ],
+ "Torchoak Step": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/TorchoakStep.dds",
+   "text": "\"Below the volcano stood an ancient grove. Every year, the\ngrove burned. Molten sap flowed as tears, shaping the bark.\nUntil one day, the bark broke free, alight with vengeful fire.\"\n- Tawhanuku of the Hinekora Tribe"
+  }
+ ],
+ "Trampletoe": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Trampletoe.dds",
+   "text": "The truly mighty are never outnumbered."
+  }
+ ],
+ "Treefingers": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/Treefingers.dds",
+   "text": "The largest beings on Wraeclast\nare not flesh and blood."
+  }
+ ],
+ "Trenchtimbre": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Uniques/Trenchtimbre.dds",
+   "text": "Ezomyte loyalty was not given to distant leaders.\nIt was earned by comrades in arms."
+  }
+ ],
+ "Trephina": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandMaces/Uniques/Trephina.dds",
+   "text": "The art of surgery advances one mistake at a time."
+  }
+ ],
+ "Twisted Empyrean": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/TwoHandMaces/Uniques/SpiderVerisiumMaul.dds",
+   "text": "Infinite mutations over endless eons borne upon it in a singular moment."
+  }
+ ],
+ "Tyranny's Grip": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandSpears/Uniques/ArmsLength.dds",
+   "text": "The might of the Eternal Empire was formidable,\nbut rebels of every culture stood together as one."
+  }
+ ],
+ "Uhtred's Chalice": [
+  {
+   "art": "Art/2DItems/Flasks/Uniques/UhtredsLegacy.dds",
+   "text": "Uhtred drank. Verisium burned through his veins.\nHe gazed at death's face. With all his strength,\nhe turned instead to the stars, and witnessed Truth."
+  }
+ ],
+ "Umbilicus Immortalis": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/UmbilicusImmortalis.dds",
+   "text": "\"The power of rebirth rivals that of immortality.\"\n- Icius Perandus, Antiquities Collection, Item 3"
+  }
+ ],
+ "Undying Hate": [
+  {
+   "art": "Art/2DItems/Jewels/Uniques/UndyingHatred.dds",
+   "text": "They believed themselves driven by necessity,\nbut that desperation made them monstrous."
+  }
+ ],
+ "Ungil's Harmony": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/UngilsHarmony.dds",
+   "text": "Gentle anger, raging calm."
+  }
+ ],
+ "Valako's Roar": [
+  {
+   "art": "Art/2DItems/Charms/Uniques/TopazUniqueCharm.dds",
+   "text": "The sea swells, the sky thunders; two ships tilt at odds.\nFlashes of light show only swinging axes... and a grin."
+  }
+ ],
+ "Valako's Vice": [
+  {
+   "art": "Art/2DItems/Armours/Gloves/Uniques/ValakosVice.dds",
+   "text": "Unlike the other gods, when he was born from the volcano,\nValako rode the clouds of ash into the thundering sky."
+  }
+ ],
+ "Veil of the Night": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/VeilOfTheNight.dds",
+   "text": "The seeds of greatness are planted in darkness,\nWatered by suffering,\nTended by desperation,\nAnd bloom steel flowers of victory."
+  }
+ ],
+ "Veilpiercer": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/Veilpiercer.dds",
+   "text": "The tribe revelled wildly, unaware that each fruit \nthey ate further bound their continuity to the fog's. \nIn time, the merest touch could break their reality."
+  }
+ ],
+ "Venopuncture": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/Venopuncture.dds",
+   "text": "There is a way to survive the bite of an ice snake,\nbut few have the resolve to attempt it."
+  }
+ ],
+ "Ventor's Gamble": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/VentorsGamble.dds",
+   "text": "In a blaze of glory,\nAn anomaly defying all odds\nThe \"unkillable\" beast met the divine\nAnd Ventor met his latest trophy."
+  }
+ ],
+ "Vestige of Darkness": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/CrownOfTheWendigo.dds",
+   "text": "\"Your covetous hands bring the Unlight\never closer to consuming your realm.\""
+  }
+ ],
+ "Vigilant View": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/VigilantView.dds",
+   "text": "The warriors of the Unblinking Eye moved\ntogether as one, shoulder to shoulder."
+  }
+ ],
+ "Vile Communion": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/VileCommunion.dds",
+   "text": "The Sanguar drank of his victim only as much as was needed.\nThe victim begged for death, but no reprieve came. Instead,\nthe Sanguar fed them, watered them, and bestowed upon them\na regenerative gift – so that they could be devoured again and again."
+  }
+ ],
+ "Viper's Pledge": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Daggers/Uniques/TheRiver.dds",
+   "text": "The blade wove a river through her flesh, \nand with each serpentine twist, Napuatzi relished the pain.\nThere could be no clearer sign of her devotion to the Queen."
+  }
+ ],
+ "Vis Mortis": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/VisMortis.dds",
+   "text": "Reap what others have sown\nMuster them from their graves\nParade them for your pleasure\nZealots in mortis enslaved"
+  }
+ ],
+ "Visage of Ayah": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/VisageOfAyah.dds",
+   "text": "Tale-women do not fight as dekharas.\nThey command a power all their own."
+  }
+ ],
+ "Voices": [
+  {
+   "art": "Art/2DItems/Jewels/Uniques/Voices.dds",
+   "text": "Only a madman would ignore a god's instructions."
+  }
+ ],
+ "Voll's Protector": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/VollsProtector.dds",
+   "text": "Although a great leader during the war,\nVoll proved disastrous in times of peace."
+  }
+ ],
+ "Voltaxic Rift": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/VoltaxicRift.dds",
+   "text": "The eldritch storm descended upon us, and bruised lightning\nrained down. Metal withered and flesh melted before its\narcane power. There was no escape, no shelter. Only despair."
+  }
+ ],
+ "Vow of Naoma": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/TheDancingMirage.dds",
+   "text": "\"Fear not, sweet Naoma. I will return to you someday...\nand with me, a fortune to last all eternity.\nThe Winter Sekhema will regret spurning your kind.\nAnd then we shall dance beneath the sun once more.\"\n- Zarokh"
+  }
+ ],
+ "Waistgate": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/Waistgate.dds",
+   "text": "Clever artifice is not always complex."
+  }
+ ],
+ "Wake of Destruction": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/WakeOfDestruction.dds",
+   "text": "Tempest's power given form,\nFlee before the walking storm."
+  }
+ ],
+ "Wandering Reliquary": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/WanderingReliquary.dds",
+   "text": "Knowing she could outlast any opponent,\nWrashmin fought not to win, but to delay."
+  }
+ ],
+ "Wanderlust": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Wanderlust.dds",
+   "text": "All the world is my home."
+  }
+ ],
+ "Waveshaper": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/Waveshaper.dds",
+   "text": "\"Move in ways your enemy does not expect.\nConfuse them with elegance and grace.\nThey'll never see the axe coming.\"\n- Rakiata, Chieftain of the Tasalio Tribe"
+  }
+ ],
+ "Whisper of the Brotherhood": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/WhisperOfTheBrotherhood.dds",
+   "text": "Forged by the last remaining brother\nto return all that was once given."
+  }
+ ],
+ "Widow's Reign": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/WidowsReign.dds",
+   "text": "That day, both the Unblinking Eye and\ntheir enemies stood in silence. That day,\nthe sky was clear, but it was raining."
+  }
+ ],
+ "Widowhail": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/Widowhail.dds",
+   "text": "\"I loosed a volley of arrows into the heart of the man\nwho slew my beloved. There was no satisfaction, no\nhealing, no revenge. There was only... emptiness.\""
+  }
+ ],
+ "Window to Paradise": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/WindowToParadise.dds",
+   "text": "\"Beyond fire, blood, and nightmare,\nthe Saviour will build Utopia.\""
+  }
+ ],
+ "Windripper": [
+  {
+   "art": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Uniques/Windripper.dds",
+   "text": "Coming soon"
+  }
+ ],
+ "Windscream": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Windscream.dds",
+   "text": "The mocking wind, a shielding spell,\nThe haunting screams, a maddening hell"
+  }
+ ],
+ "Wings of Caelyn": [
+  {
+   "art": "Art/2DItems/Armours/Helmets/Uniques/WingsOfCaelyn.dds",
+   "text": "\"If we are to die, then let us die\nwith Eternal corpses piled at our feet.\"\n- Caelyn of Holten"
+  }
+ ],
+ "Winter's Bite": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/Daggers/Uniques/Nevermelt.dds",
+   "text": "His blade found the space between her ribs, and with a final thrust,\nhe pierced her heart... yet no deathrattle followed. Instead, Beira only\ncackled. The dagger turned an icy white, and its wielder watched\nin horror as a paralytic frost crept its way up his arm.\n"
+  }
+ ],
+ "Wondertrap": [
+  {
+   "art": "Art/2DItems/Armours/Boots/Uniques/Wondertrap.dds",
+   "text": "Wonders abound at death's door."
+  }
+ ],
+ "Wulfsbane": [
+  {
+   "art": "Art/2DItems/Offhand/Shields/Uniques/Wulfsbane.dds",
+   "text": "The Counts of Ogham share a\nlegacy of cunning and power."
+  }
+ ],
+ "Wylund's Stake": [
+  {
+   "art": "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Uniques/TheStake.dds",
+   "text": "Shaped metal never forgets the forge."
+  }
+ ],
+ "Xoph's Blood": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/XophsBlood.dds",
+   "text": "We are his blood.\nThrough us he carries his burning message."
+  }
+ ],
+ "Yoke of Suffering": [
+  {
+   "art": "Art/2DItems/Amulets/Uniques/YokeOfSuffering.dds",
+   "text": "Let the unrepentant be dragged ever downwards by the weight of their sins."
+  }
+ ],
+ "Yriel's Fostering": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/YrielsFostering.dds",
+   "text": "Feed a beast and it will not hunt.\nProtect it and it will not fight.\nFerocity must be learned, not taught.\nIt is suffering that forges the greatest warriors."
+  }
+ ],
+ "Zaida's Longevity": [
+  {
+   "art": "Art/2DItems/Rings/Uniques/StormforgedSeal.dds",
+   "text": "The relative peace under the fledgling Empire saw\nthe first Sekhema to choose, in her resplendent age and\nwisdom, to step down. The role of Zaitema was born."
+  }
+ ],
+ "Zalatl's Ire": [
+  {
+   "art": "Art/2DItems/Offhand/Talismans/Uniques/VaalWolfTalisman.dds",
+   "text": "The subject lay whimpering on the table, begging for reprieve.\nIts skin was peeled back, its eyes gouged, its bones shattered.\nZalatl administered another dose, and the wholly reforged creature\nhowled with unbound ferocity, its veins coursing with Corruption."
+  }
+ ],
+ "Zerphi's Genesis": [
+  {
+   "art": "Art/2DItems/Belts/Uniques/ZerphisGenesis.dds",
+   "text": "A horrific contagion spawned pustules across Zerphi's victims,\nyet left him unscathed. Witnessing such stolen vitality,\n Atziri awoke to her own lust for immortality."
+  }
+ ],
+ "Zerphi's Serape": [
+  {
+   "art": "Art/2DItems/Armours/BodyArmours/Uniques/ZerphisSerape.dds",
+   "text": "Mortality is a curse.\nThe cure is simple."
+  }
+ ]
+}

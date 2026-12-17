@@ -249,7 +249,9 @@ Everything is drawn in WebGL2 with float precision and dithered once at the
   (`src/lib/likeness.ts`), made once and cached. Its name is its
   archetype's next (`endgameName`): the curated ones first, then epithets
   and places composed; its sigil and ornament its archetype's zone's
-  (`emblemOf`).
+  (`emblemOf`): the sigil that zone's second best drawing the first time
+  the archetype comes round, its third the next, in turn (`sigilOf`,
+  `RANKED` in `src/lib/zoneSigils.ts`; the zone itself shows its best).
   From a zone's 6th depth to the next one's 1st, five depths, the scene
   turns into the next (`strataAt`, `turnInto`; `TURN_FROM`,
   `TURN_DEPTHS`), the turn coming a fifth a depth to the zone's 8th, a
@@ -624,7 +626,9 @@ Item names and art are scraped from poe2db.tw
 ([uniques](https://poe2db.tw/us/Unique_item),
 [lineage supports](https://poe2db.tw/us/Lineage_Supports)) and committed to
 the repo (`src/data/items.json` and `art-source/items/`), so the game doesn't
-depend on poe2db being up.
+depend on poe2db being up. A lineage support's group is its attribute
+(Strength, Dexterity, Intelligence: the link's class, `gem_red` and so on);
+one with none (`gemitem`) is in the group Lineage, base "Lineage Support".
 
 ```sh
 npm run fetch-data
@@ -656,7 +660,44 @@ stops when:
   (it keeps its old id, so players' codexes and achievements still know it,
   and takes the new name; its art is fetched again, and the upscaled copies
   go when it changed), or `--drop "Old"` when it's gone for good. Repeat
-  either for each item.
+  either for each item. Settle which from GGG's own words: the patch notes,
+  and the trade site's item list (`pathofexile.com/api/trade2/data/items`),
+  which names every unique the game has as the game spells it.
+
+An item the run sees first counts as the newest release's (its `added` day),
+which gives it the release's week on Today's unique and the games' lean. One
+that came before the release, which no refresh had read (by 1.0's refresh, 20
+lineage gems from 0.5, missed by the list reader until then), takes
+`--older "Name"` (repeated for each): it has no day, whether new in the run
+or stamped by an earlier one. poe2db's version history on the item's page
+says which release brought it.
+
+poe2db's list isn't always right, and two lists in `scripts/poe2db-lists.mjs`
+mend it for the refresh and the new-items watch alike. `MISSPELT` holds names
+it lists that the game spells otherwise, left out: with 1.0 it kept The
+Dancing Mirage's page under the patch notes' "Vow of Noama", beside the
+game's Vow of Naoma, and its old "Horns of Bynden" beside the game's Horns
+of Brynden, each pair with the same art (which would have left both out).
+`OFF_THE_LIST` holds uniques the game has that the list leaves out, each
+named by hand with its evidence (From Nothing and Megalomaniac from 1.0 on,
+and Windripper, new in 1.0: GGG's notes and trade site have it, the list
+never did), read from their own pages, tooltip too. A page box with no mod
+gives way to the committed tooltip with some (From Nothing's and
+Megalomaniac's boxes leave out the mods the list's hover had, so they keep
+theirs); once the list has one again, its tooltip comes from the list's
+hover, since a page box with no mod gives way to a hover with some.
+`NOT_IN_GAME` holds items it lists that the game doesn't drop, left
+out, each with how that was settled: from 1.0, Brutus' Brain and Catha's
+Brilliance (GGG's notes: "Can no longer be obtained"), and Echo of Kalandra,
+not yet out (poe2db listed it a day after 1.0's refresh; GGG's notes call it
+new, but the trade site's item list has neither it nor its base). One not
+yet out comes off the list once the trade site's item list has it; the
+new-items watch doesn't name it until then. A name poe2db starts
+with "[" ("[DNT]", the game files' unreleased) is left out too, and the gem
+page's second tab (`LineageSupportsRef`) isn't read: it adds the gems the
+game files hold that the game hasn't released (by 1.0 Dreamer's Knell,
+Styrn's Anthem, Atziri's Call). An item already in `items.json` goes with
+`--drop "Name"` in the refresh that first leaves it out.
 
 A new item poe2db has no tooltip for is left out of this refresh rather than
 shipped without one. The run ends with a summary of what was added, renamed,
@@ -665,33 +706,102 @@ dropped, changed and left out.
 Each item new in a run is stamped with the run's UTC day, `added` in
 `items.json` (`firstSeen` in `scripts/refresh-plan.mjs`), and keeps it
 through every later refresh, a rename too (it keeps its id). The items
-listed before the stamps began (every item before 1.0) have none. The start page
-counts the items of the newest release in `src/lib/releases.ts` by it:
-those first listed on the release's day or after, while any is still to
-meet ("39 came with 1.0", `docs/gameplay.md`, "Codex"). So:
+listed before the stamps began (every item before 1.0) have none. The
+newest release's items in `src/lib/releases.ts` are those first listed on
+the release's day or after. So:
 
 - run 1.0's refresh on or after its day, 2026-12-11 (a run before stamps
   its items with a day before 1.0's, and they never count as its);
 - a new league's refresh adds the league's row to `RELEASES` first (its
   name as players call it, its first day); without it the league's items
-  would count as 1.0's. The 1.0 line then gives way to the league's.
+  would count as 1.0's.
 
 An item left out for want of a tooltip is stamped on the run that lists
-it. Nothing else reads `added`: the Daily's rows and Delve's rules don't
-move with it. `src/data/fakes.json` is by name: a new or
+it, and counts as new from its release's first stamp all the same
+(`newestCame`): one that comes a week late misses the Daily's week and gets
+what is left of the games' lean. Today's unique and the games lean to the
+newest release's items by `added` ("A new release's refresh" below),
+Delve from each player's own first run since they came (`delveLean`);
+Delve's rules don't move with it. `src/data/fakes.json` is by name: a new or
 renamed item needs its two fakes there (`tests/fakes.test.ts`).
 
 Each item's tooltip (properties, requirements, mods, flavour text) comes from
 poe2db too, into `src/data/itemStats.json`: `npm run fetch-data` fetches
 them before it writes anything, and `npm run fetch-stats` fetches them alone.
-A tooltip comes from the item's hover on the list page. Where that hover is
-empty (in October 2026, 26 uniques' list links pointed at the hash of an
-empty string) or comes to no line, it comes from the item's box on its own
-page; the run counts those and names the ones that differ from the committed
-tooltip (the page boxes leave out some items' requirements line). Failing
-both, the committed tooltip is kept. The game loads
+A tooltip comes from the item's box on its own page, and where that has
+none, from its hover on the list page. The hovers came first until 1.0
+(December 2026), when they turned out to lag behind the pages: most lineage
+gems' list links moved to a hover the scripts can't read (`?s=…`), and the
+hovers still read held what the patch had changed, which the pages had and
+GGG's notes agree with (Ratha's Assault's Attack Speed, gone in 1.0; Liminal
+Coil's rebalanced mod; the old base's armour and level on uniques that
+changed base). Back in October 2026 the page boxes left out some items'
+requirements line; in 1.0's refresh it was three hovers that did. So the run
+names every item whose hover and page box differ, with the lines each has
+alone, for a reader to check the page's side against the patch notes; it
+counts the tooltips from pages and names those that differ from the committed
+tooltip. Failing both, the committed tooltip is kept. The game loads
 that file only when a player opens an item's details (its art, clicked once a
 question is answered, or its card in the codex).
+
+Since 1.0 poe2db draws every unique, page and hover alike, at 20% quality: a
+"Quality: +20%" line, and its blue values (Armour, Evasion Rating, Energy
+Shield, Physical Damage) raised by it. A unique drops with none, so the run
+takes each tooltip back (`withoutQuality` in `scripts/fetch-stats.mjs`): the
+line goes, and each raised value is worked out again from the base type's
+own (its poe2db page, read once a base) and the item's local mods, the way
+poe2db works it out, measured on 1.0's 349 values, every one alike (the base
+and flat mods, times 1.2, times the increased mods; a defence's range rounded
+down, damage rounded). Taken back, 136 of the 148 values saved before 1.0
+with the same base and mods came out as they were; the other 12 were weapons
+whose base damage 1.0 changed. (Where rounding to the nearest would give
+another value, that held for 58 defences but only two damages, so damage's
+rounding with no quality rests mostly on the 59 drawn at 20%.) A value that doesn't come back to the shown
+one is named in the run's report.
+
+A unique's flavour text is the game's own, not poe2db's, which isn't always
+the game's (1.0: "Coming soon" for Spinehail, Shiversting and Screamcatcher,
+which have a text, and for Tabula Rasa, which has none; the plain Guiding
+Palm's text for Guiding Palm of the Heart). `node scripts/game-files.mjs
+--flavour`, with the game installed, writes each unique's to
+`game-source/flavour.json` (the game links it to the unique's picture; on
+1.0 every one of its 517 found its text), and fetch-data puts it in place of
+poe2db's (`gameFlavour` in `scripts/fetch-stats.mjs`), naming each that
+differed. Run it before fetch-data when the game updates; a refresh without
+the game installed uses the file as it is. The same run notes the day in
+`game-source/read.json`. A unique with no row in the unique stash keeps the
+base's picture poe2db shows (Caged Mammoth), but a unique new in a run on a
+later day than that may have come with a patch that gave it a row: it is
+left out as having no picture, and the run names it, until the files are
+read again (`keepsBaseArt` in `scripts/refresh-plan.mjs`).
+
+Where poe2db draws a tooltip its own way, fetch-data puts it in the game's
+words (`gameTooltip` in `scripts/fetch-stats.mjs`), from what `node
+scripts/game-files.mjs --tooltips` reads out of the game into
+`game-source/tooltips.json`: the wording the game's stat descriptions have
+for a value of 1 ("fire an additional Projectile", not "fire 1 additional
+Projectiles"), each unique tablet's own implicit (5 uses, or 1, where poe2db
+has the plain tablet's 10), and "Limited to". It also drops poe2db's lines
+the game has none of (a trap tool's "Throw Time" and "Detonation Type", a
+lone "Requires: Level 1") and works out the properties poe2db leaves an
+item's own mods out of (flat critical hit chance, reload speed, a sceptre's
+Spirit, "Armour, Evasion and Energy Shield"), from the base's value poe2db
+shows; where the defence mod is one of several a copy has one of (Atziri's
+Splendour's seven), each defence spans them all. A range poe2db writes high
+to low is low to high, as all the game's mods have it, and one across 0 whose
+two ends the game words apart reads as both ends ("20% reduced to 10%
+increased Pack Size"), taken from the unique's game mod. The game's files don't say which mods a unique has, so where poe2db's
+list is wrong (a mod left out, another kind's mod put in), a hand-made entry
+in `scripts/tooltip-corrections.mjs` puts it right, with its evidence; the
+run names each it made, and one poe2db has since put right, to be taken out.
+A line that rolls one of several choices (Split Personality's class,
+Cursecarver's curse, Byrnabas' element, Sunsplinter's shares) says so in plain
+words, true for every copy, where poe2db shows a placeholder of its own or one
+roll as if it were the only one: `RANDOM_ROLLS` in the same file. It takes the
+game's words where they have a random form (an unrevealed "Desecrated Prefix",
+Rite of Passage's "a random Spirit", Byrnabas' two versions joined by "or", all
+read into `tooltips.json`), and otherwise the shortest plain phrase, its numbers
+from the game's mods where it has them (Sunsplinter's, Atziri's Splendour's).
 
 poe2db's art is small (about 104 px per inventory cell, so 108 × 108 for a
 ring) and lossy, and the game draws it bigger than that. The site serves
@@ -716,6 +826,24 @@ For new items, run `scripts/upscale-art.py` (its header has the one-time
 setup: a Python venv with torch for the CPU and the model file). It only does
 the items that have no upscaled copies yet, and `tests/itemArt.test.ts`
 checks every item has its copies.
+
+Since 1.0 (December 2026) the originals in `art-source/items/` are the
+game's own, not poe2db's: the same pictures, the same size, but lossless.
+The game keeps each at the path poe2db's copy has (`art-source/sources.json`,
+which fetch-data writes), stored as it is drawn, and poe2db's are lossy WebP
+(a median 3.8 of 255 off the game's, over 1.0's 597). A unique's picture is
+the one the game links to its name, which poe2db gets wrong now and then
+(1.0: Rise of the Phoenix as a plain shield, Prism of Belief, Blackflame).
+Run `scripts/game-art.py` with the art venv after fetch-data, with the game
+installed (`POE2_DIR`, or Steam's default folder): it reads the game's files
+(`scripts/game-files.mjs`, with `pathofexile-dat`), saves each picture as a
+lossless WebP under the same name, deletes the upscaled copies of those it
+changed, and names any it kept as poe2db's (missing in the game, stored
+otherwise, another size: the unique flasks, which the game draws from a
+sheet of layers) and any that look unlike poe2db's (art the game changed
+and poe2db hasn't caught up with). Then `scripts/upscale-art.py` makes their
+copies again, and fetch-data, run again, reads the size of any picture that
+changed size.
 
 After the art changes, rebuild the look-alike table (needs ffmpeg):
 
@@ -759,6 +887,78 @@ see `scripts/bake-icons.mjs`):
 ```sh
 npm run bake-icons
 ```
+
+### A new release's refresh
+
+1.0's was rehearsed in November 2026 with the 16 uniques shown by then:
+the real `npm run fetch-data` against poe2db as it should look on the day
+(its list with them added, their art at the game's folders, the clock at
+the release's day), then every step after it. What it taught, in order:
+
+- **When.** On the release's day or after (its row in `RELEASES`, above).
+  Before, poe2db shows a league's uniques on a page of their own
+  (`Conquerors_of_Wraeclast_uniques`, with GGG's announcement art at 47 px a
+  cell, too small to use), and the run, which reads only its unique list,
+  adds none of them. Runes of Aldur's had all reached the list.
+- **On the PC.** ffmpeg is `C:\tmp\ffbin\ffmpeg.exe`, not on the PATH:
+  `PATH="/c/tmp/ffbin:$PATH" npm run looks`. The upscaler's venv is the main
+  checkout's `.venv-art-cuda` (torch for CUDA, on the graphics card: 15
+  items in 20 seconds), its model in `model/`, named by `ART_MODEL`.
+- **The summary** names what the run left out. **No picture yet**: poe2db
+  has some uniques from the game's data before their art, and shows their
+  base's plain picture for them, which the run never takes (Molten Tenet, a
+  Plate Belt, in November); a later refresh adds them. **No rule for its art
+  folder**: a new weapon class; add its row to `CATEGORY_RULES` and run it
+  again. Swords, daggers and traps have theirs, their folders read off
+  poe2db's base items.
+- **A new group** needs its singular in `SINGULAR` (`src/lib/game.ts`;
+  `tests/gameQuestions.test.ts` says so) and, if its art is about twice as
+  tall as wide or more, a place in `TALL_ART_GROUPS` (`tests/tallArt.test.ts`
+  measures it): two-handed swords and daggers have theirs.
+- **Then**, as above: `upscale-art.py`, `npm run looks`, `daily-art.py` (the
+  daily's tests fail until it has measured every picture), two
+  fakes for each item added (`src/data/fakes.json`), and the pairs
+  `tests/twins.test.ts` names, looked at side by side: told apart at a
+  glance, they go in its `CHECKED`; told apart only by a detail, they are a
+  set in `TWINS` (`src/lib/game.ts`), which changes how Delve and the Daily
+  deal, so `PROTOCOL_VERSION` goes up. `npm run bake-icons` only when
+  `tests/iconFits.test.ts` fails. `npm run deal` last: before 22:00 UTC it
+  deals from tomorrow, after it from the day after (`dealFrom`,
+  `src/lib/daily.ts`; it keeps an hour more than the deploy's check,
+  `MARGIN_MS` in `scripts/deal.mjs`, so the merge has that to go live; a
+  merge later fails the deploy, and the site keeps the old items until
+  `npm run deal` runs again on `main`: README, "Today's unique").
+  The new items then have Today's unique to themselves for seven days
+  (`newWeek`), however late the deal came within two days of them. Tabs
+  open since before it load again on their next day
+  (`src/lib/staleRows.ts`). The games lean to the new items by their stamp
+  alone (`newBoost`, `src/lib/releases.ts`), Delve by it and each player's
+  first run since (`delveLean`): nothing to do. A refresh
+  later than about 22:00 UTC on 11 December puts 1.0's week from the 13th.
+- **`PROTOCOL_VERSION` goes up** (`src/lib/protocol.ts`; the summary says
+  so while the games lean to the release's items): a page from before has
+  none of them, and in the first week about one in three of a host's
+  questions is theirs (half on a card with many of them, a fifth on one
+  with one or two), which such a guest can't name. Behind, it is asked
+  to load again. Long after a release, the summary asks instead whether
+  the items came with a league `RELEASES` doesn't list yet.
+- **Not before the day.** A run that would add items in the month before
+  a listed release stops before it writes anything: they would count as the
+  release before's for good (`firstSeen` keeps a stamp). Run again on the
+  day; `npm run fetch-data -- --early` adds them now, for items that truly
+  came before it.
+- **The categories' sizes** close the summary, and how many times the
+  smallest the largest is: 1.92 before 1.0 (Body Armours 71, One-Handed
+  Weapons 37), 1.90 with the 15 rehearsed, 1.95 with 1.0's refresh on 14
+  December (Body Armours 76, Rings 39), 2.26 with the lineage gems of no
+  attribute (Lineage Gems 88), kept one category by the owner's call. Past `BALANCE_LIMIT` (1.5,
+  `scripts/refresh-plan.mjs`) it says so, as it does already: how the ten
+  split is the owner's call, not the refresh's.
+- **The QA desk's long base type scene** (`game/delve-long-base`) plays a
+  seed that new items move: `tests/qaScenes.test.ts` names the next seed
+  that fits; it goes in the scene's dice (value, label and note).
+- The page's description counts the items by itself (`{{items}}` in
+  `index.html`, filled in by `itemCount.ts`).
 
 ## Deploying
 

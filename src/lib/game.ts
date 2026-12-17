@@ -4,6 +4,25 @@
 import { cleanName, isHeldName, nameProblem, nameSkeleton } from './names.ts';
 import { RUBY, isChoosableHue } from './palette.ts';
 import { isPlayerClass, type PlayerClass } from './classSigils.ts';
+import { auraMask, isAuraKind, isWornAura, type AuraKind } from './auraKinds.ts';
+import {
+  BREACH_MS,
+  CLOSE_MS,
+  EZOMYTE_STREAK,
+  KARUI_STRIKE,
+  RITUAL_FROM_ZONE,
+  SANGUAR_TIED_FROM,
+  SEALS_STREAK,
+  TABLETS,
+  auraForcing,
+  canTake,
+  carryStreak,
+  countedTurns,
+  dealAura,
+  dealTurnsAura,
+  type AuraTaker,
+} from './auraDeal.ts';
+import { carriedStreak, dealtTo, turnsAuras, turnsGiven } from './turnsAuras.ts';
 import type { Looks } from './looks.ts';
 import {
   DELVE_MAX_LOCKOUT,
@@ -45,7 +64,6 @@ import {
   veilSeconds,
   voteClosesAt,
   voteDone,
-  opensZone,
   ZONE_DESCENT_MS,
   dealIn,
   DEAL_SLACK_MS,
@@ -53,6 +71,13 @@ import {
   waitingIds,
   SECOND_FIND,
   findOn,
+  fossilOn,
+  runFossils,
+  auraOn,
+  runAuras,
+  sulphiteCard,
+  zoneOf,
+  shownDepth,
   livesOf,
   standingIds,
   WAY_OUT,
@@ -61,12 +86,27 @@ import {
   isWayOut,
   lampAfter,
   wardRoom,
+  rushOf,
+  rushRules,
+  rushDepth,
+  sulphiteOdds,
+  firstFindsPassed,
+  zoneEntered,
+  rushStep,
+  rushKept,
+  entropyFilled,
+  entropyDealt,
+  RUSH_END_MS,
+  MAX_FINDS,
+  type RushTuning,
   type CardFind,
   type FindKind,
   type Inventory,
   type ItemKind,
 } from './delve.ts';
 import { pickLine, START_LINES } from './delveStart.ts';
+import { dealFossil, drawFossil, fossilMask, lackedBy, type CardFossil, type FossilId, type FossilTaker, type FossilTier } from './fossils.ts';
+import { newBoost, type Lean } from './releases.ts';
 
 export interface Item {
   id: string;
@@ -334,12 +374,14 @@ const SINGULAR: Record<string, string> = {
   Bows: 'Bow',
   Charms: 'Charm',
   Crossbows: 'Crossbow',
+  Daggers: 'Dagger',
   Flasks: 'Flask',
   Foci: 'Focus',
   Gloves: 'Gloves',
   Helmets: 'Helmet',
   Jewels: 'Jewel',
   'One-Handed Maces': 'One-Handed Mace',
+  'One-Handed Swords': 'One-Handed Sword',
   Quarterstaves: 'Quarterstaff',
   Quivers: 'Quiver',
   Relics: 'Relic',
@@ -350,7 +392,9 @@ const SINGULAR: Record<string, string> = {
   Staves: 'Staff',
   Tablets: 'Tablet',
   Talismans: 'Talisman',
+  Traps: 'Trap',
   'Two-Handed Maces': 'Two-Handed Mace',
+  'Two-Handed Swords': 'Two-Handed Sword',
   Wands: 'Wand',
 };
 
@@ -442,9 +486,9 @@ export function grayscaleFor(s: GameState): Grayscale {
   return gray === undefined ? activeRules(s).grayscale : gray ? 'all' : 'off';
 }
 
-/** The rules of a Delve question at depth `d`, for a find or not. */
-function delveQuestionRules(d: number, q: Pick<Question, 'find' | 'strike'>): DifficultyRules {
-  return q.find ? findRules(q.find, d, q.strike) : delveRules(d);
+/** The rules of a Delve question at depth `d`, for a find, a Sulphite rush's or neither. */
+function delveQuestionRules(d: number, q: Pick<Question, 'find' | 'strike' | 'rushDeeper'>): DifficultyRules {
+  return q.find ? findRules(q.find, d, q.strike) : typeof q.rushDeeper === 'number' ? rushRules(d, q.rushDeeper) : delveRules(d);
 }
 
 /** The last `lockout` categories of a list (none for a lockout of 0). */
@@ -520,6 +564,30 @@ export interface Delve {
   /** Older saves only (now `finds`): the one find among the cards on offer, or null. */
   find?: { category: string; kind: FindKind } | null;
   /**
+   * The fossil on one of the cards on offer (fossils.ts dealFossil; delve.ts
+   * fossilOffer): its card and its tier only, never which fossil (that is
+   * drawn on the right answer). Never on a find's card, at most one an
+   * offer. Missing for none, and in older saves.
+   */
+  fossil?: CardFossil;
+  /** The fossils this run gave, oldest first (missing for none, and in older saves). */
+  fossils?: RunFossil[];
+  /** The fossil cards this run picked and missed (answered wrong or out of time), oldest first (missing for none). */
+  fossilsMissed?: MissedFossil[];
+  /**
+   * The aura on one of the cards on offer (auraDeal.ts; delve.ts
+   * auraOffer): its card and which aura. Never on a find's card, a
+   * fossil's, the sulphite card or a way out, at most one an offer, never
+   * in a dig. Missing for none, and in older saves.
+   */
+  aura?: CardAura;
+  /** The auras this run gave, oldest first (missing for none, and in older saves). */
+  auras?: RunAura[];
+  /** The aura cards this run picked and missed (answered wrong or out of time), oldest first (missing for none). */
+  aurasMissed?: MissedAura[];
+  /** What the aura deal goes by that the rest of the run doesn't keep (auraDeal.ts AuraSigns). Missing for nothing yet, and in older saves. */
+  auraFacts?: AuraFacts;
+  /**
    * Co-op: this depth's votes, by player: the card each voted for (public).
    * Kept through the question it chose, cleared when the next vote opens.
    */
@@ -540,6 +608,12 @@ export interface Delve {
   blasts?: number;
   /** An Azurite Vein being dug: from its first right strike to the way out or a cave-in (delve.ts, the dig). */
   dig?: Dig;
+  /**
+   * The Sulphite rush (delve.ts rushOf): its tuning, fixed as the run
+   * started (Engine.setRush), and where it stands. Missing in a run begun
+   * before it (an older save) or by an engine without it (tests, tools).
+   */
+  rush?: Rush;
   /** The haul a way out just put into the pack: how many wards, when (host clock). Gone at the next pick. */
   banked?: { wards: number; at: number };
   /**
@@ -570,6 +644,118 @@ export interface Delve {
   leaving?: number;
 }
 
+/** A fossil a Delve run gave (fossils.ts): which, at which depth and when (host clock), and to whom (one player each: together, every taker draws their own). */
+export interface RunFossil {
+  id: FossilId;
+  depth: number;
+  at: number;
+  to: string[];
+}
+
+/** An aura on a card on offer in Delve (auraDeal.ts): its card, and which aura. */
+export interface CardAura {
+  category: string;
+  kind: AuraKind;
+}
+
+/** An aura a Delve run gave: which, at which depth and when (host clock), and to whom (together, everyone standing who could take it). */
+export interface RunAura {
+  kind: AuraKind;
+  depth: number;
+  at: number;
+  to: string[];
+}
+
+/** An aura card a Delve run picked and missed: at which depth, which aura, and who could have taken it (alone the answerer; together everyone in it who could). */
+export interface MissedAura {
+  kind: AuraKind;
+  depth: number;
+  to: string[];
+}
+
+/**
+ * What the aura deal (auraDeal.ts) goes by that a Delve run doesn't keep
+ * otherwise. Alone the player's, together the team's: `quick`, right
+ * answers in a row each within BREACH_MS; `close`, the last answer right
+ * with under CLOSE_MS on its clock; `seals`, Runic Seals rolled at this
+ * streak of 3; `missed`, the zones (delve.ts zoneOf) with a miss in them (a
+ * wrong answer or a time-out, a ward's taken too); `zone`, the zone of the
+ * last offer dealt; `detonated`, who set off dynamite (Detonate);
+ * `ezomyte`, Ezomyte rolled at this streak of 5. Each of the rest is for
+ * the first offer after it, which uses it up: `dug`, an Azurite Vein dug to
+ * its KARUI_STRIKE, every strike right, together cleared with nobody
+ * missing (Karui), `digMissed` noting a miss in the dig under way; `rushed`, a Sulphite rush with every question
+ * right, together cleared with nobody missing (Maraketh), `rushMissed`
+ * noting a miss in the rush under way; `warded`, whose Azurite Ward took a
+ * loss in place of a life (the Lich); `bled`, who lost a life on the
+ * question just before (Sanguar: each question's reveal sets it anew from
+ * `hurt`, who lost one on the question in play).
+ */
+export interface AuraFacts {
+  quick?: number;
+  close?: true;
+  seals?: true;
+  missed?: number[];
+  zone?: number;
+  detonated?: string[];
+  ezomyte?: true;
+  dug?: true;
+  digMissed?: true;
+  rushed?: true;
+  rushMissed?: true;
+  warded?: string[];
+  hurt?: string[];
+  bled?: string[];
+}
+
+/** What the aura deal knows of a player's device (Engine.setAurasHeld): the auras it owns, as a mask (auraKinds.ts auraMask), and the deepest of its last Delve runs (delveRecord.ts recentBest, the engine's depth), if any. */
+export interface AuraHeld {
+  owned: number;
+  best?: number;
+  /** Take turns: Divinity's streak its device carries, right answers in a row across counted games (auraStore.ts loadAuraStreak). */
+  streak?: number;
+  /** Delve: the dry spell its player is on, runs in a row ended with no aura found (auraStore.ts loadAuraDry; auraDeal.ts dryBoost). Missing: none. */
+  dry?: number;
+  /**
+   * Take turns: they play online on a device of their own (a guest whose
+   * hello said what it owns, or the host's own player in a room online).
+   * Take turns deals auras only to such: never on one device, nor to a
+   * player at the host's screen (Player.local), whose finds no device of
+   * theirs would keep.
+   */
+  online?: true;
+}
+
+/**
+ * Online Take turns at Merciless or Eternal (auraDeal.ts countedTurns): the
+ * aura deal's, for the game in play or just over. Missing in every other
+ * game, and in older saves. `streak` names those it deals to (online, on a
+ * device of their own: AuraHeld online), with Divinity's streak each
+ * carries (what they came in with, and this game's answers since); `quick`,
+ * `close` and `seals` are each one's as Delve's AuraFacts are the run's.
+ */
+export interface TurnsAuras {
+  /** The aura on a card of the offer on turn (one of `offered`), and which. */
+  card?: CardAura;
+  /** The auras this game gave, oldest first: which, when (host clock), and to whom. */
+  given?: { kind: AuraKind; at: number; to: string[] }[];
+  /** The aura cards this game picked and missed (answered wrong or out of time), oldest first. */
+  missed?: { kind: AuraKind; to: string[] }[];
+  streak: Record<string, number>;
+  quick?: Record<string, number>;
+  close?: string[];
+  seals?: string[];
+  /** Sanguar: those whose last answer, right, broke a tie at the top to put them first alone; for their next offer. */
+  lead?: string[];
+}
+
+/** A fossil card a Delve run picked and missed: at which depth, its tier, and who could have taken one (alone the answerer; together everyone in it who could). */
+export interface MissedFossil {
+  depth: number;
+  tier: FossilTier;
+  to: string[];
+}
+
 /** An Azurite Vein being dug (delve.ts, the dig). */
 export interface Dig {
   /** Strikes answered right so far (1 to VEIN_MAX_STRIKES). */
@@ -580,6 +766,39 @@ export interface Dig {
   light: number;
   /** The categories struck so far, strike 1's first: the vein never runs on into one of them again. */
   struck: string[];
+}
+
+/** The Sulphite rush of a run, alone or together (delve.ts rushOf; read only through it). */
+export interface Rush {
+  /** Questions a rush asks (RushTuning, fixed as the run started). */
+  length: number;
+  /** The pause after a rush answer, as a share of the usual. */
+  pace: number;
+  /** How many depths further down its questions' rules and clock come from. */
+  deeper: number;
+  /** Depths a right answer in it takes the run down. */
+  step: number;
+  /** Ms a step into a new zone in the middle of it holds its next question (RushTuning.zone). */
+  zone: number;
+  /** Once its first card has turned up, the share of the entropy gauge each depth played fills (RushTuning.chance). */
+  chance: number;
+  /** The entropy gauge toward the next sulphite card, in thousandths (delve.ts ENTROPY_FULL a card due): set as the run's first card turns up. */
+  entropy?: number;
+  /** The card on this offer carrying sulphite; gone once another is picked, dealt again on the next offer. */
+  card?: string;
+  /** The rush under way: its category, questions left (the one asked counted), and the depth it was taken at. */
+  on?: { category: string; left: number; from: number };
+  /** Finds certain on a depth the rush passed without an offer (firstFindsPassed): on the first offer after it, room allowing. */
+  owed?: FindKind[];
+  /**
+   * The rush just ended (someone standing): the depth it was taken at,
+   * the depth its last question was asked at and the depth it left the run
+   * at, for its end's moment and the first offer after it; `at`, when that
+   * offer was dealt (host clock). Gone at the next pick, or the next offer.
+   */
+  done?: { from: number; last: number; to: number; at?: number };
+  /** The run's first sulphite card has turned up (taken or passed by): from here on, more by the entropy gauge. */
+  spent?: true;
 }
 
 /** One life passed in co-op: `by` gave one of theirs at depth `depth` to bring back `to`, who had perished at `fell`. */
@@ -618,6 +837,8 @@ export interface Player {
   local?: true;
   /** The class sigil they wear on their avatar (lib/sigils.ts), if any. */
   sigil?: PlayerClass;
+  /** The player aura they wear (lib/auraStore.ts), if any: shown as lib/auraKinds.ts shownAura says. */
+  aura?: AuraKind;
   /** The colour they'd like (lib/colour.ts), if any: their `hue` once it's theirs to have (settleHue). */
   colour?: number;
 }
@@ -659,8 +880,30 @@ export const AUTO_NEXT_MS = 4000;
  * Milliseconds until a reveal stamped `at` moves on by itself, at host-clock
  * time `now` (the full delay for a reveal without a stamp).
  */
-export function autoNextLeft(at: number | undefined, now: number) {
-  return at === undefined ? AUTO_NEXT_MS : Math.min(AUTO_NEXT_MS, Math.max(0, at + AUTO_NEXT_MS - now));
+export function autoNextLeft(at: number | undefined, now: number, ms = AUTO_NEXT_MS) {
+  return at === undefined ? ms : Math.min(ms, Math.max(0, at + ms - now));
+}
+
+/**
+ * How long a reveal waits before it moves on by itself (ms): AUTO_NEXT_MS,
+ * or a Sulphite rush's share of it (Rush.pace) while another of its
+ * questions follows this one.
+ */
+export function revealPauseMs(s: GameState): number {
+  const pace = rushPace(s);
+  return pace === null ? AUTO_NEXT_MS : Math.round(AUTO_NEXT_MS * pace);
+}
+
+/**
+ * A Sulphite rush's pace while the reveal in play is one of its questions'
+ * and the run goes on (its next question follows, or its end's moment), or
+ * null (the usual pause: the run ends on it, nobody left standing).
+ */
+export function rushPace(s: GameState): number | null {
+  if (s.phase !== 'reveal' || !s.question?.rush) return null;
+  const rush = rushOf(s);
+  if (!rush || !(rush.on || rush.done) || !standingIds(s).length) return null;
+  return rush.pace;
 }
 
 /** The seconds per question a room can pick, 0 = no timer. */
@@ -721,8 +964,8 @@ export interface Question {
    * Says nothing about the answer. Missing from older hosts (two rows).
    * Kept in Delve's copy before the clock runs (publicView), unlike the
    * groups: the pictures' layout must not change as they arrive, and all it
-   * tells is that every option is a staff, spear, wand, flask, bow, crossbow
-   * or two-handed mace.
+   * tells is that every option is a staff, spear, wand, dagger, flask, bow,
+   * crossbow or two-handed mace or sword.
    */
   tall?: boolean;
   mode: QuestionMode;
@@ -776,12 +1019,29 @@ export interface Question {
    */
   find?: FindKind;
   /**
+   * Delve: asked from a fossil's card (fossils.ts), an ordinary question of
+   * the depth, and the tier of its fossil; a right answer gives one of it.
+   * Kept through a reask; never on a question a blast asked.
+   */
+  fossil?: FossilTier;
+  /**
+   * Delve: asked from an aura's card (auraDeal.ts), the depth's own
+   * question (Delirium's picture mirrored, Shadow's art grey, Precursor
+   * Engine's a tablet: auraForcing), and its aura; a right answer gives it.
+   * Kept through a reask; never on a question a blast asked.
+   */
+  aura?: AuraKind;
+  /**
    * Delve, an Azurite Vein's: which strike of the dig it is (delve.ts, the
    * dig), asked from veinDeeper(strike) further down. Missing: strike 1.
    */
   strike?: number;
   /** Delve, a vein's strike after the first: its clock, the lamp's light left (seconds). */
   light?: number;
+  /** Delve: asked in a Sulphite rush (delve.ts rushOf): no flare or dynamite works on it. */
+  rush?: true;
+  /** Delve, a Sulphite rush's question: how many depths further down its rules and clock come from (delve.ts rushRules). */
+  rushDeeper?: number;
   /**
    * Delve: asked in place of a question dynamite blasted away, at the same
    * depth (see Blast). Kept through a reask.
@@ -832,12 +1092,14 @@ export interface Blast {
   side: -1 | 1;
   /**
    * The question blasted away: when it was asked, its answer and its kind,
-   * and (co-op) the wrong answers given to it first, with what each cost,
+   * its fossil's tier if it was a fossil's card's (gone with it: the new
+   * question is never one's), and (co-op) the wrong answers given to it
+   * first, with what each cost,
    * as they stand paid. Public, as it can't be answered any more: every
    * screen counts its item as seen in the codex, and a player who struck an
    * option on it as having missed it, at that cost.
    */
-  was: { at: number; itemId: string; mode: QuestionMode; struck?: Pick<Struck, 'by' | 'index' | 'lives' | 'wards'>[] };
+  was: { at: number; itemId: string; mode: QuestionMode; struck?: Pick<Struck, 'by' | 'index' | 'lives' | 'wards'>[]; fossil?: FossilTier; aura?: AuraKind };
 }
 
 /** A wrong answer in co-op Delve (see Question.struck). */
@@ -874,6 +1136,19 @@ export interface Reveal {
   at?: number;
   /** Delve: the item this right answer to a find earned. */
   gained?: ItemKind;
+  /**
+   * Delve: the fossils this right answer to a fossil's card gave, one per
+   * taker, each drawn from those of the card's tier they lacked
+   * (Engine.giveFossil): alone the answerer's, together everyone standing
+   * who could take one. Missing when it gave none.
+   */
+  fossil?: { tier: FossilTier; given: { id: FossilId; to: string }[] };
+  /**
+   * Delve: the aura this right answer to an aura's card gave, and to whom
+   * (Engine.giveAura): alone the answerer, together everyone standing who
+   * lacked it and could find it. Missing when it gave none.
+   */
+  aura?: { kind: AuraKind; to: string[] };
   /**
    * Delve co-op, with `gained`: who took the item. The winner, if they had
    * room for it; otherwise the first standing teammate in seat order who had.
@@ -942,7 +1217,7 @@ export interface Recap {
   /** Delve: each item a find gave, oldest first, and what became of it. */
   items?: RecapItem[];
   /** Everyone the recap names, as they were when it named them: a player removed before the end is still told by name. */
-  people?: Record<string, { name: string; hue: number; sigil?: PlayerClass }>;
+  people?: Record<string, { name: string; hue: number; sigil?: PlayerClass; aura?: AuraKind }>;
 }
 
 export interface RecapTally {
@@ -1007,6 +1282,8 @@ export interface Spectator {
   stay?: true;
   /** The class sigil they wear, kept for when they take a seat. */
   sigil?: PlayerClass;
+  /** The aura they wear, likewise. */
+  aura?: AuraKind;
   /** The colour they'd like, kept for when they take a seat. */
   colour?: number;
 }
@@ -1050,6 +1327,8 @@ export interface GameState {
   recentCategories: string[];
   /** The Delve run in progress (or just over); null otherwise, missing in older saves. */
   delve?: Delve | null;
+  /** Online Take turns at Merciless or Eternal: its aura deal's (TurnsAuras). Missing otherwise, and in older saves. */
+  turnAuras?: TurnsAuras;
   /**
    * How many art questions each player is behind the difficulty's share
    * (negative: ahead), by player id; race mode keeps one for the room under
@@ -1078,7 +1357,7 @@ export type Action =
    * `owner`: the host checked the owner key's signature for the held name (session.svelte.ts). `sigil`: the class sigil they wear.
    * `local`: the host adds a player at its own screen (Player.local), in a Turns lobby.
    */
-  | { type: 'join'; playerId: string; name: string; returning?: boolean; watch?: boolean; owner?: true; sigil?: PlayerClass; colour?: number; local?: true }
+  | { type: 'join'; playerId: string; name: string; returning?: boolean; watch?: boolean; owner?: true; sigil?: PlayerClass; aura?: AuraKind; colour?: number; local?: true }
   /** Host: its own player plays under the held name (the host holds the owner key). */
   | { type: 'owner'; playerId: string }
   | { type: 'rename'; playerId: string; name: string }
@@ -1104,6 +1383,8 @@ export type Action =
   | { type: 'watch'; watch: boolean }
   /** The class sigil the sender wears now (none: taken off); on this device (from null), `playerId`'s. */
   | { type: 'sigil'; sigil?: PlayerClass; playerId?: string }
+  /** The player aura the sender wears now (none: taken off), likewise. */
+  | { type: 'aura'; aura?: AuraKind; playerId?: string }
   /** The colour the sender would like now (none: any); on this device (from null), `playerId`'s. */
   | { type: 'colour'; colour?: number; playerId?: string }
   /** Host only (Delve): the art has reached the player answering, so their clock starts at `at` (host clock). */
@@ -1178,7 +1459,7 @@ export function createGame(hostId: string | null, settings: Settings = DEFAULT_S
 function fillSeats(s: GameState) {
   const watching: Spectator[] = [];
   for (const o of s.spectators ?? []) {
-    if (!o.stay && s.players.length < MAX_PLAYERS) seat(s, o.id, o.name, { sigil: o.sigil, colour: o.colour });
+    if (!o.stay && s.players.length < MAX_PLAYERS) seat(s, o.id, o.name, { sigil: o.sigil, aura: o.aura, colour: o.colour });
     else watching.push(o);
   }
   s.spectators = watching;
@@ -1262,7 +1543,7 @@ function settleHue(s: GameState, p: Player) {
 }
 
 /** Adds a player with the first free avatar colour (or their reserved one). */
-function seat(s: GameState, id: string, name: string, o: { local?: boolean; sigil?: PlayerClass; colour?: number } = {}) {
+function seat(s: GameState, id: string, name: string, o: { local?: boolean; sigil?: PlayerClass; aura?: AuraKind; colour?: number } = {}) {
   const p: Player = {
     id,
     name,
@@ -1272,6 +1553,7 @@ function seat(s: GameState, id: string, name: string, o: { local?: boolean; sigi
     hue: -1,
     ...(o.local ? { local: true as const } : {}),
     ...(o.sigil ? { sigil: o.sigil } : {}),
+    ...(o.aura ? { aura: o.aura } : {}),
     ...(o.colour !== undefined ? { colour: o.colour } : {}),
   };
   p.hue = freeHue(s);
@@ -1403,8 +1685,20 @@ export class Engine {
   private readonly autoClock: boolean;
   /** Which items may be an answer (see the constructor). */
   private readonly mayAsk: (id: string) => boolean;
+  /** Which items the answers lean to, and how hard (see the constructor). */
+  private readonly lean: Lean<Item> | undefined;
+  /** The lean for the question being made (makeQuestion): Delve's own in a Delve run. */
+  private leaning: { strength: number; twice: boolean } | null = null;
   /** What each player's device has shown of Delve's start lines (see setStartLines). */
   private seenLines: ((ids: string[]) => number[][]) | null = null;
+  /** The fossils each player's device holds, as masks (see setFossilsHeld). */
+  private heldFossils: ((ids: string[]) => number[]) | null = null;
+  /** What the aura deal knows of each player's device (see setAurasHeld); null: no auras dealt. */
+  private heldAuras: ((ids: string[]) => AuraHeld[]) | null = null;
+  /** The aura deal's own random source (auraDeal.ts): no other draw of the game comes from it, nor it from theirs. */
+  private auraRng: Rng;
+  /** The category the tablets are in (Precursor Engine's card), if any. */
+  private readonly tablets: string | null;
 
   /**
    * `fakes`: made-up names for items, by item name (src/data/fakes.json).
@@ -1417,10 +1711,30 @@ export class Engine {
    * `mayAsk`: which items may be an answer (Today's unique keeps the days'
    * recent answers out); any may still be a decoy. When none of a
    * category's fit, one that doesn't is asked all the same.
+   * `auraRng`: the aura deal's own random source (auraDeal.ts), so the
+   * rest of every deal draws as it would without auras.
+   * `lean`: the items the answers lean to, and how hard (releases.ts
+   * newBoost: at its strongest, half of a card's answers one of them, as
+   * near as its share of them lets), the wrong options too, less (the
+   * look-alikes, a few names closest to the answer's, only a little: a name
+   * nobody knows yet is likelier the answer); none by default, so a seeded
+   * game deals the same any day. The site's games lean to the newest
+   * release's items (releases.ts newestLean), Delve and Today's unique each
+   * their own way (its `delve`, daily.ts).
    */
   constructor(
     items: Item[],
-    opts: { rng?: Rng; now?: () => number; fakes?: Record<string, string[]>; looks?: Looks | null; twins?: boolean; autoClock?: boolean; mayAsk?: (id: string) => boolean } = {},
+    opts: {
+      rng?: Rng;
+      auraRng?: Rng;
+      now?: () => number;
+      fakes?: Record<string, string[]>;
+      looks?: Looks | null;
+      twins?: boolean;
+      autoClock?: boolean;
+      mayAsk?: (id: string) => boolean;
+      lean?: Lean<Item>;
+    } = {},
   ) {
     this.items = items;
     this.byId = new Map(items.map((it) => [it.id, it]));
@@ -1433,10 +1747,13 @@ export class Engine {
     }
     this.categories = [...this.byCategory.keys()].sort();
     this.rng = opts.rng ?? Math.random;
+    this.auraRng = opts.auraRng ?? Math.random;
+    this.tablets = items.find((it) => it.group === TABLETS)?.category ?? null;
     this.now = opts.now ?? Date.now;
     this.looks = opts.looks ?? null;
     this.autoClock = !!opts.autoClock;
     this.mayAsk = opts.mayAsk ?? (() => true);
+    this.lean = opts.lean;
     const byName = new Map(items.map((it) => [it.name, it]));
     this.twins = opts.twins === false ? [] : TWINS.map(({ names, ...when }) => ({ items: names.flatMap((n) => byName.get(n) ?? []), ...when })).filter((t) => t.items.length > 1);
   }
@@ -1457,6 +1774,356 @@ export class Engine {
    */
   setStartLines(seen: ((ids: string[]) => number[][]) | null) {
     this.seenLines = seen;
+  }
+
+  /** The Sulphite rush's tuning for the runs this engine starts (the session's: delve.ts RUSH_DEFAULTS), or null: none (tests, tools). */
+  private rushTuning: RushTuning | null = null;
+
+  /** Hands over the Sulphite rush's tuning, or null to start runs without it. */
+  setRush(tuning: RushTuning | null) {
+    this.rushTuning = tuning;
+  }
+
+  /**
+   * Hands over where to ask which fossils each player's device holds (a
+   * mask each, fossils.ts fossilMask): the
+   * host's own codex for anyone playing at it, a guest's as its hello said.
+   * Without it (tests, tools, the bot) nobody holds any. Those a run gave
+   * are counted from the run.
+   */
+  setFossilsHeld(held: ((ids: string[]) => number[]) | null) {
+    this.heldFossils = held;
+  }
+
+  /**
+   * Hands over where to ask what each player's device knows for the aura
+   * deal (auraDeal.ts): the auras it owns and the deepest of its last Delve
+   * runs (Slayer's), the host's own for anyone playing at it, a guest's as
+   * its hello said. Without it (tests, tools, the bot) no aura is dealt, as
+   * no rush is without setRush. Those a run gave are counted from the run.
+   */
+  setAurasHeld(held: ((ids: string[]) => AuraHeld[]) | null) {
+    this.heldAuras = held;
+  }
+
+  /** Each of `ids` as the aura deal sees them on this offer (auraDeal.ts AuraTaker). */
+  private auraTakers(s: GameState, ids: string[]): AuraTaker[] {
+    const held = this.heldAuras?.(ids) ?? [];
+    const facts = s.delve?.auraFacts;
+    return ids.map((id, i) => {
+      // (Take turns: what the game gave them.)
+      const run = [...runAuras(s), ...turnsGiven(s)].filter((a) => a.to.includes(id));
+      const lives = livesOf(s, id);
+      const best = held[i]?.best;
+      // A dry spell ends the moment the run gives them an aura (the device counts it once the run ends).
+      const dry = run.length ? 0 : (held[i]?.dry ?? 0);
+      return {
+        owned: (held[i]?.owned ?? 0) | auraMask(run.map((a) => a.kind)),
+        sigil: s.players.find((p) => p.id === id)?.sigil ?? null,
+        detonated: !!facts?.detonated?.includes(id),
+        ...(best !== undefined ? { best: shownDepth(best) } : {}),
+        lives,
+        ...(lives === 1 ? { lastLife: shownDepth(this.lastLifeAt(s, id)) } : {}),
+        dry,
+      };
+    });
+  }
+
+  /** The depth `id` came onto the life they're on: their latest loss, a teammate bringing them back, or a life they gave one, whichever came last. */
+  private lastLifeAt(s: GameState, id: string): number {
+    const lost = s.delve?.losses[id]?.at(-1) ?? 0;
+    const passed = (s.delve?.revives ?? []).filter((r) => r.to === id || r.by === id).at(-1)?.depth ?? 0;
+    return Math.max(lost, passed);
+  }
+
+  /**
+   * Which card on offer holds an aura, if any (auraDeal.ts dealAura): one
+   * that holds nothing else (a find, a fossil, the sulphite card, a way
+   * out), drawn, or for Precursor Engine the tablets' card. `takers`: alone
+   * the player on turn, together everyone standing. Never in a dig or a
+   * deathmatch, nor with no free card; all from the aura deal's own random
+   * source.
+   */
+  private rollAura(s: GameState, takers: string[]): CardAura | undefined {
+    const dm = s.delve;
+    if (!dm || !this.heldAuras || !takers.length || digOf(s) || s.deathmatch) return undefined;
+    const facts = (dm.auraFacts ??= {});
+    const zone = zoneOf(s.round);
+    const watched = facts.zone;
+    facts.zone = zone;
+    // What only the first offer after it goes by (Karui, Maraketh, the Lich, Sanguar): this one, free card or not.
+    const { dug, rushed, warded, bled } = facts;
+    delete facts.dug;
+    delete facts.rushed;
+    delete facts.warded;
+    delete facts.bled;
+    const coop = isGroupRun(s);
+    const streak = coop ? (dm.teamStreak ?? 0) : (s.players[s.turn]?.streak ?? 0);
+    if (streak !== SEALS_STREAK) delete facts.seals;
+    if (streak !== EZOMYTE_STREAK) delete facts.ezomyte;
+    const sulphite = sulphiteCard(s);
+    const taken = new Set([...(dm.finds ?? []).map((f) => f.category), ...(dm.fossil ? [dm.fossil.category] : []), ...(sulphite ? [sulphite] : [])]);
+    const free = s.offered.filter((c) => !taken.has(c) && !isWayOut(c));
+    if (!free.length) return undefined;
+    // Ritual: the zone's first offer, the last one dealt in the zone before it (from the Fissure), which was cleared without a miss.
+    const before = zone - 1;
+    const ritual = before >= RITUAL_FROM_ZONE && watched === before && !facts.missed?.includes(before);
+    const signs = {
+      depth: shownDepth(s.round),
+      streak,
+      quick: facts.quick ?? 0,
+      close: !!facts.close,
+      sealsRolled: !!facts.seals,
+      ritual,
+      players: coop ? s.players.length : 1,
+      tablets: !!this.tablets && free.includes(this.tablets),
+      dug: !!dug,
+      ezomyteRolled: !!facts.ezomyte,
+      rushed: !!rushed,
+    };
+    const ts = this.auraTakers(s, takers).map((t, i) => ({ ...t, bled: !!bled?.includes(takers[i]), warded: !!warded?.includes(takers[i]) }));
+    const { kind, rolled } = dealAura(signs, ts, this.auraRng);
+    if (rolled.includes('runeseal')) facts.seals = true;
+    if (rolled.includes('ezomyte')) facts.ezomyte = true;
+    if (!kind) return undefined;
+    const category = kind === 'tower' ? this.tablets! : free[Math.min(free.length - 1, Math.floor(this.auraRng() * free.length))];
+    return { category, kind };
+  }
+
+  /**
+   * A right answer to an aura's card (`q`): each of `takers` (alone the
+   * answerer, together everyone standing) who lacks it and could find it
+   * (a class aura only with its sigil) is given it. Says what it gave, for
+   * the reveal.
+   */
+  private giveAura(s: GameState, q: Question, takers: string[]): Reveal['aura'] {
+    const kind = q.aura;
+    const turns = turnsAuras(s);
+    if ((!s.delve && !turns) || !kind) return undefined;
+    const ts = this.auraTakers(s, takers);
+    const to = takers.filter((id, i) => canTake(kind, ts[i]) && (!!s.delve || dealtTo(s, id)));
+    if (!to.length) return undefined;
+    if (s.delve) (s.delve.auras ??= []).push({ kind, depth: s.round, at: this.now(), to });
+    else (turns!.given ??= []).push({ kind, at: this.now(), to });
+    // Worn at once, by the deal's own act (not the lobby's aura action): every screen draws it from now on.
+    for (const p of s.players) if (to.includes(p.id)) p.aura = kind;
+    return { kind, to };
+  }
+
+  /** An aura's card (`q`) missed: noted for the end screen, with those of `ids` who could have taken it. */
+  private missAura(s: GameState, q: Question, ids: string[]) {
+    const kind = q.aura;
+    const turns = turnsAuras(s);
+    if ((!s.delve && !turns) || !kind) return;
+    const ts = this.auraTakers(s, ids);
+    const to = ids.filter((id, i) => canTake(kind, ts[i]) && (!!s.delve || dealtTo(s, id)));
+    if (s.delve) (s.delve.aurasMissed ??= []).push({ kind, depth: s.round, to });
+    else (turns!.missed ??= []).push({ kind, to });
+  }
+
+  /**
+   * As a counted Take turns game starts (auraDeal.ts countedTurns, where
+   * auras are dealt: setAurasHeld), its aura deal: those it deals to, each
+   * online on a device of their own (AuraHeld online; never one at the
+   * host's screen), with Divinity's streak they carry. None otherwise.
+   */
+  private openTurnsAuras(s: GameState) {
+    delete s.turnAuras;
+    // (A game on one device, hostId null, never: whatever the hook says.)
+    if (!this.heldAuras || !countedTurns(s.settings) || s.hostId === null) return;
+    const ids = s.players.map((p) => p.id);
+    const held = this.heldAuras(ids);
+    const streak: Record<string, number> = {};
+    ids.forEach((id, i) => {
+      const h = held[i];
+      if (!h?.online || s.players[i].local) return;
+      const n = h.streak;
+      streak[id] = typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : 0;
+    });
+    if (Object.keys(streak).length) s.turnAuras = { streak };
+  }
+
+  /**
+   * Which card of a Take turns offer holds an aura, if any (auraDeal.ts
+   * dealTurnsAura): for the player on turn, if the game deals to them, on a
+   * card drawn, or for Precursor Engine the tablets'. Never in a
+   * deathmatch; all from the aura deal's own random source.
+   */
+  private rollTurnsAura(s: GameState): CardAura | undefined {
+    const t = turnsAuras(s);
+    const p = s.players[s.turn];
+    if (!t || !p || s.deathmatch || !dealtTo(s, p.id) || !s.offered.length) return undefined;
+    const streak = p.streak ?? 0;
+    // Runic Seals is rolled once a streak: at 3 only once.
+    if (streak !== SEALS_STREAK && t.seals?.includes(p.id)) {
+      t.seals = t.seals.filter((id) => id !== p.id);
+      if (!t.seals.length) delete t.seals;
+    }
+    const [taker] = this.auraTakers(s, [p.id]);
+    // Sanguar: the lead taken goes with this offer, the first after it.
+    const lead = !!t.lead?.includes(p.id);
+    if (lead) {
+      t.lead = t.lead!.filter((id) => id !== p.id);
+      if (!t.lead.length) delete t.lead;
+    }
+    const signs = {
+      eternal: s.settings.difficulty === 'eternal',
+      streak,
+      carried: carriedStreak(s, p.id) ?? 0,
+      quick: t.quick?.[p.id] ?? 0,
+      close: !!t.close?.includes(p.id),
+      timer: s.settings.timer > 0,
+      sealsRolled: !!t.seals?.includes(p.id),
+      score: p.score,
+      target: s.settings.targetScore,
+      players: s.players.length,
+      tablets: !!this.tablets && s.offered.includes(this.tablets),
+      lead,
+    };
+    const { kind, rolled } = dealTurnsAura(signs, taker, this.auraRng);
+    if (rolled.includes('runeseal') && !t.seals?.includes(p.id)) (t.seals ??= []).push(p.id);
+    if (!kind) return undefined;
+    const category = kind === 'tower' ? this.tablets! : s.offered[Math.min(s.offered.length - 1, Math.floor(this.auraRng() * s.offered.length))];
+    return { category, kind };
+  }
+
+  /**
+   * After a reveal in a counted Take turns game, for the player who
+   * answered (if it deals to them): Divinity's carried streak (one more
+   * right, or none on a miss), their right answers in a row within
+   * BREACH_MS, whether it was right with under CLOSE_MS left, and whether
+   * it broke a tie at the top (Sanguar: SANGUAR_TIED_FROM or more, the
+   * others' best) to put them first alone.
+   */
+  private noteTurnsAura(s: GameState, r: Reveal, sent: number | undefined) {
+    const t = turnsAuras(s);
+    const q = s.question;
+    const id = s.players[s.turn]?.id;
+    if (!t || !q || !id || !dealtTo(s, id)) return;
+    t.streak[id] = carryStreak(carriedStreak(s, id) ?? 0, r.correct);
+    const now = this.now();
+    const ms = r.correct ? heldMs(sent, now - q.askedAt, now - (q.clockAt ?? q.askedAt)) : undefined;
+    const quick = { ...t.quick };
+    if (ms !== undefined && ms <= BREACH_MS) quick[id] = (quick[id] ?? 0) + 1;
+    else delete quick[id];
+    if (Object.keys(quick).length) t.quick = quick;
+    else delete t.quick;
+    const close = (t.close ?? []).filter((c) => c !== id);
+    if (r.correct && q.deadline !== null && q.deadline - now < CLOSE_MS) close.push(id);
+    if (close.length) t.close = close;
+    else delete t.close;
+    // (A deathmatch scores nothing: no lead is taken in one.)
+    const lead = (t.lead ?? []).filter((l) => l !== id);
+    const p = s.players[s.turn];
+    if (r.correct && !s.deathmatch && p) {
+      const was = p.score - 1;
+      const top = Math.max(...s.players.filter((o) => o.id !== id).map((o) => o.score));
+      if (was >= SANGUAR_TIED_FROM && was === top) lead.push(id);
+    }
+    if (lead.length) t.lead = lead;
+    else delete t.lead;
+  }
+
+  /**
+   * After a reveal in Delve, what the aura deal goes by (AuraFacts): the
+   * right answers in a row within BREACH_MS (the answer's time as the recap
+   * holds it: Engine.note), whether it was right with under CLOSE_MS left,
+   * a miss in this zone, who lost a life on it (Sanguar), an Azurite Vein
+   * dug to its KARUI_STRIKE, and a Sulphite rush ending with every question
+   * right. Together, the team's: a question cleared with nobody missing on
+   * its offer keeps it going, as the team's streak does. Only where auras
+   * are dealt (setAurasHeld).
+   */
+  private noteAuraFacts(s: GameState, r: Reveal, sent: number | undefined) {
+    const dm = s.delve;
+    const q = s.question;
+    if (!dm || !q || !this.heldAuras || s.deathmatch) return;
+    const facts = (dm.auraFacts ??= {});
+    const now = this.now();
+    const clean = r.correct && (isGroupRun(s) ? (r.teamStreak ?? 0) > 0 : true);
+    const ms = clean ? heldMs(sent, now - q.askedAt, now - (q.clockAt ?? q.askedAt)) : undefined;
+    if (ms !== undefined && ms <= BREACH_MS) facts.quick = (facts.quick ?? 0) + 1;
+    else delete facts.quick;
+    if (r.correct && q.deadline !== null && q.deadline - now < CLOSE_MS) facts.close = true;
+    else delete facts.close;
+    // (Together a wrong answer on a question blasted away since is the offer's too: missedHere.)
+    if (!r.correct || r.hits?.length || dm.missedHere) {
+      const zone = zoneOf(s.round);
+      if (!facts.missed?.includes(zone)) (facts.missed ??= []).push(zone);
+    }
+    // Sanguar: those who lost a life on this question (loseLife), for the offer next; none, and it is gone.
+    if (facts.hurt?.length) facts.bled = facts.hurt;
+    else delete facts.bled;
+    delete facts.hurt;
+    // Karui: the vein's last strike right, every strike before it too (alone a miss caves the vein in; together, with nobody missing).
+    if (r.strike !== undefined) {
+      const missed = !r.correct || !!r.hits?.length || (r.strike > 1 && !!facts.digMissed);
+      if (!missed && r.strike === KARUI_STRIKE) facts.dug = true;
+      if (missed && digOf(s)) facts.digMissed = true;
+      else delete facts.digMissed;
+    }
+    // Maraketh: a rush's question answered right (together, with nobody missing), and at its end whether every one was.
+    if (q.rush) {
+      if (!r.correct || r.hits?.length) facts.rushMissed = true;
+      if (!rushOf(s)?.on) {
+        if (!facts.rushMissed) facts.rushed = true;
+        delete facts.rushMissed;
+      }
+    }
+  }
+
+  /** What the fossil deal knows of each of `ids`: what they hold (the run's gifts with it), and how many the run gave them. */
+  private fossilTakers(s: GameState, ids: string[]): FossilTaker[] {
+    const held = this.heldFossils?.(ids) ?? [];
+    return ids.map((id, i) => {
+      const run = runFossils(s).filter((f) => f.to.includes(id));
+      return { held: (held[i] ?? 0) | fossilMask(run.map((f) => f.id)), run: run.length };
+    });
+  }
+
+  /**
+   * A right answer to a fossil's card (`q`): each of `takers` (alone the
+   * answerer, together everyone standing) who can take one of its tier
+   * (none given this run, one of the tier lacked) is
+   * given one, drawn from their own missing ones (fossils.ts drawFossil).
+   * Says what it gave, for the reveal.
+   */
+  private giveFossil(s: GameState, q: Question, takers: string[]): Reveal['fossil'] {
+    const tier = q.fossil;
+    if (!s.delve || !tier) return undefined;
+    const at = this.now();
+    const given: { id: FossilId; to: string }[] = [];
+    this.fossilTakers(s, takers).forEach((t, i) => {
+      const id = drawFossil(t, tier, this.rng);
+      if (id) given.push({ id, to: takers[i] });
+    });
+    if (!given.length) return undefined;
+    (s.delve.fossils ??= []).push(...given.map((g) => ({ id: g.id, depth: s.round, at, to: [g.to] })));
+    return { tier, given };
+  }
+
+  /** A fossil's card (`q`) missed: noted for the end screen, with those of `ids` who could have taken one of its tier. */
+  private missFossil(s: GameState, q: Question, ids: string[]) {
+    const tier = q.fossil;
+    if (!s.delve || !tier) return;
+    const takers = this.fossilTakers(s, ids);
+    const to = ids.filter((_, i) => lackedBy(takers[i], tier === 'rare').length > 0);
+    (s.delve.fossilsMissed ??= []).push({ depth: s.round, tier, to });
+  }
+
+  /**
+   * Which card on offer holds a fossil, if any (fossils.ts dealFossil): a
+   * card no find is on, drawn. `takers`: alone the player on turn, together
+   * everyone standing. Never in a dig or a deathmatch.
+   */
+  private rollFossil(s: GameState, takers: string[], fresh: boolean): CardFossil | undefined {
+    const dm = s.delve;
+    if (!dm || !takers.length || digOf(s)) return undefined;
+    const finds = (dm.finds ?? []).map((f) => f.category);
+    const free = s.offered.filter((c) => !finds.includes(c) && !isWayOut(c));
+    if (!free.length) return undefined;
+    const tier = dealFossil(s.round, this.fossilTakers(s, takers), { fresh, withFind: finds.length > 0 }, this.rng);
+    return tier ? { category: sample(free, 1, this.rng)[0], tier } : undefined;
   }
 
   /**
@@ -1500,18 +2167,21 @@ export class Engine {
           if (action.owner && isHeldName(name)) s.owner = { id: action.playerId };
         };
         const sigil = isPlayerClass(action.sigil) ? action.sigil : undefined;
+        const aura = isWornAura(action.aura) ? action.aura : undefined;
         const colour = isChoosableHue(action.colour) ? action.colour : undefined;
-        const looks = { ...(sigil ? { sigil } : {}), ...(colour !== undefined ? { colour } : {}) };
+        const looks = { ...(sigil ? { sigil } : {}), ...(aura ? { aura } : {}), ...(colour !== undefined ? { colour } : {}) };
         /**
          * The one they wear now and the colour they'd like, coming back too:
-         * they may have changed meanwhile. Mid-game the sigil stays as the
+         * they may have changed meanwhile. Mid-game the sigil and the aura stay as the
          * game began (as the 'sigil' action's does; the session sends it again
          * back in the lobby); the colour waits for the next.
          */
-        const wear = (o: { sigil?: PlayerClass; colour?: number }) => {
+        const wear = (o: { sigil?: PlayerClass; aura?: AuraKind; colour?: number }) => {
           if (s.phase === 'lobby') {
             if (sigil) o.sigil = sigil;
             else delete o.sigil;
+            if (aura) o.aura = aura;
+            else delete o.aura;
           }
           if (colour !== undefined) o.colour = colour;
           else delete o.colour;
@@ -1710,6 +2380,8 @@ export class Engine {
         s.artLean = {};
         s.delve = null;
         s.startedAt = this.now();
+        // Online Take turns at Merciless or Eternal: its aura deal, for those on a device of their own (auraDeal.ts countedTurns).
+        this.openTurnsAuras(s);
         s.recap = { answers: {}, misses: [] };
         if (s.settings.mode === 'delve') {
           // Every run draws from the whole pool, so one run's depth means the same as another's.
@@ -1727,6 +2399,8 @@ export class Engine {
             inventory: {},
             finds: [],
             ...(s.players.length > 1 ? { votes: {}, voteFrom: null, missed: {}, revives: [] } : {}),
+            // The Sulphite rush, alone or together: its tuning kept for the run.
+            ...(this.rushTuning ? { rush: { ...this.rushTuning } } : {}),
           };
         }
         // The first turn goes to someone who is actually here.
@@ -1838,6 +2512,8 @@ export class Engine {
           delete q.flaredAt;
         }
         let gained: ItemKind | undefined;
+        let fossil: Reveal['fossil'];
+        let aura: Reveal['aura'];
         let warded = false;
         let caveIn: Pick<Reveal, 'caveIn' | 'lost'> = {};
         let blown: ItemKind | null = null;
@@ -1859,7 +2535,11 @@ export class Engine {
             const reward = s.delve && q.find ? findReward(q.find, inventoryOf(s, active.id)) : null;
             if (reward) gained = this.gain(s, active.id, reward);
           }
+          fossil = this.giveFossil(s, q, [active.id]);
+          aura = this.giveAura(s, q, [active.id]);
         } else if (s.delve) {
+          this.missFossil(s, q, [active.id]);
+          this.missAura(s, q, [active.id]);
           const buried = this.caveInDig(s);
           if (buried) vein.buried = buried;
           // An Azurite Vein caves in for two losses, each taken by a ward if
@@ -1873,6 +2553,10 @@ export class Engine {
           // A Dynamite Cache's blast takes one thing from their pack too.
           blown = this.blowUp(s, active.id);
         }
+        // Take turns: an aura's card missed (wrong or out of time) is gone.
+        if (!correct && !s.delve) this.missAura(s, q, [active.id]);
+        // A rush's question: one of its questions used, and whether it ends here.
+        if (s.delve && q.rush) this.settleRush(s, correct);
         if (!timedOut && chosenId && isFake(chosenId)) s.used.push(chosenId);
         if (s.deathmatch) s.deathmatch.results[active.id] = correct;
         this.note(s, active.id, q.itemId, correct, answerMs(action.ms));
@@ -1891,6 +2575,8 @@ export class Engine {
           timedOut,
           winnerId: correct ? active.id : null,
           ...(gained ? { gained } : {}),
+          ...(fossil ? { fossil } : {}),
+          ...(aura ? { aura } : {}),
           ...(warded ? { warded } : {}),
           ...caveIn,
           ...(blown ? { blown } : {}),
@@ -1947,9 +2633,13 @@ export class Engine {
         this.tallyMode(s, voided.mode, -1);
         // Delve: no clock yet, or one paused by the host's reload whose art
         // won't load again (what its wrong answers cost stands).
-        s.question = this.makeQuestion(s, voided.category, voided);
-        // One a blast asked stays one (never a find's, see blast).
+        s.question = this.makeQuestion(s, voided.category, voided, auraForcing(voided.aura));
+        // One a blast asked stays one (never a find's, see blast); a fossil's stays its fossil's, an aura's its aura's.
         if (voided.blast) s.question.blast = voided.blast;
+        if (voided.fossil) s.question.fossil = voided.fossil;
+        if (voided.aura) s.question.aura = voided.aura;
+        // One a rush asked stays one (no item works on it; its rules kept, through makeQuestion).
+        if (voided.rush) s.question.rush = true;
         s.used.push(s.question.itemId);
         break;
       }
@@ -1971,6 +2661,7 @@ export class Engine {
         Object.assign(s, fresh);
         delete s.startedAt;
         delete s.recap;
+        delete s.turnAuras;
         if (!fresh.aside) delete s.aside;
         if (action.play) return this.apply(s, { type: 'start' }, from);
         break;
@@ -1989,7 +2680,7 @@ export class Engine {
         if (idx < 0 || !action.watch) break;
         if (s.phase !== 'lobby') throw new ActionError('You can step aside to watch in the lobby.');
         const [p] = s.players.splice(idx, 1);
-        s.spectators.push({ id: p.id, name: p.name, stay: true, ...(p.sigil ? { sigil: p.sigil } : {}) });
+        s.spectators.push({ id: p.id, name: p.name, stay: true, ...(p.sigil ? { sigil: p.sigil } : {}), ...(p.aura ? { aura: p.aura } : {}) });
         // Their seat goes to whoever was waiting for one, which makes room to watch.
         fillSeats(s);
         placeLocals(s);
@@ -2005,6 +2696,16 @@ export class Engine {
         if (!o) break;
         if (isPlayerClass(action.sigil)) o.sigil = action.sigil;
         else delete o.sigil;
+        break;
+      }
+      case 'aura': {
+        // Likewise worn as the game began until it is back in the lobby.
+        if (s.phase !== 'lobby') break;
+        const id = from ?? action.playerId;
+        const o = s.players.find((p) => p.id === id) ?? s.spectators.find((w) => w.id === id);
+        if (!o) break;
+        if (isWornAura(action.aura)) o.aura = action.aura;
+        else delete o.aura;
         break;
       }
       case 'colour': {
@@ -2105,10 +2806,14 @@ export class Engine {
     if (s.reveal && !prev.reveal) {
       s.reveal.at = this.now();
       countStreaks(s, s.reveal);
+      this.noteAuraFacts(s, s.reveal, action.type === 'answer' ? answerMs(action.ms) : undefined);
+      this.noteTurnsAura(s, s.reveal, action.type === 'answer' ? answerMs(action.ms) : undefined);
     }
     // Without a session to wait for the art, a question's clock starts as it is asked.
     const q = s.question;
-    if (this.autoClock && s.phase === 'question' && q && !clockRuns(q) && !q.paused && q.askedAt !== prev.question?.askedAt) this.startClock(s, q, q.askedAt);
+    if (this.autoClock && s.phase === 'question' && q && !clockRuns(q) && !q.paused && q.askedAt !== prev.question?.askedAt)
+      // (A Sulphite rush's question waits for a zone's arrival, as cards do: dealAt.)
+      this.startClock(s, q, Math.max(q.askedAt, q.rush ? (s.delve?.dealAt ?? 0) : 0));
     s.version = prev.version + 1;
     return s;
   }
@@ -2254,6 +2959,8 @@ export class Engine {
    */
   private takePick(s: GameState, active: Player | null, category: string) {
     let kind: Pick<Question, 'find' | 'strike' | 'light'> = {};
+    let fossil: FossilTier | null = null;
+    let aura: AuraKind | null = null;
     if (s.delve) {
       delete s.delve.banked;
       // Whatever was picked, a way out's draw (closeVote) is over: left set, it would hold every later vote.
@@ -2272,12 +2979,33 @@ export class Engine {
         if (active) active.recent = lastPicks([...active.recent, category], DELVE_MAX_LOCKOUT);
         else s.recentCategories = lastPicks([...s.recentCategories, category], DELVE_MAX_LOCKOUT);
       }
+      // The sulphite card taken: the rush starts (its category locked out once, just above), and it is the rush's first question.
+      const rush = rushOf(s);
+      if (rush && s.delve.rush) {
+        if (!dig && rush.card === category) {
+          s.delve.rush = { ...rushKept(rush), on: { category, left: rush.length, from: s.round } };
+          this.askRushQuestion(s, category, s.round);
+          return;
+        }
+        // Passed by: gone, never back (more come by the entropy gauge: sulphiteOdds).
+        if (rush.card) s.delve.rush.spent = true;
+        delete s.delve.rush.card;
+        delete s.delve.rush.done;
+      }
       const find = findOn(s, category);
       if (find) kind = dig && find === 'azurite' ? { find, strike: dig.strikes + 1, light: dig.light } : { find };
-    } else if (active && !s.deathmatch) {
-      active.recent = lastPicks([...active.recent, category], rulesFor(s.settings).lockout);
+      // A fossil's card asks the depth's own question (fossils.ts); a right answer gives one of its tier.
+      fossil = fossilOn(s, category);
+      // An aura's card asks the depth's own question, as its aura has it (auraDeal.ts auraForcing); a right answer gives the aura.
+      aura = auraOn(s, category);
+    } else {
+      if (active && !s.deathmatch) active.recent = lastPicks([...active.recent, category], rulesFor(s.settings).lockout);
+      // Take turns: an aura's card asks the room's own question, as its aura has it (auraDeal.ts auraForcing).
+      aura = auraOn(s, category);
     }
-    s.question = this.makeQuestion(s, category, kind);
+    s.question = this.makeQuestion(s, category, kind, auraForcing(aura ?? undefined));
+    if (fossil) s.question.fossil = fossil;
+    if (aura) s.question.aura = aura;
     s.used.push(s.question.itemId);
     s.phase = 'question';
   }
@@ -2292,7 +3020,16 @@ export class Engine {
     if (livesOf(s, id) <= 0) return null;
     const p = s.players.find((p) => p.id === id);
     if (p) p.streak = 0;
-    if (this.spend(s, id, 'wards', 'ward')) return 'ward';
+    // What the aura deal goes by (only where auras are dealt): a ward's save for the Lich, a life lost for Sanguar.
+    const facts = this.heldAuras ? (s.delve!.auraFacts ??= {}) : null;
+    const note = (key: 'warded' | 'hurt') => {
+      if (facts && !facts[key]?.includes(id)) (facts[key] ??= []).push(id);
+    };
+    if (this.spend(s, id, 'wards', 'ward')) {
+      note('warded');
+      return 'ward';
+    }
+    note('hurt');
     (s.delve!.losses[id] ??= []).push(s.round);
     if (livesOf(s, id) === 0 && s.delve!.inventory?.[id]) s.delve!.inventory[id] = { wards: 0, flares: 0, dynamite: 0 };
     return 'life';
@@ -2350,6 +3087,11 @@ export class Engine {
     const was = s.question!;
     const cards = unaskedCards(s);
     if (!cards.length || !this.spend(s, stick, 'dynamite', 'blast')) return;
+    // Set off by hand (Detonate): Expedition's sign (auraDeal.ts), where auras are dealt.
+    if (by && this.heldAuras) {
+      const facts = (dm.auraFacts ??= {});
+      if (!facts.detonated?.includes(by)) (facts.detonated ??= []).push(by);
+    }
     const votes = Object.values(dm.votes ?? {});
     const backing = (c: string) => votes.filter((v) => v === c).length;
     // Drawn, then (the sort is stable) those with the most votes to the front.
@@ -2367,7 +3109,7 @@ export class Engine {
       ...(by ? { by } : {}),
       stick,
       side,
-      was: { at: was.askedAt, itemId: was.itemId, mode: was.mode, ...(struck.length ? { struck } : {}) },
+      was: { at: was.askedAt, itemId: was.itemId, mode: was.mode, ...(struck.length ? { struck } : {}), ...(was.fossil ? { fossil: was.fossil } : {}), ...(was.aura ? { aura: was.aura } : {}) },
     };
     s.used.push(s.question.itemId);
   }
@@ -2480,7 +3222,7 @@ export class Engine {
   /** Keeps a player's name and colour for the recap, as they are now. */
   private person(s: GameState, id: string) {
     const p = s.players.find((x) => x.id === id);
-    if (s.recap && p) (s.recap.people ??= {})[id] = { name: p.name, hue: p.hue, ...(p.sigil ? { sigil: p.sigil } : {}) };
+    if (s.recap && p) (s.recap.people ??= {})[id] = { name: p.name, hue: p.hue, ...(p.sigil ? { sigil: p.sigil } : {}), ...(p.aura ? { aura: p.aura } : {}) };
   }
 
   /**
@@ -2494,10 +3236,18 @@ export class Engine {
    * carry any more of is never offered: its slice finds nothing, so the
    * others' chances stay the depth's.
    */
-  private rollFinds(s: GameState, takers: string[], fresh: boolean): CardFind[] {
+  private rollFinds(s: GameState, takers: string[], fresh: boolean, owed: FindKind[] = []): CardFind[] {
     if (!s.delve || !takers.length || !s.offered.length) return [];
     const room = (item: ItemKind) => takers.some((id) => hasRoom(inventoryOf(s, id), item));
     const chances = (share: number, but?: FindKind) => FINDS.filter((f) => f.kind !== but).map((f) => ({ ...f, chance: findChance(f.kind, s.round) * share }));
+    // After a Sulphite rush: the finds certain on depths it passed (Rush.owed) are certain here, each on a card of its own.
+    if (owed.length) {
+      const own = fresh ? firstFindAt(s.round) : null;
+      const kinds = [...new Set([...(own ? [own] : []), ...owed])];
+      const sure = FINDS.filter((f) => kinds.includes(f.kind) && room(f.item)).sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
+      const cards = sample(s.offered, Math.min(MAX_FINDS, sure.length), this.rng);
+      if (cards.length) return cards.map((category, i) => ({ category, kind: sure[i].kind }));
+    }
     const certain = fresh ? FINDS.find((f) => f.kind === firstFindAt(s.round) && room(f.item)) : undefined;
     const first = certain ? { category: sample(s.offered, 1, this.rng)[0], kind: certain.kind } : this.rollFind(chances(1), room, s.offered);
     if (!first) return [];
@@ -2583,18 +3333,16 @@ export class Engine {
     s.question = null;
     s.reveal = null;
     s.offered = [next, WAY_OUT];
+    if (dm.rush) delete dm.rush.card;
     dm.finds = [{ category: next, kind: 'azurite' }];
     delete dm.find;
+    delete dm.fossil;
+    delete dm.aura;
     delete dm.asked;
     delete dm.missedHere;
     delete dm.dealAt;
-    if (coop) {
-      dm.votes = {};
-      dm.voteFrom = null;
-      if (this.now() >= dm.graceUntil) dm.excused = [];
-      // Whose seat the screens lean on: the first standing, as beginTurn has it (the strike may have felled the last).
-      s.turn = Math.max(0, s.players.findIndex((p) => livesOf(s, p.id) > 0));
-    }
+    // (The seat the screens lean on: the strike may have felled the last.)
+    if (coop) this.clearVote(s);
     return true;
   }
 
@@ -2652,13 +3400,129 @@ export class Engine {
       this.finish(s, []);
       return;
     }
-    const deeper = wrapped && cleared;
-    if (deeper) s.round++;
     s.turn = next;
-    this.beginTurn(s, false, deeper);
+    this.goOn(s, wrapped && cleared);
+  }
+
+  /**
+   * After a reveal, alone or together: on to the run's next question, a
+   * depth deeper if `deeper` (a Sulphite rush's right answer its step's
+   * depths: rushStep, its last one too) and at the same depth if not. A rush
+   * under way asks its next question straight away (no offer between, and
+   * together no vote); otherwise a new offer.
+   */
+  private goOn(s: GameState, deeper: boolean) {
+    const before = s.round;
+    const rushed = s.phase === 'reveal' && !!s.question?.rush;
+    if (deeper) s.round += rushed ? rushStep(s) : 1;
+    const rush = rushed ? rushOf(s)?.on : undefined;
+    if (rush) {
+      s.turnCount++;
+      this.askRushQuestion(s, rush.category, before);
+      return;
+    }
+    this.beginTurn(s, false, deeper, before);
+  }
+
+  // ---- the Sulphite rush (delve.ts rushOf) -----------------------------------
+
+  /**
+   * A rush's question from `category`, at the run's depth under the rules
+   * and clock of deeper down (delve.ts rushRules), marked so no flare or
+   * dynamite works on it (itemsWorkOn). `from`: the depth the run was at
+   * before (the same for the rush's first, from the sulphite card, whose
+   * offer is kept as a pick keeps it: the cards play their pick as they go;
+   * after that there is no offer). A step into a new zone holds the
+   * question back until the plunge into it lands (dealAt), as an offer's
+   * cards are held: its clock starts no sooner (Session, drawHoldUntil).
+   */
+  private askRushQuestion(s: GameState, category: string, from: number) {
+    const dm = s.delve!;
+    if (s.phase !== 'choosing') {
+      s.offered = [];
+      dm.finds = [];
+      delete dm.find;
+      delete dm.missedHere;
+      delete dm.banked;
+      // (The rush's own hold, shorter than an offer's: RushTuning.zone.)
+      if (zoneEntered(from, s.round) !== null) dm.dealAt = this.now() + (rushOf(s)?.zone ?? ZONE_DESCENT_MS);
+      else delete dm.dealAt;
+      // Co-op, as a new offer has it (beginTurn): no vote, and the seat the screens lean on the first standing.
+      // (Not on the rush's first, from the card: the votes stay on the cards through its draw, as any pick's do.)
+      if (isGroupRun(s)) this.clearVote(s);
+    }
+    s.reveal = null;
+    dm.asked = [category];
+    s.question = this.makeQuestion(s, category, { rushDeeper: rushOf(s)?.deeper ?? 0 });
+    s.question.rush = true;
+    s.used.push(s.question.itemId);
+    s.phase = 'question';
+  }
+
+  /**
+   * A rush's question settled, cleared (`correct`: alone, a right answer;
+   * together, anyone's) or not: one of its questions used. It ends after its
+   * last question, or with nobody standing, wherever the run is; the finds
+   * certain on depths it passed (firstFindsPassed) are owed to the first
+   * offer after it.
+   */
+  private settleRush(s: GameState, correct: boolean) {
+    const dm = s.delve!;
+    const rush = rushOf(s);
+    if (!rush?.on || !dm.rush) return;
+    const left = rush.on.left - 1;
+    const tuning = rushKept(rush);
+    const standing = standingIds(s).length > 0;
+    if (left > 0 && standing) {
+      dm.rush = { ...tuning, on: { category: rush.on.category, left, from: rush.on.from } };
+      return;
+    }
+    // Where the first offer after it is dealt (advanceDelve: a right answer its step deeper).
+    const to = correct ? s.round + rush.step : s.round;
+    const owed = firstFindsPassed(rush.on.from, to);
+    dm.rush = { ...tuning, ...(owed.length && standing ? { owed } : {}), ...(standing ? { done: { from: rush.on.from, last: s.round, to } } : {}) };
+  }
+
+  /**
+   * A run's offer: on a depth's first (`fresh`), by its odds
+   * (sulphiteOdds: the run's first certain somewhere from RUSH_FROM to
+   * RUSH_TO, more after it by the entropy gauge, which this depth played
+   * fills), one of its cards carries sulphite, one without a find if any
+   * is. A card due on an offer that can't hold one waits for the next.
+   */
+  private dealSulphite(s: GameState, fresh: boolean) {
+    const dm = s.delve!;
+    if (!dm.rush) return;
+    delete dm.rush.card;
+    const rush = rushOf(s);
+    if (!fresh || !rush) return;
+    if (rush.spent && !rush.on) dm.rush.entropy = rush.entropy = entropyFilled(rush, this.rng);
+    // (Never on a vein's cards, nor on a find's or the fossil's: a card carries one thing.)
+    if (!s.offered.length || s.offered.some(isWayOut)) return;
+    const odds = sulphiteOdds(s, s.round);
+    if (odds <= 0 || this.rng() >= odds) return;
+    const taken = new Set([...(dm.finds ?? []).map((f) => f.category), ...(dm.fossil ? [dm.fossil.category] : [])]);
+    const plain = s.offered.filter((c) => !taken.has(c) && !isWayOut(c));
+    if (!plain.length) return;
+    dm.rush.card = sample(plain, 1, this.rng)[0];
+    dm.rush.entropy = entropyDealt(rush, this.rng);
   }
 
   // ---- delve co-op --------------------------------------------------------
+
+  /**
+   * Co-op, a new offer (or a Sulphite rush's next question, or a vein's next
+   * strike): no vote yet; past the grace, anyone the reload cut off is just
+   * away; and whose seat the screens lean on, the first standing (nobody's
+   * turn as such).
+   */
+  private clearVote(s: GameState) {
+    const dm = s.delve!;
+    dm.votes = {};
+    dm.voteFrom = null;
+    if (this.now() >= dm.graceUntil) dm.excused = [];
+    s.turn = Math.max(0, s.players.findIndex((p) => livesOf(s, p.id) > 0));
+  }
 
   /** Co-op: a random standing holder of `item` (the engine's roll, so a seeded run is repeatable). */
   private anyHolder(s: GameState, item: 'flares' | 'dynamite'): string {
@@ -2796,6 +3660,8 @@ export class Engine {
     const struck = q.struck ?? [];
     let gained: ItemKind | undefined;
     let gainedBy: string | undefined;
+    let fossil: Reveal['fossil'];
+    let aura: Reveal['aura'];
     let banked = 0;
     if (winner) {
       const p = s.players.find((p) => p.id === winner.id);
@@ -2814,6 +3680,10 @@ export class Engine {
       // first standing teammate in seat order who has: it was offered as
       // anyone standing had room, so it never pays nothing. A vein's goes
       // into the dig's haul, in hand, the same way.
+      // A fossil's card gives everyone standing who can take one their own.
+      fossil = this.giveFossil(s, q, standingIds(s));
+      // An aura's card gives everyone standing who lacks it and could find it.
+      aura = this.giveAura(s, q, standingIds(s));
       if (q.find === 'azurite') {
         const by = this.strikeRight(s, q, [winner.id, ...standingIds(s).filter((id) => id !== winner.id)]);
         if (by) {
@@ -2838,7 +3708,9 @@ export class Engine {
       ...struck.map((x) => ({ playerId: x.by, lives: x.lives, wards: x.wards, timedOut: false, ...(x.blown ? { blown: x.blown } : {}) })),
       ...hits,
     ];
-    // Nobody got it: the vein caves in on the whole haul.
+    // Nobody got it: the vein caves in on the whole haul, and a fossil's card is missed by all who could have taken one.
+    if (!winner) this.missFossil(s, q, [...new Set([...standingIds(s), ...all.map((h) => h.playerId)])]);
+    if (!winner) this.missAura(s, q, [...new Set([...standingIds(s), ...all.map((h) => h.playerId)])]);
     const buried = winner ? 0 : this.caveInDig(s);
     const vein: Pick<Reveal, 'strike' | 'dug' | 'buried' | 'banked'> =
       q.find === 'azurite' ? { strike: q.strike ?? 1, ...(gained ? { dug: true as const } : {}), ...(buried ? { buried } : {}), ...(banked ? { banked } : {}) } : {};
@@ -2851,68 +3723,99 @@ export class Engine {
       timedOut,
       winnerId: winner?.id ?? null,
       ...(gained ? { gained, gainedBy } : {}),
+      ...(fossil ? { fossil } : {}),
+      ...(aura ? { aura } : {}),
       ...(q.find && cavesIn(q.find) && all.length ? { caveIn: true } : {}),
       ...vein,
       hits: all,
     };
+    // A rush's question: one of its questions used, cleared by anyone's right answer, and whether it ends here.
+    if (q.rush) this.settleRush(s, !!winner);
     s.phase = 'reveal';
   }
 
   /**
    * Co-op: after a reveal, a new offer for whoever stands (a revived player
    * too), one depth deeper if the team `cleared` the question and at the
-   * same depth if not, or the end of the run.
+   * same depth if not (a Sulphite rush's next question, as alone: goOn), or
+   * the end of the run.
    */
   private advanceCoop(s: GameState, cleared: boolean) {
     if (!standingIds(s).length) {
       this.finish(s, []);
       return;
     }
-    if (cleared) s.round++;
-    this.beginTurn(s, false, cleared);
+    this.goOn(s, cleared);
   }
 
   // ---- turns mode -------------------------------------------------------
 
-  /** `deeper`: the run just went a depth deeper (a new zone's cards are dealt as the plunge into it lands, dealAt). */
-  private beginTurn(s: GameState, first: boolean, deeper = false) {
+  /**
+   * `deeper`: the run just went deeper, from depth `from` (a new zone's cards
+   * are dealt as the plunge into it lands, dealAt; a Sulphite rush may have
+   * gone down more than one depth at a time, and stepped over a zone's first).
+   */
+  private beginTurn(s: GameState, first: boolean, deeper = false, from = s.round - 1) {
     if (!first) s.turnCount++;
     s.phase = 'choosing';
     s.question = null;
     s.reveal = null;
     const coop = !!s.delve && isGroupRun(s);
-    if (coop) {
-      const dm = s.delve!;
-      dm.votes = {};
-      dm.voteFrom = null;
-      // Past the grace, anyone the reload cut off is just away.
-      if (this.now() >= dm.graceUntil) dm.excused = [];
-      // Whose seat the screens lean on: the first standing (nobody's turn as such).
-      s.turn = Math.max(0, s.players.findIndex((p) => livesOf(s, p.id) > 0));
-    }
+    if (coop) this.clearVote(s);
     // In a deathmatch nobody picks their favourite: one random category.
     s.offered = s.deathmatch ? [this.randomCategory(s)] : this.offerCategories(s, s.players[s.turn]);
     if (s.delve) {
       // The depth's first offer (a new depth's, or the run's), not one after a miss at it.
-      s.delve.finds = this.rollFinds(s, coop ? standingIds(s) : s.players[s.turn] ? [s.players[s.turn].id] : [], first || deeper);
+      const takers = coop ? standingIds(s) : s.players[s.turn] ? [s.players[s.turn].id] : [];
+      s.delve.finds = this.rollFinds(s, takers, first || deeper, rushOf(s)?.owed);
+      // (Finds a Sulphite rush passed by come on the first offer after it, or not at all.)
+      if (s.delve.rush) delete s.delve.rush.owed;
+      const fossil = this.rollFossil(s, takers, first || deeper);
+      if (fossil) s.delve.fossil = fossil;
+      else delete s.delve.fossil;
       delete s.delve.find;
       delete s.delve.asked;
       delete s.delve.missedHere;
-      if (deeper && opensZone(s.round)) s.delve.dealAt = this.now() + ZONE_DESCENT_MS;
+      // A Sulphite rush just ended: the first offer after it waits for its end's moment (RUSH_END_MS), or a zone's arrival; once.
+      const ended = s.delve.rush?.done;
+      if (ended && ended.at !== undefined) delete s.delve.rush!.done;
+      if (deeper && zoneEntered(from, s.round) !== null) s.delve.dealAt = this.now() + ZONE_DESCENT_MS;
+      else if (ended && ended.at === undefined) s.delve.dealAt = this.now() + RUSH_END_MS;
       else delete s.delve.dealAt;
+      if (ended && ended.at === undefined) ended.at = this.now();
+      // The Sulphite rush: only where the run has one (rolls nothing otherwise).
+      if (s.delve.rush) this.dealSulphite(s, first || deeper);
+      // An aura last, on a card nothing else holds, from its own random source (auraDeal.ts): only where auras are dealt.
+      const aura = this.rollAura(s, takers);
+      if (aura) s.delve.aura = aura;
+      else delete s.delve.aura;
+    } else if (s.turnAuras) {
+      // Take turns: an aura for the player on turn, from the same random source, last on the offer.
+      const aura = this.rollTurnsAura(s);
+      if (aura) s.turnAuras.card = aura;
+      else delete s.turnAuras.card;
     }
   }
 
   private finish(s: GameState, winners: string[]) {
     if (s.delve) {
+      if (s.delve.rush) {
+        delete s.delve.rush.card;
+        delete s.delve.rush.on;
+        delete s.delve.rush.owed;
+        delete s.delve.rush.done;
+      }
       delete s.delve.dig;
       delete s.delve.leaving;
       s.delve.finds = [];
       delete s.delve.find;
+      delete s.delve.fossil;
+      delete s.delve.aura;
       if (s.delve.voteFrom !== undefined) s.delve.voteFrom = null;
       delete s.delve.asked;
       delete s.delve.dealAt;
     }
+    if (s.turnAuras) delete s.turnAuras.card;
     s.phase = 'over';
     s.winners = winners;
     s.question = null;
@@ -3062,11 +3965,11 @@ export class Engine {
         .slice(0, Math.max(count + 2, Math.ceil(count * 1.5)))
         .map((r) => r.it);
     const others = (it: Item) => pool.filter((o) => o !== it);
-    // The cluster has count + 1 places, counting the answer's.
+    // The cluster has count + 1 places, counting the answer's. (Each pick leans as the answers do: leanSample.)
     const role = this.rng() * options;
     if (role < 1) {
       // The answer is the anchor.
-      return sample(near(answer, pool), count, this.rng);
+      return this.leanSample(near(answer, pool), count);
     }
     if (role < count + 1) {
       // The answer is a member: anchor on an item that has the answer among its look-alikes.
@@ -3077,13 +3980,13 @@ export class Engine {
       // An odd picture may be among nobody's closest, and a cluster around any
       // item at all would leave it the odd one out: then the anchor is one of
       // the items it looks most like instead.
-      const anchor = sample(anchors.length ? anchors : looks ? near(answer, pool) : pool, 1, this.rng)[0];
+      const anchor = this.leanSample(anchors.length ? anchors : looks ? near(answer, pool) : pool, 1)[0];
       const mates = near(anchor, [answer, ...others(anchor)]).filter((it) => it !== answer);
-      return [anchor, ...sample(mates, count - 1, this.rng)];
+      return [anchor, ...this.leanSample(mates, count - 1)];
     }
     // The answer is a filler: the cluster forms around some other item.
-    const anchor = sample(pool, 1, this.rng)[0];
-    return [anchor, ...sample(near(anchor, others(anchor)), count, this.rng)];
+    const anchor = this.leanSample(pool, 1)[0];
+    return [anchor, ...this.leanSample(near(anchor, others(anchor)), count)];
   }
 
   /**
@@ -3176,12 +4079,45 @@ export class Engine {
     return v;
   }
 
+  /** How hard the lean is for a question of `s`, worked out once a question (makeQuestion): Delve's own in a Delve run. */
+  private leanFor(s: GameState | null): { strength: number; twice: boolean } | null {
+    const lean = this.lean;
+    if (!lean) return null;
+    return s?.delve && lean.delve ? lean.delve() : { strength: lean.strength(), twice: !!lean.twice };
+  }
+
+  /** How many times an old item's weight a new one's is among `list` (releases.ts newBoost over its items): one without a lean. */
+  private boostIn(list: readonly Item[]): number {
+    const lean = this.leaning ?? this.leanFor(null);
+    if (!lean || lean.strength <= 0) return 1;
+    let fresh = 0;
+    for (const it of list) if (this.lean!.isNew(it)) fresh++;
+    return newBoost(fresh, list.length - fresh, lean.strength, lean.twice);
+  }
+
+  /** The weights to draw from `list` by: `weight`'s, a new item's times the lean's boost among them (the same weights without one). */
+  weightsOf(list: readonly Item[], weight: (it: Item) => number = weightOf): number[] {
+    const boost = this.boostIn(list);
+    return boost === 1 ? list.map(weight) : list.map((it) => weight(it) * (this.lean!.isNew(it) ? boost : 1));
+  }
+
+  /** `n` of `list` at random, a new item as much likelier as the lean says among them (as `sample` without one). */
+  private leanSample(list: Item[], n: number): Item[] {
+    const boost = this.boostIn(list);
+    if (boost === 1) return sample(list, n, this.rng);
+    // Each drawn by a key of its weight (Efraimidis and Spirakis): the heaviest keys win, none twice.
+    const keyed = list.map((it) => ({ it, key: this.rng() ** (1 / (this.lean!.isNew(it) ? boost : 1)) }));
+    return keyed.sort((a, b) => b.key - a.key).slice(0, n).map((k) => k.it);
+  }
+
   private weightedPick(list: Item[]): Item {
-    const total = list.reduce((sum, it) => sum + weightOf(it), 0);
+    // A rare group's share, and the lean's.
+    const weights = this.weightsOf(list);
+    const total = weights.reduce((sum, w) => sum + w, 0);
     let r = this.rng() * total;
-    for (const it of list) {
-      r -= weightOf(it);
-      if (r < 0) return it;
+    for (let i = 0; i < list.length; i++) {
+      r -= weights[i];
+      if (r < 0) return list[i];
     }
     return list[list.length - 1];
   }
@@ -3257,17 +4193,40 @@ export class Engine {
   /**
    * Builds a question from the category. Updates `s.used` when the category
    * has to start over. Delve: a `find` gets the rules and clock of deeper
-   * down (delve.ts findRules).
+   * down (delve.ts findRules), and so does a Sulphite rush's (`rushDeeper`,
+   * rushRules).
    */
-  makeQuestion(s: GameState, category: string, kind: Pick<Question, 'find' | 'strike' | 'light'> = {}): Question {
-    const special: Pick<Question, 'find' | 'strike' | 'light'> =
+  makeQuestion(
+    s: GameState,
+    category: string,
+    kind: Pick<Question, 'find' | 'strike' | 'light' | 'rushDeeper'> = {},
+    force: { mirror?: true; gray?: true; group?: string } = {},
+  ): Question {
+    // Every draw of it leans alike (boostIn).
+    this.leaning = this.leanFor(s);
+    try {
+      return this.build(s, category, kind, force);
+    } finally {
+      this.leaning = null;
+    }
+  }
+
+  private build(
+    s: GameState,
+    category: string,
+    kind: Pick<Question, 'find' | 'strike' | 'light' | 'rushDeeper'>,
+    force: { mirror?: true; gray?: true; group?: string },
+  ): Question {
+    const special: Pick<Question, 'find' | 'strike' | 'light' | 'rushDeeper'> =
       s.delve && kind.find
         ? {
             find: kind.find,
             ...(kind.find === 'azurite' && (kind.strike ?? 1) > 1 ? { strike: kind.strike } : {}),
             ...(kind.find === 'azurite' && typeof kind.light === 'number' ? { light: kind.light } : {}),
           }
-        : {};
+        : s.delve && typeof kind.rushDeeper === 'number'
+          ? { rushDeeper: kind.rushDeeper }
+          : {};
     const rules = s.delve ? delveQuestionRules(s.round, special) : activeRules(s);
     const inCat = this.byCategory.get(category) ?? [];
     let mode = this.rollMode(s);
@@ -3303,7 +4262,8 @@ export class Engine {
     // where twins told apart by their colours could meet (whether they may
     // depends on it), else after the rest as before there were any.
     const grayFirst = !!rules.grayChance && this.twins.some((t) => t.colour && t.depth <= twinReach(rules));
-    const grayRoll = grayFirst ? this.rng() < rules.grayChance! : undefined;
+    // (An aura's card may ask for grey art: auraDeal.ts auraForcing. Set here, so twins told apart by colour still never meet.)
+    const grayRoll = grayFirst ? this.rng() < rules.grayChance! || !!force.gray : force.gray ? true : undefined;
     // Twins that may not meet yet, as a name or a picture question ("find the
     // art" may be in grayscale where the art to name isn't): all but one of
     // each set sit out, so they don't count.
@@ -3336,7 +4296,10 @@ export class Engine {
     }
     const list = candidates.length ? candidates : unused.length ? unused : inCat;
     const askable = list.filter((it) => this.mayAsk(it.id));
-    const answer = this.weightedPick(askable.length ? askable : list);
+    // An aura's card may ask from one group (auraDeal.ts auraForcing: a tablet), from the category's own if none of it is left to ask.
+    const from = askable.length ? askable : list;
+    const forced = force.group ? [from, inCat].map((l) => l.filter((it) => it.group === force.group)).find((l) => l.length) : undefined;
+    const answer = this.weightedPick(forced ?? from);
     // Fewer for a rare group's item (RARE_MAX_OPTIONS), and its made-up names to match.
     const count = optionsFor(answer, rules.options);
     const need = count - 1;
@@ -3387,7 +4350,7 @@ export class Engine {
     for (const source of [pool, unused, inCat, this.items]) {
       if (decoys.length >= need) break;
       const taken = new Set([answer.id, ...decoys.map((it) => it.id)]);
-      decoys.push(...sample(source.filter((it) => !taken.has(it.id) && fits(it)), need - decoys.length, this.rng));
+      decoys.push(...this.leanSample(source.filter((it) => !taken.has(it.id) && fits(it)), need - decoys.length));
     }
     if (pool !== sameGroup) this.evenOut(answer, decoys, pool, fakes);
 
@@ -3396,7 +4359,14 @@ export class Engine {
     const askedAt = Math.max(this.now(), (s.lastAskedAt ?? 0) + 1, (s.question?.askedAt ?? 0) + 1);
     s.lastAskedAt = askedAt;
     // Delve: deep down, "find the art" pictures may burn in as well, each cut much coarser.
-    const tiles = mode === 'art' && !!rules.veil && !!s.delve && this.rng() < (special.find ? findTileVeil(special.find, s.round, special.strike) : delveTileVeil(s.round));
+    const tiles =
+      mode === 'art' &&
+      !!rules.veil &&
+      !!s.delve &&
+      this.rng() <
+        (special.find
+          ? findTileVeil(special.find, s.round, special.strike)
+          : delveTileVeil(typeof special.rushDeeper === 'number' ? rushDepth(s.round, special.rushDeeper) : s.round));
     const secs = questionClock(s, special);
     const size = rules.veil && (tiles ? tileVeilSize(rules.veil.size) : rules.veil.size);
     // Its share of the clock, faster on a short one (veilSeconds); none on a
@@ -3410,8 +4380,9 @@ export class Engine {
     const labels = options.map((id) => (mode === 'name' ? (fakeNames.get(id) ?? this.byId.get(id)!.name) : null));
     const prompt = mode === 'art' ? answer.name : null;
     // Each picture flips on its own roll, so a flipped option says nothing about the answer.
-    const mirrored = Array.from({ length: mode === 'art' ? options.length : 1 }, () => rules.mirror > 0 && this.rng() < rules.mirror);
-    const gray = rules.grayChance ? { gray: grayRoll ?? this.rng() < rules.grayChance } : {};
+    // (An aura's card may ask for every picture flipped: auraDeal.ts auraForcing.)
+    const mirrored = Array.from({ length: mode === 'art' ? options.length : 1 }, () => (rules.mirror > 0 && this.rng() < rules.mirror) || !!force.mirror);
+    const gray = rules.grayChance || force.gray ? { gray: grayRoll ?? this.rng() < rules.grayChance! } : {};
     const tall = mode === 'art' && options.every((id) => TALL_ART_GROUPS.has(this.byId.get(id)!.group)) ? { tall: true } : {};
     // Each picture's art, as drawn for the look-alikes or rolled now (only
     // items drawn more than one way roll, so a game without one asks what it
@@ -3428,8 +4399,11 @@ export class Engine {
  * pictures (height over width): spears, staves and quarterstaves 3.9, wands
  * 2.9, flasks 2.0, bows, crossbows and two-handed maces 2.0. (Body armours,
  * quivers, sceptres and one-handed maces are 1.5; talismans are square.)
+ * 1.0's, measured before its art: daggers 2.9 (poe2db's base art) and
+ * two-handed swords 2.0 (GGG's announcement art); one-handed swords are 1.5
+ * and traps square. tests/tallArt.test.ts holds the list to the art.
  */
-export const TALL_ART_GROUPS = new Set(['Spears', 'Staves', 'Quarterstaves', 'Wands', 'Flasks', 'Bows', 'Crossbows', 'Two-Handed Maces']);
+export const TALL_ART_GROUPS = new Set(['Spears', 'Staves', 'Quarterstaves', 'Wands', 'Daggers', 'Flasks', 'Bows', 'Crossbows', 'Two-Handed Maces', 'Two-Handed Swords']);
 
 /** Whose art lean a question counts toward: the player answering it, or the whole room in a race or a co-op run. */
 function artKey(s: GameState): string {
