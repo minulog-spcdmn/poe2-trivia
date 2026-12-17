@@ -1,13 +1,17 @@
 <script lang="ts">
-  // The settings page, opened from the start page (#settings). It is set as
-  // the lobby is, on the start page's columns: on the left, unframed, the
-  // sound, the screen and the name; on the right, in the one framed panel,
-  // the keys, each on the seal the answers wear in a game. Everything takes
-  // at once and is kept in this browser; only a new name waits for Save.
+  // The settings page, opened from the start page and the header's gear
+  // (#settings), in two pages under tabs, as the Codex has its three: You,
+  // the player and their save (the name and colour beside their token, sync
+  // and the backup, and on the right, in the one framed panel, the class
+  // sigils and the auras it wears), and Settings (the sound and the screen,
+  // and in the framed panel the keys, each on the seal the answers wear in a
+  // game). Each is set as the lobby is, on the start page's columns.
+  // Everything takes at once and is kept in this browser; only a new name
+  // waits for Save.
   // `over`: opened in a room from the header's gear, inside App's sheet over
-  // the game. The name and the class sigil are left out there (the room has
-  // them already; neither changes mid-game) and the keys go unframed, the
-  // sheet being their frame.
+  // the game: the Settings page alone, without tabs (the room has the name
+  // and the token already; neither changes mid-game), and the keys go
+  // unframed, the sheet being their frame.
   import { onMount } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { fly } from 'svelte/transition';
@@ -15,7 +19,7 @@
   import { getAmbience, getVolume, isMuted, onSoundChange, setAmbience, setMuted, setVolume, sfx } from '../lib/sound';
   import { SAVER_OFFERED, setBatterySaver } from '../lib/fx/core';
   import { NAME_KEY, session, savedName, saveName } from '../lib/session.svelte';
-  import { MAX_NAME, nameRefusal } from '../lib/names';
+  import { MAX_NAME, NAMELESS, nameRefusal } from '../lib/names';
   import { pressed, refuseName } from '../lib/nameField';
   import { fingerSlide } from '../lib/fingerSlide';
   import { backdropShadow } from '../lib/backdropShadow';
@@ -23,7 +27,7 @@
   import { clearKey, keybinds, readLayout, resetKeys, setKey } from '../lib/keybinds.svelte';
   import { ACHIEVEMENTS_KEY, loadAchievements } from '../lib/achievements';
   import { achievementsIn } from '../lib/sigils';
-  import { CLASSES } from '../lib/classSigils';
+  import { CLASSES, type PlayerClass } from '../lib/classSigils';
   import { onStoredElsewhere } from '../lib/storage';
   import { COLOUR_KEY, loadColour, saveColour } from '../lib/colour';
   import { PALETTE, RUBY, STONES } from '../lib/palette';
@@ -33,7 +37,8 @@
   import { gpuNotice, openGpuNotice, shownFix } from '../lib/gpuNotice.svelte';
   import SigilPicker from './SigilPicker.svelte';
   import AuraPicker from './AuraPicker.svelte';
-  import { WORN, type AuraKind } from '../lib/auraKinds';
+  import Avatar from './Avatar.svelte';
+  import { WORN, shownAura, type AuraKind } from '../lib/auraKinds';
 
   let { over = false }: { over?: boolean } = $props();
 
@@ -154,20 +159,47 @@
   /** The aura worn (AuraPicker), shown on the sigils' token, and how many are found. */
   let aura = $state<AuraKind | null>(null);
   let found = $state(0);
+  /** The class shown on the token: the one asked about, else the one worn (SigilPicker). */
+  let showing = $state<PlayerClass | undefined>();
   /**
-   * Wide enough for the twelve in a row beside the avatar, each still its
+   * Wide enough for the twelve in a row in the framed panel, each still its
    * full size, and only with a pointer that hovers, which is what names each
-   * one there. Otherwise they take the picker's own grid (and the page may scroll).
+   * one there; the token then stands large beside the name. Otherwise they
+   * take the pickers' own grid under it, the token with them (and the page may scroll).
    */
   const roomy = new MediaQuery('(min-width: 1100px) and (hover: hover)');
+  /** The token beside the name, in a roomy window. */
+  const TOKEN = 104;
+
+  // ---- the two pages ----
+
+  type Tab = 'you' | 'settings';
+  const TABS: { key: Tab; label: string }[] = [
+    { key: 'you', label: 'You' },
+    { key: 'settings', label: 'Settings' },
+  ];
   /**
-   * Roomy but short (a 13-inch laptop's 725): no height for the auras' own
-   * row under the twelve, measured (the page ran 35 px past with every gap
-   * at the lobby's), so they share the twelve's row, switched by the two headings.
+   * The page shown: You as it opens, the one every line sending players here
+   * means (a sigil to unlock, sync, the backup). Over a game there's only Settings.
    */
-  const short = new MediaQuery('(max-height: 760px)');
-  const shared = $derived(roomy.current && short.current);
-  let pane = $state<'sigils' | 'auras'>('sigils');
+  let tab = $state<Tab>('you');
+  const tabs = new Map<Tab, HTMLButtonElement>();
+  const tabRef = (key: Tab) => (el: HTMLButtonElement) => {
+    tabs.set(key, el);
+    return () => tabs.delete(key);
+  };
+  /** Arrow keys move between the tabs, as a tab list does. */
+  function tabKey(e: KeyboardEvent) {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const i = TABS.findIndex((t) => t.key === tab);
+    tab = TABS[(i + step + TABS.length) % TABS.length].key;
+    sfx('key', { from: { from: tabs.get(tab) } });
+    tabs.get(tab)?.focus();
+  }
+  /** Whether a page is out of sight: the one not picked (none over a game). */
+  const outOfSight = (t: Tab) => !over && tab !== t;
 
   // ---- keys ----
 
@@ -252,200 +284,123 @@
 {/snippet}
 
 <div class="settings" class:over>
-  <div class="cols" class:one={!keyboard.current} class:over>
-    <div class="col side">
-      <section class="block" in:fly={enter(-30, 50)}>
-        <header><h2>Sound</h2></header>
-        <div class="row">
-          <label class="label" for="set-volume">Volume</label>
-          <div class="slide">
-            <input id="set-volume" use:fingerSlide type="range" min="0" max="1" step="0.05" value={shownVolume} oninput={slideVolume} disabled={saver} onkeydown={() => (slidByKey = true)} onpointerdown={() => (slidByKey = false)} onchange={() => sfx(slidByKey ? 'key' : 'click')} style:--level={shownVolume} />
-            <span class="num">{Math.round(shownVolume * 100)}</span>
-          </div>
-        </div>
-        <div class="row">
-          <label class="label" for="set-ambience">Ambience</label>
-          <div class="slide">
-            <input id="set-ambience" use:fingerSlide type="range" min="0" max="1" step="0.05" value={shownAmbience} oninput={(e) => setAmbience(e.currentTarget.valueAsNumber)} disabled={muted || saver} style:--level={shownAmbience} />
-            <span class="num">{Math.round(shownAmbience * 100)}</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="block" in:fly={enter(-30, 110)}>
-        <header><h2>Screen</h2></header>
-        <!-- A touch device's alone: nobody else gets the game with its motion held (fx/core's SAVER_OFFERED). -->
-        {#if SAVER_OFFERED}
-          <div class="row">
-            <span class="label">Battery saver</span>
-            <div class="seg">
-              <button class:on={saver} onclick={() => setBatterySaver(true)}>On</button>
-              <button class:on={!saver} onclick={() => setBatterySaver(false)}>Off</button>
-            </div>
-          </div>
-        {/if}
-        <div class="row">
-          <span class="label">Room code</span>
-          <div class="seg">
-            <button class:on={!session.hideCode} onclick={() => session.setHideCode(false)}>Shown</button>
-            <button class:on={session.hideCode} onclick={() => session.setHideCode(true)}>Hidden</button>
-          </div>
-        </div>
-        <!-- Only where the browser draws the game without the GPU: the way back to the notice's steps (lib/gpuNotice.svelte.ts). -->
-        {#if gpuNotice.off}
-          <div class="row">
-            <!-- (Named as the browser's own settings name it, as the notice's title is.) -->
-            <span class="label">{shownFix().name}</span>
-            <button class="btn small" onclick={openGpuNotice}>How to turn it on</button>
-            <p class="blurb">Off in your browser, which makes the game slow and choppy.</p>
-          </div>
-        {/if}
-      </section>
-
-      {#if !over}
-      <section class="block" in:fly={enter(-30, 170)}>
-        <!-- The colour beside the heading, which takes no room the page hasn't got: picked again, it's let go. -->
-        <header>
-          <h2>You</h2>
-          {#if kept !== undefined}
-            <div class="swatches">
-              <span class="swatch on" style:--c={PALETTE[kept]} role="img" aria-label="Your colour: {STONES[kept]}, kept for you" title="{STONES[kept]}, kept for you"></span>
-            </div>
-          {:else}
-          <div class="swatches" role="radiogroup" aria-label="Your colour">
-            {#each choosable as { h, c } (h)}
-              <button
-                class="swatch"
-                class:on={colour === h}
-                style:--c={c}
-                role="radio"
-                aria-checked={colour === h}
-                aria-label={STONES[h]}
-                title={colour === h ? `${STONES[h]}, your colour in a room while nobody who picked it first is there` : STONES[h]}
-                onclick={() => pickColour(colour === h ? null : h)}
-              ></button>
-            {/each}
-          </div>
-          {/if}
-        </header>
-        <form class="name-row" onsubmit={saveDraft}>
-          <input
-            class="field name"
-            class:shake={shaking}
-            bind:this={nameField}
-            bind:value={draft}
-            maxlength={MAX_NAME}
-            placeholder="Your name"
-            aria-label="Your name"
-            autocomplete="off"
-            spellcheck="false"
-            autocorrect="off"
-            enterkeyhint="done"
-          />
-          <button class="btn" type="submit" data-sfx="none" disabled={draft.trim() === name}>Save</button>
-        </form>
-        <div class="row sync-row">
-          <span class="label">Sync</span>
-          <button class="btn small" onclick={() => (pairing = true)}>{paired ? 'Pair another' : 'Pair a device'}</button>
-          <!-- What it does stays beneath whatever it says now, unseen: the longest of them, so the row keeps its height and nothing below it jumps as a pairing starts or ends. -->
-          <p class="blurb say" class:linked={paired && sync.status === 'linked'}>
-            <span class:unseen={waiting || paired}>Keeps your codex, Delve runs and achievements the same on your phone and computer while both are on the site.</span>
-            {#if waiting}
-              <span>{syncLine()} <button class="reset" onclick={unpair}>Cancel</button></span>
-            {:else if paired && unpairing}
-              <span
-                >Stop syncing here? What came from your other devices stays.
-                <button class="reset" onclick={() => ((unpairing = false), unpair())}>Unpair</button><span class="sep bullet" aria-hidden="true">•</span><button class="reset" onclick={() => (unpairing = false)}>Keep it</button></span
-              >
-            {:else if paired}
-              <!-- When it last synced on a line of its own, by the light: the two sentences never break mid-way into each other. -->
-              {@const since = lastSynced()}
-              <span class="paired"
-                ><span class="light" class:on={sync.status === 'linked'} aria-hidden="true"></span>{#if since}{since}<br />{/if}{syncLine(false)}
-                <button class="reset" onclick={() => (unpairing = true)}>Unpair</button></span
-              >
-            {/if}
-          </p>
-        </div>
-        <!-- (Shown where a passkey can be made here, or where it keeps with another device's: a browser that can't make one still sees that, and can stop.) -->
-        {#if backup.supported || backup.on}
-          <!-- Set as Sync is: what it does stays beneath whatever it says now, unseen, so the row keeps its height. -->
-          <div class="row sync-row backup-row">
-            <span class="label">Backup</span>
-            <!-- Kept in its place once it keeps with a passkey of its own, out of sight, so the row keeps its height; with another device's, it stays: this one may make its own. -->
-            <button class="btn small" class:gone={(backup.on && !backup.borrowed) || !backup.supported} disabled={!!backup.busy || (backup.on && !backup.borrowed) || !backup.supported} onclick={keepSafe}>Keep it safe</button>
-            <p class="blurb say" class:linked={backup.on && !backup.busy && !forgetting && !!backup.savedAt && !backup.failing}>
-              <span class:unseen={backup.on || !!backup.busy}
-                >A passkey keeps your codex, Delve runs and achievements if the browser clears them, and brings them to a new phone. Made one before? <button class="reset" disabled={!!backup.busy} onclick={bringBack}>Bring it back</button></span
-              >
-              {#if backup.busy}
-                <span>{backup.busy === 'forgetting' && backup.borrowed ? 'Stopping…' : BUSY[backup.busy]}</span>
-              {:else if backup.on && forgetting}
-                <!-- (With another device's passkey, this browser only stops: that device's copy is its own backup.) -->
-                <span
-                  >{backup.borrowed ? 'Stop keeping this browser? Your other device’s copy stays.' : 'Delete the copy kept online? Your progress here stays, and every device using this passkey stops keeping.'}
-                  <button class="reset" onclick={() => ((forgetting = false), void forgetBackup())}>{backup.borrowed ? 'Stop' : 'Delete'}</button><span class="sep bullet" aria-hidden="true">•</span><button class="reset" onclick={() => (forgetting = false)}>Keep it</button></span
-                >
-              {:else if backup.on}
-                <!-- Saved only once the server has it: until then, and while it can't be reached, the line says so and the light is out. -->
-                <!-- And under it, the way to another passkey (one made before the browser was wiped, say), while the server can be reached. -->
-                {@const saved = backup.savedAt ? `saved ${ago(backup.savedAt, Math.max(now, backup.savedAt))}` : 'not saved yet'}
-                <span class="paired"
-                  ><span class="light" class:on={!!backup.savedAt && !backup.failing} aria-hidden="true"></span>Kept with {backup.borrowed ? 'your other device’s passkey' : 'your passkey'}, {saved}{backup.failing
-                    ? backup.savedAt
-                      ? '. The server can’t be reached just now.'
-                      : ': the server can’t be reached just now.'
-                    : '.'}
-                  <button class="reset" onclick={() => (forgetting = true)}>Forget</button
-                  >{#if !backup.failing && backup.supported}<br /><span class="again">Made one before? <button class="reset" onclick={bringBack}>Bring it back</button></span>{/if}</span
-                >
-              {/if}
-            </p>
-          </div>
-        {/if}
-      </section>
-      {/if}
+  {#if !over}
+    <div class="tabs" role="tablist" aria-label="Settings pages" in:fly={calm({ y: -12, duration: 500 })}>
+      {#each TABS as t (t.key)}
+        <button
+          {@attach tabRef(t.key)}
+          role="tab"
+          id="settings-tab-{t.key}"
+          class:on={tab === t.key}
+          aria-selected={tab === t.key}
+          aria-controls="settings-page-{t.key}"
+          tabindex={tab === t.key ? 0 : -1}
+          onclick={() => (tab = t.key)}
+          onkeydown={tabKey}
+        >
+          <span class="tab-in"><span class="tab-label">{t.label}</span></span>
+        </button>
+      {/each}
     </div>
+  {/if}
 
-    {#if keyboard.current && over}
-      <section class="col block keys" in:fly={enter(30, 200)}>{@render keys()}</section>
-    {:else if keyboard.current}
-      <section class="col block keys panel" use:backdropShadow={{ fill: 'linear' }} in:fly={enter(30, 200)}>{@render keys()}</section>
-    {/if}
-
-    <!-- Under both columns, the width of the page: the twelve in a row, and the auras under them, worn on the same token. -->
+  <!-- Both pages kept, the one not picked out of sight: on a desktop in the one place, as tall as the taller, so the tabs never move. -->
+  <div class="pages">
     {#if !over}
-      <section class="block sigil-row" in:fly|global={calm({ y: 20, duration: 500, delay: 110 })}>
-        {#if shared}
-          <!-- A short window: the two headings switch the row between them, the token beside either. -->
-          <header class="switch">
-            <h2><button aria-pressed={pane === 'sigils'} onclick={() => (pane = 'sigils')}>Class sigils <span class="count">{unlocked} / {CLASSES.length}</span></button></h2>
-            <h2><button aria-pressed={pane === 'auras'} onclick={() => (pane = 'auras')}>Auras <span class="count">{found} / {WORN.length}</span></button></h2>
-          </header>
-        {:else}
-          <header>
-            <h2>Class sigils</h2>
-            <span class="count">{unlocked} / {CLASSES.length}</span>
-          </header>
-        {/if}
-        <div class="pickers" class:shared>
-          <SigilPicker achievements={earned} bind:unlocked strip={roomy.current} hue={kept ?? colour ?? 0} {aura} token={shared && pane === 'auras'} />
-          <!-- In a row, their heading stands beside their line, under the sigils' token; sharing its row, the token stands there. -->
-          {#snippet auraHead()}
-            {#if !shared}
-              <header class="aura-head" class:folded={roomy.current}>
-                <h2>Auras</h2>
-                <span class="count">{found} / {WORN.length}</span>
-              </header>
+      <div class="page" class:away={outOfSight('you')} inert={outOfSight('you')} id="settings-page-you" role="tabpanel" aria-labelledby="settings-tab-you">
+        <div class="cols you" class:one={!roomy.current}>
+          <div class="col side">
+            <!-- The colour under the name, or beside the heading on a narrower screen: picked again, it's let go. -->
+            {#if roomy.current}
+              <section class="block who" in:fly={enter(-30, 50)}>
+                <Avatar name={name || NAMELESS} hue={kept ?? colour ?? 0} size={TOKEN} sigil={showing} aura={shownAura(aura, showing)} />
+                <div class="who-in">
+                  {@render nameForm()}
+                  {@render swatches()}
+                </div>
+              </section>
+            {:else}
+              <section class="block" in:fly={enter(-30, 50)}>
+                <header>
+                  <h2>Name and colour</h2>
+                  {@render swatches()}
+                </header>
+                {@render nameForm()}
+              </section>
             {/if}
-          {/snippet}
-          {#if !roomy.current}{@render auraHead()}{/if}
-          <div class="aura-pane" class:away={shared && pane === 'sigils'} inert={shared && pane === 'sigils'}>
-            <AuraPicker strip={roomy.current} head={auraHead} bind:worn={aura} bind:found />
+            <section class="block" in:fly={enter(-30, 110)}>
+              {@render save()}
+            </section>
           </div>
+
+          {#if roomy.current}
+            <section class="col block look panel" use:backdropShadow={{ fill: 'linear' }} in:fly={enter(30, 200)}>{@render look()}</section>
+          {:else}
+            <section class="block look under" in:fly|global={calm({ y: 20, duration: 500, delay: 110 })}>{@render look()}</section>
+          {/if}
         </div>
-      </section>
+      </div>
     {/if}
+
+    <div class="page" class:away={outOfSight('settings')} inert={outOfSight('settings')} id="settings-page-settings" role={over ? undefined : 'tabpanel'} aria-labelledby={over ? undefined : 'settings-tab-settings'}>
+      <div class="cols" class:one={!keyboard.current} class:over>
+        <div class="col side">
+          <section class="block" in:fly={enter(-30, 50)}>
+            <header><h2>Sound</h2></header>
+            <div class="row">
+              <label class="label" for="set-volume">Volume</label>
+              <div class="slide">
+                <input id="set-volume" use:fingerSlide type="range" min="0" max="1" step="0.05" value={shownVolume} oninput={slideVolume} disabled={saver} onkeydown={() => (slidByKey = true)} onpointerdown={() => (slidByKey = false)} onchange={() => sfx(slidByKey ? 'key' : 'click')} style:--level={shownVolume} />
+                <span class="num">{Math.round(shownVolume * 100)}</span>
+              </div>
+            </div>
+            <div class="row">
+              <label class="label" for="set-ambience">Ambience</label>
+              <div class="slide">
+                <input id="set-ambience" use:fingerSlide type="range" min="0" max="1" step="0.05" value={shownAmbience} oninput={(e) => setAmbience(e.currentTarget.valueAsNumber)} disabled={muted || saver} style:--level={shownAmbience} />
+                <span class="num">{Math.round(shownAmbience * 100)}</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="block" in:fly={enter(-30, 110)}>
+            <header><h2>Screen</h2></header>
+            <!-- A touch device's alone: nobody else gets the game with its motion held (fx/core's SAVER_OFFERED). -->
+            {#if SAVER_OFFERED}
+              <div class="row">
+                <span class="label">Battery saver</span>
+                <div class="seg">
+                  <button class:on={saver} onclick={() => setBatterySaver(true)}>On</button>
+                  <button class:on={!saver} onclick={() => setBatterySaver(false)}>Off</button>
+                </div>
+              </div>
+            {/if}
+            <div class="row">
+              <span class="label">Room code</span>
+              <div class="seg">
+                <button class:on={!session.hideCode} onclick={() => session.setHideCode(false)}>Shown</button>
+                <button class:on={session.hideCode} onclick={() => session.setHideCode(true)}>Hidden</button>
+              </div>
+            </div>
+            <!-- Only where the browser draws the game without the GPU: the way back to the notice's steps (lib/gpuNotice.svelte.ts). -->
+            {#if gpuNotice.off}
+              <div class="row">
+                <!-- (Named as the browser's own settings name it, as the notice's title is.) -->
+                <span class="label">{shownFix().name}</span>
+                <button class="btn small" onclick={openGpuNotice}>How to turn it on</button>
+                <p class="blurb">Off in your browser, which makes the game slow and choppy.</p>
+              </div>
+            {/if}
+          </section>
+        </div>
+
+        {#if keyboard.current && over}
+          <section class="col block keys" in:fly={enter(30, 200)}>{@render keys()}</section>
+        {:else if keyboard.current}
+          <section class="col block keys panel" use:backdropShadow={{ fill: 'linear' }} in:fly={enter(30, 200)}>{@render keys()}</section>
+        {/if}
+      </div>
+    </div>
   </div>
 </div>
 
@@ -455,6 +410,124 @@
     <SyncDialog onclose={() => (pairing = false)} />
   {/await}
 {/if}
+
+{#snippet nameForm()}
+  <form class="name-row" onsubmit={saveDraft}>
+    <input
+      class="field name"
+      class:shake={shaking}
+      bind:this={nameField}
+      bind:value={draft}
+      maxlength={MAX_NAME}
+      placeholder="Your name"
+      aria-label="Your name"
+      autocomplete="off"
+      spellcheck="false"
+      autocorrect="off"
+      enterkeyhint="done"
+    />
+    <button class="btn" type="submit" data-sfx="none" disabled={draft.trim() === name}>Save</button>
+  </form>
+{/snippet}
+
+{#snippet swatches()}
+  {#if kept !== undefined}
+    <div class="swatches">
+      <span class="swatch on" style:--c={PALETTE[kept]} role="img" aria-label="Your colour: {STONES[kept]}, kept for you" title="{STONES[kept]}, kept for you"></span>
+    </div>
+  {:else}
+    <div class="swatches" role="radiogroup" aria-label="Your colour">
+      {#each choosable as { h, c } (h)}
+        <button
+          class="swatch"
+          class:on={colour === h}
+          style:--c={c}
+          role="radio"
+          aria-checked={colour === h}
+          aria-label={STONES[h]}
+          title={colour === h ? `${STONES[h]}, your colour in a room while nobody who picked it first is there` : STONES[h]}
+          onclick={() => pickColour(colour === h ? null : h)}
+        ></button>
+      {/each}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet save()}
+  <div class="row sync-row">
+    <span class="label">Sync</span>
+    <button class="btn small" onclick={() => (pairing = true)}>{paired ? 'Pair another' : 'Pair a device'}</button>
+    <!-- What it does stays beneath whatever it says now, unseen: the longest of them, so the row keeps its height and nothing below it jumps as a pairing starts or ends. -->
+    <p class="blurb say" class:linked={paired && sync.status === 'linked'}>
+      <span class:unseen={waiting || paired}>Keeps your codex, Delve runs and achievements the same on your phone and computer while both are on the site.</span>
+      {#if waiting}
+        <span>{syncLine()} <button class="reset" onclick={unpair}>Cancel</button></span>
+      {:else if paired && unpairing}
+        <span
+          >Stop syncing here? What came from your other devices stays.
+          <button class="reset" onclick={() => ((unpairing = false), unpair())}>Unpair</button><span class="sep bullet" aria-hidden="true">•</span><button class="reset" onclick={() => (unpairing = false)}>Keep it</button></span
+        >
+      {:else if paired}
+        <!-- When it last synced on a line of its own, by the light: the two sentences never break mid-way into each other. -->
+        {@const since = lastSynced()}
+        <span class="paired"
+          ><span class="light" class:on={sync.status === 'linked'} aria-hidden="true"></span>{#if since}{since}<br />{/if}{syncLine(false)}
+          <button class="reset" onclick={() => (unpairing = true)}>Unpair</button></span
+        >
+      {/if}
+    </p>
+  </div>
+  <!-- (Shown where a passkey can be made here, or where it keeps with another device's: a browser that can't make one still sees that, and can stop.) -->
+  {#if backup.supported || backup.on}
+    <!-- Set as Sync is: what it does stays beneath whatever it says now, unseen, so the row keeps its height. -->
+    <div class="row sync-row backup-row">
+      <span class="label">Backup</span>
+      <!-- Kept in its place once it keeps with a passkey of its own, out of sight, so the row keeps its height; with another device's, it stays: this one may make its own. -->
+      <button class="btn small" class:gone={(backup.on && !backup.borrowed) || !backup.supported} disabled={!!backup.busy || (backup.on && !backup.borrowed) || !backup.supported} onclick={keepSafe}>Keep it safe</button>
+      <p class="blurb say" class:linked={backup.on && !backup.busy && !forgetting && !!backup.savedAt && !backup.failing}>
+        <span class:unseen={backup.on || !!backup.busy}
+          >A passkey keeps your codex, Delve runs and achievements if the browser clears them, and brings them to a new phone. Made one before? <button class="reset" disabled={!!backup.busy} onclick={bringBack}>Bring it back</button></span
+        >
+        {#if backup.busy}
+          <span>{backup.busy === 'forgetting' && backup.borrowed ? 'Stopping…' : BUSY[backup.busy]}</span>
+        {:else if backup.on && forgetting}
+          <!-- (With another device's passkey, this browser only stops: that device's copy is its own backup.) -->
+          <span
+            >{backup.borrowed ? 'Stop keeping this browser? Your other device’s copy stays.' : 'Delete the copy kept online? Your progress here stays, and every device using this passkey stops keeping.'}
+            <button class="reset" onclick={() => ((forgetting = false), void forgetBackup())}>{backup.borrowed ? 'Stop' : 'Delete'}</button><span class="sep bullet" aria-hidden="true">•</span><button class="reset" onclick={() => (forgetting = false)}>Keep it</button></span
+          >
+        {:else if backup.on}
+          <!-- Saved only once the server has it: until then, and while it can't be reached, the line says so and the light is out. -->
+          <!-- And under it, the way to another passkey (one made before the browser was wiped, say), while the server can be reached. -->
+          {@const saved = backup.savedAt ? `saved ${ago(backup.savedAt, Math.max(now, backup.savedAt))}` : 'not saved yet'}
+          <span class="paired"
+            ><span class="light" class:on={!!backup.savedAt && !backup.failing} aria-hidden="true"></span>Kept with {backup.borrowed ? 'your other device’s passkey' : 'your passkey'}, {saved}{backup.failing
+              ? backup.savedAt
+                ? '. The server can’t be reached just now.'
+                : ': the server can’t be reached just now.'
+              : '.'}
+            <button class="reset" onclick={() => (forgetting = true)}>Forget</button
+            >{#if !backup.failing && backup.supported}<br /><span class="again">Made one before? <button class="reset" onclick={bringBack}>Bring it back</button></span>{/if}</span
+          >
+        {/if}
+      </p>
+    </div>
+  {/if}
+{/snippet}
+
+<!-- The class sigils and the auras, worn on the one token: beside the name in a roomy window, the sigils' own otherwise. -->
+{#snippet look()}
+  <header>
+    <h2>Class sigils</h2>
+    <span class="count">{unlocked} / {CLASSES.length}</span>
+  </header>
+  <SigilPicker achievements={earned} bind:unlocked bind:showing strip={roomy.current} avatar={!roomy.current} hue={kept ?? colour ?? 0} {aura} />
+  <header class="aura-head">
+    <h2>Auras</h2>
+    <span class="count">{found} / {WORN.length}</span>
+  </header>
+  <AuraPicker strip={roomy.current} bind:worn={aura} bind:found />
+{/snippet}
 
 {#snippet keys()}
         <header>
@@ -515,7 +588,6 @@
     gap: 1.2rem;
     align-items: start;
   }
-  /* Side by side the two columns end level: the side's blocks share out what's left. */
   .cols:not(.one, .over) {
     align-items: stretch;
   }
@@ -529,7 +601,8 @@
     padding-left: 2rem;
     border-left: 1px solid var(--line);
   }
-  .cols:not(.one, .over) .col.side {
+  /* On the You page the two columns end level: the side's blocks share out what's left. */
+  .cols.you:not(.one) .col.side {
     justify-content: space-between;
   }
   /* But the keys' card keeps its own height: where the side runs longer, it sits midway beside it rather than
@@ -575,6 +648,104 @@
   }
   .panel {
     padding: 1.4rem;
+  }
+
+  /* ---- the two pages, under the Codex's tabs ---- */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+    margin: 0 auto 1.6rem;
+    width: min(360px, 100%);
+    border-bottom: 1px solid var(--line);
+  }
+  .tabs button {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    padding: 0.55rem 0.8rem 0.6rem;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: var(--muted);
+    transition: color 0.25s;
+  }
+  .tab-label {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.86rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    /* No trailing letter spacing: the label ends where its letters do. */
+    margin-right: -0.22em;
+  }
+  .tab-in {
+    position: relative;
+    display: inline-flex;
+  }
+  .tab-in::after {
+    content: '';
+    position: absolute;
+    left: -0.7rem;
+    right: -0.7rem;
+    /* Down through the button's padding onto the tabs' line. */
+    bottom: calc(-0.6rem - 1px);
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--unique-hi), #fbe6b0, var(--unique-hi), transparent);
+    box-shadow: 0 0 10px rgba(224, 138, 68, 0.6);
+    opacity: 0;
+    scale: 0.4 1;
+    transition:
+      opacity 0.3s,
+      scale 0.4s var(--ease-out);
+  }
+  .tabs button:hover {
+    color: var(--gold-hi);
+  }
+  .tabs button.on {
+    color: var(--gold-hi);
+    text-shadow: 0 0 12px rgba(224, 138, 68, 0.35);
+  }
+  .tabs button.on .tab-in::after {
+    opacity: 1;
+    scale: 1 1;
+  }
+  /* The page not picked: gone, or on a desktop kept in the one place out of sight, fading as the other comes. */
+  .pages {
+    display: grid;
+  }
+  .page {
+    min-width: 0;
+    transition:
+      opacity 0.25s,
+      visibility 0.25s;
+  }
+  .page.away {
+    display: none;
+  }
+
+  /* Your token, large, beside the name and under it the colours, six and five. */
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+  .who-in {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .who .name-row {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .who .swatches {
+    display: grid;
+    grid-template-columns: repeat(6, 22px);
+    justify-content: start;
+    gap: 14px;
   }
   /* A section's name, as the lobby and the start page name theirs. */
   .block header {
@@ -952,66 +1123,23 @@
     gap: 0 1.6rem;
     margin-bottom: 0.7rem;
   }
-  /* The sigils under both columns, past a hairline. */
-  .sigil-row {
-    grid-column: 1 / -1;
+  /* The class sigils and the auras: in the framed panel, or under the rest past a hairline. */
+  .look.under {
     margin-top: 1.35rem;
     padding-top: 0.6rem;
     border-top: 1px solid var(--line);
   }
-  .sigil-row header {
+  .look header {
     margin-bottom: 0.25rem;
   }
-  .sigil-row .aura-head {
-    margin-top: 0.9rem;
+  .look .aura-head {
+    margin-top: 1.6rem;
   }
-  .sigil-row :global(.auras.strip) {
-    margin-top: 0.6rem;
+  .look.panel header {
+    margin-bottom: 0.4rem;
   }
-  /* Sharing a row: both in the one place, the one not shown kept unseen. */
-  .pickers.shared {
-    display: grid;
-    align-items: center;
-  }
-  .pickers.shared > :global(*) {
-    grid-area: 1 / 1;
-  }
-  .pickers.shared :global(.auras.strip) {
-    margin-top: 0;
-  }
-  .aura-pane.away {
-    visibility: hidden;
-  }
-  /* The two headings as the switch: the one shown in gold, the other a step down until hovered. */
-  .sigil-row .switch {
-    justify-content: flex-start;
-    gap: 1.6rem;
-  }
-  .switch button {
-    padding: 0;
-    background: none;
-    border: 0;
-    font: inherit;
-    letter-spacing: inherit;
-    color: var(--note-hi);
-    cursor: pointer;
-    transition: color 0.2s;
-  }
-  .switch button:hover {
-    color: var(--gold-hi);
-  }
-  .switch button[aria-pressed='true'] {
-    color: var(--gold);
-    cursor: default;
-  }
-  .switch .count {
-    margin-left: 0.35rem;
-  }
-  /* Beside the auras' line, in the row, under the token: the heading over its count. */
-  .sigil-row .aura-head.folded {
-    flex-direction: column;
-    gap: 0;
-    margin: 0;
+  .look.panel :global(.auras) {
+    gap: 0.5rem;
   }
   .count {
     font-family: var(--font-cinzel);
@@ -1143,27 +1271,6 @@
       --len: 140px;
     }
   }
-  /* A short window, a 13-inch laptop's: the lobby's tighter rhythm (its rows, 0.35rem, and sections closer), so the
-     page, its sigils and auras stay in the window before anything gets smaller. */
-  @media (min-width: 1100px) and (max-height: 760px) {
-    .settings:not(.over) .col.side {
-      gap: 0.9rem;
-    }
-    .settings:not(.over) .row {
-      padding: 0.35rem 0;
-    }
-    .settings:not(.over) .sync-row {
-      margin-top: 0.35rem;
-      padding-bottom: 0;
-    }
-    .settings:not(.over) .name-row {
-      padding-top: 0.35rem;
-    }
-    .settings:not(.over) .sigil-row {
-      margin-top: 0.6rem;
-      padding-top: 0.4rem;
-    }
-  }
   /* Desktop: the lobby's stage, straight on the backdrop, the columns in the middle of the window's height. */
   @media (min-width: 1100px) {
     .settings:not(.over) {
@@ -1178,6 +1285,14 @@
       grid-template-columns: 440px 600px;
       justify-content: space-between;
       gap: 0;
+    }
+    .settings:not(.over) .page {
+      grid-area: 1 / 1;
+    }
+    .settings:not(.over) .page.away {
+      display: block;
+      visibility: hidden;
+      opacity: 0;
     }
   }
 </style>
