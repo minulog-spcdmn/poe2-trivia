@@ -9,6 +9,13 @@
 # only when the cache can't do, each try there gets three minutes, and there
 # are three.
 #
+# Only what the image hasn't is added, and only that is kept: a package the
+# image has stays at the image's version. The list names some it has
+# (libasound2t64), and apt upgraded those from the mirror; kept, the newer
+# ones broke the next runner, which dpkg alone can't upgrade (16 December
+# 2026: libasound2-data 1.2.11-1ubuntu0.6 breaks the image's libasound2t64
+# 1.2.11-1ubuntu0.5, and every Redraws job stopped here).
+#
 #   bash scripts/shell-packages.sh   # in CI, after npm ci
 
 set -euo pipefail
@@ -20,9 +27,12 @@ if [ -z "$list" ]; then
   exit 1
 fi
 
-# Whether the runner has every one, installed (dpkg-query skips a package it has never heard of; one
-# installed for two architectures counts once, and one held, "hi", is as installed as "ii").
-all_there() { [ "$(dpkg-query -W -f='${db:Status-Abbrev}${Package}\n' $list 2> /dev/null | sed -n 's/^.i.//p' | sort -u | wc -l)" -eq "$(wc -w <<< "$list")" ]; }
+# The packages installed, by name (dpkg-query skips a package it has never heard of; one installed for two
+# architectures counts once, and one held, "hi", is as installed as "ii").
+installed() { dpkg-query -W -f='${db:Status-Abbrev}${Package}\n' "$@" 2> /dev/null | sed -n 's/^.i.//p' | sort -u; }
+
+# Whether the runner has every one.
+all_there() { [ "$(installed $list | wc -l)" -eq "$(wc -w <<< "$list")" ]; }
 
 # A command as root, three tries of three minutes each.
 tries() {
@@ -38,31 +48,53 @@ if all_there; then
   exit 0
 fi
 
-# (A package from the cache whose own needs this image hasn't, or one the image has stopped having: the mirror's turn.
-# One this image has newer than the cache, kept from an older image's, stays as the image has it: -G.)
+# What the image has, before anything is added.
+had=$(installed)
+
+# From the cache, the packages the image hasn't. (One it has is left as it is, at any version: a cache filled
+# before 16 December holds two it has, newer. A package from the cache whose own needs this image hasn't, or one
+# the image has stopped having: the mirror's turn.)
+broken=false
+new=()
 if compgen -G "$dir/*.deb" > /dev/null; then
-  if sudo dpkg -G -i "$dir"/*.deb > /dev/null && all_there; then
-    echo "The headless shell's packages from the cache ($(compgen -G "$dir/*.deb" | wc -l)), without Ubuntu's mirror."
+  for deb in "$dir"/*.deb; do
+    grep -qxF "$(dpkg-deb -f "$deb" Package)" <<< "$had" || new+=("$deb")
+  done
+fi
+if [ ${#new[@]} -gt 0 ]; then
+  if sudo dpkg -i "${new[@]}" > /dev/null && all_there; then
+    echo "The headless shell's packages from the cache (${#new[@]}), without Ubuntu's mirror."
     exit 0
   fi
-  echo "The cached packages weren't enough: from Ubuntu's mirror."
+  broken=true
 fi
+if compgen -G "$dir/*.deb" > /dev/null; then echo "The cached packages weren't enough: from Ubuntu's mirror."; fi
 
 mkdir -p "$dir"
 sudo apt-get clean
-tries apt-get update
-tries apt-get install -f -y --no-install-recommends --download-only $list
+# (A source the shell needs nothing from can fail the update alone: packages.microsoft.com answered 403 on
+# 16 December 2026, three times in three seconds, for one job of eighteen. What apt fetched is used; the
+# install below and the check after it say whether that was enough.)
+tries apt-get update || echo "apt-get update had errors: going on with the lists it fetched."
+# (What dpkg left half done from the cache is set right first: with packages named, apt won't.)
+if $broken; then
+  tries apt-get install -f -y --no-install-recommends --download-only
+  sudo apt-get install -f -y --no-install-recommends
+fi
+# (--no-upgrade: a package named that the image has stays as it is.)
+tries apt-get install -f -y --no-upgrade --no-install-recommends --download-only $list
 cp /var/cache/apt/archives/*.deb "$dir"/ 2> /dev/null || true
-sudo apt-get install -f -y --no-install-recommends $list
+sudo apt-get install -f -y --no-upgrade --no-install-recommends $list
 if ! all_there; then
   echo "Not every package the headless shell needs is installed, even from Ubuntu's mirror:"
   dpkg-query -W -f='${db:Status-Abbrev}${Package}\n' $list 2>&1 | grep -v '^.i.' || true
   exit 1
 fi
-# Kept for the next runs: each package at the version installed now, the mirror's or the cache's. apt
-# fetches none that dpkg set up or only unpacked from the cache, so a cache emptied first would keep
-# only the rest, and the next run, finding its key, saves nothing better; a version since replaced goes.
+# Kept for the next runs: each package the image hasn't, at the version installed now, the mirror's or the
+# cache's. apt fetches none that dpkg set up or only unpacked from the cache, so a cache emptied first would keep
+# only the rest, and the next run, finding its key, saves nothing better; a version since replaced goes, and so
+# does any package the image has (one apt had to upgrade for a new one's sake: the next runner gets it from the mirror).
 for deb in "$dir"/*.deb; do
-  name=$(dpkg-deb -f "$deb" Package) && version=$(dpkg-deb -f "$deb" Version) && [ "$(dpkg-query -W -f='${Version}' "$name" 2> /dev/null)" = "$version" ] || rm -f "$deb"
+  name=$(dpkg-deb -f "$deb" Package) && version=$(dpkg-deb -f "$deb" Version) && ! grep -qxF "$name" <<< "$had" && [ "$(dpkg-query -W -f='${Version}' "$name" 2> /dev/null)" = "$version" ] || rm -f "$deb"
 done
 echo "The headless shell's packages from Ubuntu's mirror ($(compgen -G "$dir/*.deb" | wc -l)), kept for the next runs."
