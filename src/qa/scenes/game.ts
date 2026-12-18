@@ -850,6 +850,8 @@ export function gameScenes(): Scene[] {
           ],
         },
         { kind: 'toggle', key: 'held', label: 'Dynamite in the pack', default: false, when: { at: ['cards'] } },
+        // (This device's best a depth above: "Deeper than ever" over the banner.)
+        { kind: 'toggle', key: 'past', label: 'Past your best', default: false, when: { at: ['cards'] } },
         { ...BLOWS, when: { at: ['blow'] } },
         { kind: 'range', key: 'streak', label: 'In a row', min: 3, max: 120, default: 80, when: { at: ['notice'] } },
         { kind: 'range', key: 'notices', label: 'Achievements', min: 1, max: 2, default: 1, when: { at: ['notice'] } },
@@ -877,6 +879,7 @@ export function gameScenes(): Scene[] {
         { label: 'A Flare Cache alone, on the last card', values: { finds: 'flare' }, listed: false },
         { label: 'A vein struck once: dig deeper, or the way out', values: { finds: 'dig' }, key: 'game/delve-dig', listed: false },
         { label: 'Deep down', values: { depth: 29 }, key: 'game/delve-deep', listed: false },
+        { label: 'Past your best: “Deeper than ever” over the banner', values: { depth: 7, past: true }, listed: false },
         { label: 'A card picked by a click, then its question’s words as the clock starts', values: { at: 'pick' }, key: 'game/delve-pick', listed: false },
         { label: 'A question', values: { at: 'question' }, key: 'game/delve-question', listed: false },
         { label: 'Answered wrong: a life lost', values: { at: 'wrong' }, key: 'game/delve-wrong', listed: false },
@@ -1015,7 +1018,7 @@ export function gameScenes(): Scene[] {
             ...(on === 'vein' ? [] : [{ category: flare, kind: 'flare' as const }]),
           ];
         if (v.held) t.s.delve!.inventory = { [pid('Kalguur')]: { wards: 0, flares: 0, dynamite: 1 } };
-        return shown(t, v);
+        return v.past ? { ...shown(t, v), bestAtStart: t.s.round - 1 } : shown(t, v);
       },
     });
   }
