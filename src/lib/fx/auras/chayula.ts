@@ -34,7 +34,7 @@
 // light is the shader's (chayula.glsl.ts).
 
 import dither from '../../../assets/dither.png';
-import { auraShape, type AuraContext, type AuraEvent, type Burning } from './common';
+import { auraShape, holder, type AuraContext, type AuraEvent, type Burning } from './common';
 
 /** Seconds between the void's idle breaths. */
 const PERIOD = 6.5;
@@ -132,14 +132,17 @@ function spring(s: { x: number; v: number }, to: number, dt: number, w: number, 
 }
 
 export function burn(ctx: AuraContext): Burning {
+  // (Each dark holds still in a holder that turns, scales and fades it: common.ts, holder.)
   const layer = (bg: string) => {
-    const d = document.createElement('div');
-    d.style.cssText = [
-      `position:absolute;left:50%;top:50%;pointer-events:none;opacity:0;transform:translate(-50%,-50%);background:${bg};border-radius:50%`,
+    const dark = document.createElement('div');
+    dark.style.cssText = [
+      `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:${bg};border-radius:50%`,
       'mask-size:100% 100%,auto,100% 100%;mask-repeat:no-repeat,repeat,no-repeat;mask-composite:add,intersect;image-rendering:pixelated',
     ].join(';');
-    ctx.under.append(d);
-    return d;
+    const move = holder(dark);
+    move.style.opacity = '0';
+    ctx.under.append(move);
+    return { move, dark };
   };
   const disc = layer('rgb(2 0 5)');
   const roll = [layer(lobes(7)), layer(lobes(5))];
@@ -154,9 +157,9 @@ export function burn(ctx: AuraContext): Burning {
     const f = form(w, ctx.bare);
     laidForm = f;
     const s = `${(2 * f.span).toFixed(2)}px`;
-    Object.assign(disc.style, { width: s, height: s, maskImage: darkMask(f.span, (r) => discDark(r, f)) });
+    Object.assign(disc.dark.style, { width: s, height: s, maskImage: darkMask(f.span, (r) => discDark(r, f)) });
     const s2 = 1.25 * f.span;
-    for (const l of roll) Object.assign(l.style, { width: `${(2 * s2).toFixed(2)}px`, height: `${(2 * s2).toFixed(2)}px`, maskImage: darkMask(s2, (r) => lobeDark(r, f)) });
+    for (const l of roll) Object.assign(l.dark.style, { width: `${(2 * s2).toFixed(2)}px`, height: `${(2 * s2).toFixed(2)}px`, maskImage: darkMask(s2, (r) => lobeDark(r, f)) });
   };
   lay();
 
@@ -341,17 +344,17 @@ export function burn(ctx: AuraContext): Burning {
 
       const o = String(come * darkness);
       const s = open.x * (1 + f.widen * breath) * (0.75 + 0.25 * darkness);
-      disc.style.opacity = o;
-      disc.style.transform = `translate(-50%,-50%) scale(${s.toFixed(4)})`;
+      disc.move.style.opacity = o;
+      disc.move.style.transform = `scale(${s.toFixed(4)})`;
       roll.forEach((l, i) => {
-        l.style.opacity = o;
-        l.style.transform = `translate(-50%,-50%) rotate(${turn[i].toFixed(4)}rad) scale(${(s * (1 + 0.04 * Math.sin(age * (0.7 + 0.3 * i) + i))).toFixed(4)})`;
+        l.move.style.opacity = o;
+        l.move.style.transform = `rotate(${turn[i].toFixed(4)}rad) scale(${(s * (1 + 0.04 * Math.sin(age * (0.7 + 0.3 * i) + i))).toFixed(4)})`;
       });
     },
     stop() {
       light.stop(0.4);
-      disc.remove();
-      for (const l of roll) l.remove();
+      disc.move.remove();
+      for (const l of roll) l.move.remove();
     },
   };
 }

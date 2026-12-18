@@ -98,3 +98,22 @@ export function auraShape(ctx: AuraContext, update: (f: ShapeFrame, age: number,
 export function shadeDrawn(ctx: AuraContext): boolean {
   return shadeThere(ctx.slot);
 }
+
+/**
+ * A holder for a page layer that turns, scales or fades every frame: write
+ * those to the holder, on the compositor (a layer of its own), and never to
+ * `el` in it, which is set once and so painted once. (A fill or mask that
+ * layers gradients with the dither tile, as the darks round the token do,
+ * Chrome took for a new picture whenever its element's style changed, a
+ * move too, even with will-change, and painted it, and the whole page round
+ * it, again: Chayula's, moving every frame, cost every frame a repaint of
+ * the page. A gradient alone or the dither alone it kept.) The holder fills
+ * the box it is put in, so it turns and scales about that box's centre, as
+ * `el` would have about its own when that is centred there.
+ */
+export function holder(el: HTMLElement): HTMLElement {
+  const h = document.createElement('div');
+  h.style.cssText = 'position:absolute;inset:0;pointer-events:none;will-change:transform,opacity';
+  h.append(el);
+  return h;
+}

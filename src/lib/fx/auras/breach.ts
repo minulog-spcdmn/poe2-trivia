@@ -202,10 +202,12 @@ export function burn(ctx: AuraContext): Burning {
   ctx.over.append(face);
   const flesh = 'linear-gradient(to bottom, rgba(6,1,11,0.92), rgba(42,11,58,0.78) 50%, rgba(6,1,11,0.92))';
   const fingers: Finger[] = KNUCKLE.map((_, f) => {
+    // (Each a layer of its own: they move every frame, on the compositor. Without one, Chrome painted the face, its
+    // claws' SVG and all, again every frame.)
     const bone = document.createElement('div');
-    Object.assign(bone.style, { position: 'absolute', left: '50%', top: '50%', background: flesh });
+    Object.assign(bone.style, { position: 'absolute', left: '50%', top: '50%', background: flesh, willChange: 'transform, opacity' });
     const talon = document.createElementNS(NS, 'svg') as unknown as HTMLElement;
-    Object.assign(talon.style, { position: 'absolute', left: '50%', top: '50%', overflow: 'visible' });
+    Object.assign(talon.style, { position: 'absolute', left: '50%', top: '50%', overflow: 'visible', willChange: 'transform, opacity' });
     face.append(bone, talon);
     return {
       base: 1,

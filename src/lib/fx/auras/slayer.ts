@@ -49,7 +49,7 @@
 import dither from '../../../assets/dither.png';
 import { budget, particle } from '../core';
 import { Shape } from '../particles';
-import { auraShape, type AuraContext, type AuraEvent, type Burning } from './common';
+import { auraShape, holder, type AuraContext, type AuraEvent, type Burning } from './common';
 
 /** How far past the token's edge its rim reaches (px). */
 const RIM = 3;
@@ -340,10 +340,12 @@ export function burn(ctx: AuraContext): Burning {
   // imported, since an inline style can't resolve the variable's url) so it
   // can't band, and masked so the dither goes no further than the dark.
   // Sized round the token in px, again when it's drawn at another size; it
-  // deepens and spreads by opacity and transform alone.
+  // deepens and spreads by opacity and transform alone, set on a holder it
+  // holds still in (common.ts, holder).
   const dark = document.createElement('div');
-  Object.assign(dark.style, { position: 'absolute', borderRadius: '50%', pointerEvents: 'none', imageRendering: 'pixelated', willChange: 'transform, opacity' });
-  ctx.under.append(dark);
+  Object.assign(dark.style, { position: 'absolute', borderRadius: '50%', pointerEvents: 'none', imageRendering: 'pixelated' });
+  const darkMove = holder(dark);
+  ctx.under.append(darkMove);
 
   // The face, for the blood that lands on it: the token's own round, so
   // nothing on it shows past its edge; under the blades as they pass in
@@ -987,8 +989,8 @@ export function burn(ctx: AuraContext): Burning {
       stepStains(dt, w0 / 2);
 
       const darkK = 0.62 + 0.3 * hushed - 0.1 * Math.min(rush, 1);
-      dark.style.opacity = (Math.min(1, darkK) * (0.4 + 0.6 * spinUp)).toFixed(3);
-      dark.style.transform = `scale(${(1 + 0.25 * hushed).toFixed(3)})`;
+      darkMove.style.opacity = (Math.min(1, darkK) * (0.4 + 0.6 * spinUp)).toFixed(3);
+      darkMove.style.transform = `scale(${(1 + 0.25 * hushed).toFixed(3)})`;
     },
     react(e: AuraEvent) {
       switch (e.kind) {
@@ -1081,7 +1083,7 @@ export function burn(ctx: AuraContext): Burning {
     stop() {
       for (const l of bladeLights) l.stop();
       whirl.stop();
-      dark.remove();
+      darkMove.remove();
       face.remove();
       for (const bl of blades) {
         bl.far.remove();
