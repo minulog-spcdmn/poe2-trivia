@@ -5,12 +5,13 @@
 // or not.
 // And the codex that never came (the Wi-Fi gone as it was fetched).
 
-import type { Answer } from '../../lib/codex.ts';
+import type { Answer, Encounter } from '../../lib/codex.ts';
 import { DELVE_RULESET } from '../../lib/delve.ts';
 import type { DelveRun } from '../../lib/delveRecord.ts';
 import { FOSSILS } from '../../lib/fossils.ts';
 import { serializeFossils, type FossilStore } from '../../lib/fossilStore.ts';
 import type { Control, Values } from '../bench.ts';
+import { sceneEngine } from '../build/engine.ts';
 import { id } from '../build/people.ts';
 import type { Built, Scene, Step } from '../scene.ts';
 
@@ -52,6 +53,56 @@ function findsLog(): Answer[] {
     at(6, 'Prism Guardian', true, { find: 'flare', gained: 'flares' }),
     at(7, 'Heart of the Well', false, { find: 'flare', lives: 1, wards: 0 }),
   ];
+}
+
+/**
+ * A player who delves often: 48 runs, one in four together, each alone losing
+ * its lives on the way down (so every zone it passes has its losses); answers
+ * in every category, some of them wrong (what kills you, the deadliest items);
+ * and finds taken alone and together. Every panel of the page filled.
+ */
+function seasoned(steps: Step[]): Built {
+  const depths = [12, 17, 23, 31, 18, 28, 44, 27, 36, 22, 52, 15, 29, 35, 41, 33, 58, 41, 24, 38, 47, 26, 21, 35, 62, 33, 28, 43, 39, 48, 26, 49, 55, 29, 32, 19, 46, 38, 37, 71, 30, 31, 42, 25, 53, 44, 34, 64];
+  const runs: DelveRun[] = depths.map((depth, i) => {
+    // (A day apart, so the last is before the desk's date too.)
+    const base = { id: 3000 + i, at: FIRST_RUN + i * 86_400_000 + (i % 3) * 2 * 3_600_000, depth, ruleset: DELVE_RULESET, mixed: false, ...(i % 5 === 2 ? { blasts: 1 } : {}) };
+    return i % 4 === 1
+      ? { ...base, players: 3, losses: [Math.round(depth * 0.5)], perished: [depth], ...(i % 8 === 1 ? { given: 1 } : {}) }
+      : { ...base, players: 1, losses: [Math.round(depth * 0.35), Math.round(depth * 0.7), depth], ...(i % 6 === 0 ? { wards: 1 } : {}) };
+  });
+  const alone = runs.filter((r) => r.players === 1);
+  const together = runs.filter((r) => r.players > 1);
+  const byCategory = new Map<string, string[]>();
+  for (const it of sceneEngine().items) byCategory.set(it.category, [...(byCategory.get(it.category) ?? []), it.id]);
+  let t = FIRST_RUN;
+  const answer = (itemId: string, ok: boolean, run: DelveRun, delve: Partial<NonNullable<Encounter['delve']>> = {}): Encounter => ({
+    at: (t += 60_000),
+    itemId,
+    mode: 'name',
+    difficulty: 'cruel',
+    race: false,
+    delve: { depth: Math.max(1, Math.round(run.depth * 0.6)), run: run.id, ...(run.players > 1 ? { team: true as const } : {}), ...delve },
+    answer: { ok, pickedId: null, pickedLabel: null },
+  });
+  const encounters: Encounter[] = [];
+  // Four items a category, three answers each, a category's wrong ones from none to three of them.
+  [...byCategory.values()].forEach((ids, c) =>
+    ids.slice(0, 4).forEach((itemId, k) => {
+      for (let n = 0; n < 3; n++) encounters.push(answer(itemId, !(n === 0 && k < c % 4), alone[(c * 4 + k + n) % alone.length]));
+    }),
+  );
+  // Finds, alone and together: caches taken and missed, veins dug out and caved in, a flare burnt.
+  const finds = (run: DelveRun, ids: string[]) => [
+    answer(ids[0], true, run, { find: 'dynamite', gained: 'dynamite' }),
+    answer(ids[1], true, run, { find: 'flare', gained: 'flares', flared: true }),
+    answer(ids[2], false, run, { find: 'flare' }),
+    answer(ids[3], true, run, { find: 'azurite', gained: 'wards' }),
+    answer(ids[4], false, run, { find: 'azurite', lost: { lives: 2, wards: 0 } }),
+    answer(ids[5], false, run, { warded: true }),
+  ];
+  const spare = [...byCategory.values()].flatMap((ids) => ids.slice(4, 6));
+  encounters.push(...finds(alone[alone.length - 1], spare.slice(0, 6)), ...finds(together[together.length - 1], spare.slice(6, 12)));
+  return { state: null, hash: '#codex', met: 140, runs, encounters, steps };
 }
 
 /** Uniques whose tooltips have "ffi" in a line. */
@@ -154,6 +205,7 @@ const RUNS: Control = {
     { value: 'bottom', label: 'Every zone, to depth 999: nothing uncharted' },
     { value: 'all', label: 'Every zone, all at a glance' },
     { value: 'finds', label: 'Seven, finds taken' },
+    { value: 'seasoned', label: 'Forty-eight: every panel filled' },
     { value: 'none', label: 'None' },
     { value: 'new', label: 'None, and little met' },
   ],
@@ -202,6 +254,8 @@ function runsShown(v: Values): Built {
   if (v.runs === 'none') return filled([tab], []);
   if (v.runs === 'first') return filled([tab], [6]);
   // Finds taken alone, the page brought down to them.
+  // A player who delves often: every panel filled.
+  if (v.runs === 'seasoned') return seasoned([tab]);
   if (v.runs === 'finds') return { ...filled(v.page === 'feats' ? [tab] : [tab, { wait: 1200 }, { scroll: '[aria-labelledby="find-h-Alone"]' }]), log: findsLog() };
   // The middle zones behind a button, then all of them: the seals at a glance, filling the card beside the fossils.
   const opened: Step[] = v.page === 'feats' ? [tab] : [tab, { wait: 1200 }, { scroll: '.zones button.more' }, { wait: 900 }, { click: '.zones button.more' }];
@@ -258,6 +312,7 @@ export function codexScenes(): Scene[] {
         { label: 'The Delve page, never delved', values: { runs: 'none' }, key: 'codex/delve-none', listed: false },
         { label: 'The Delve page: every run shown, then the latest again', values: { runs: 'many' }, key: 'codex/runs', listed: false },
         { label: 'The Delve page: finds taken, a vein caved in on strike 1 and one on strike 2', values: { runs: 'finds' }, key: 'codex/delve-finds', listed: false },
+        { label: 'The Delve page of a player who delves often: every panel filled', values: { runs: 'seasoned' }, key: 'codex/delve-seasoned', listed: false },
         { label: 'The Delve page, six zones, then all at a glance', values: { runs: 'six' }, key: 'codex/zones-six', listed: false },
         { label: 'The Delve page, fourteen zones, past depth 100: the middle ones behind a button, then all at a glance', values: { runs: 'deep' }, key: 'codex/zones-deep', listed: false },
         { label: 'The Delve page, every zone, all at a glance', values: { runs: 'all' }, key: 'codex/zones-all', listed: false },

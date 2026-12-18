@@ -142,7 +142,7 @@ export async function boot(asked: URLSearchParams) {
 
   // Its codex: its answers in the game, and the items they name, met for the
   // first time then; and others met before, seen again in it.
-  const c = codex.emptyCodex();
+  let c = codex.emptyCodex();
   const at = state?.startedAt ?? Date.now();
   c.log = built.log ?? [];
   const meet = (id: string, first: number, last: number) =>
@@ -151,6 +151,7 @@ export async function boot(asked: URLSearchParams) {
   const met = built.met ?? 5;
   const before = typeof met === 'number' ? engine.items.slice(0, met) : engine.items.filter((it) => met.includes(it.name));
   for (const it of before) meet(it.id, at - 86_400_000, at + 1);
+  for (const e of built.encounters ?? []) c = codex.record(c, e);
   storage.writeKey(codex.CODEX_KEY, codex.serializeCodex(c));
   // Its Delve runs, oldest first, this one last.
   records.resetRecords();

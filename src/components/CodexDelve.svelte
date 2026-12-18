@@ -507,10 +507,26 @@
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: 1rem;
   }
+  /*
+   * One to four panels, as a player's runs call for, and never one alone on
+   * a row with the rest of it empty: four go in two rows of two (where you
+   * fall beside together, the two finds under them), and where only two fit
+   * across, an odd last one takes the whole row.
+   */
   .insights {
+    container-type: inline-size;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 1rem;
+  }
+  /* (Each over a third of the row: two at most.) */
+  .insights:has(> :nth-child(4)) {
+    grid-template-columns: repeat(auto-fit, minmax(max(260px, 34%), 1fr));
+  }
+  @container (536px <= width < 812px) {
+    .insights > .panel:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
   }
   .panel {
     padding: 1.2rem 1.3rem 1.3rem;

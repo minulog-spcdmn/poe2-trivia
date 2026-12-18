@@ -4,7 +4,7 @@
 // session (src/lib/session.svelte.ts), so the tests can build every one.
 
 import type { Action, GameState } from '../lib/game.ts';
-import type { Answer } from '../lib/codex.ts';
+import type { Answer, Encounter } from '../lib/codex.ts';
 import type { DelveRun } from '../lib/delveRecord.ts';
 import type { RoomInfo } from '../lib/roomInfo.ts';
 import type { PlateName } from '../lib/plates/index.ts';
@@ -112,6 +112,8 @@ export interface Built {
   /** This device's codex log (its own answers), and its Delve runs, oldest first. */
   log?: Answer[];
   runs?: DelveRun[];
+  /** Answers recorded after the log as the game records them (lib/codex.ts record): what a codex keeps by item, as Delve's lives lost. */
+  encounters?: Encounter[];
   /** Items this device has met besides those in its log: by name, or the first so many of the game's; missing: a few. */
   met?: string[] | number;
   /** The name this device plays under ('': a first visit, never asked). Missing: Kalguur. */
