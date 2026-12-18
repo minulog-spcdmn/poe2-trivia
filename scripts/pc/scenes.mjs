@@ -29,6 +29,7 @@ for (const key of keys) {
   await page.mouse.move(2, 2);
   // Its deal, its art and its circles all in, and the shader cache warm.
   await sleep(7000);
+  console.log(key, 'auras on screen:', await page.evaluate(() => document.querySelectorAll('.aura-under').length));
   await mark(page, 'rest');
   await sleep(Number(process.env.REST) || 2000);
   await mark(page, 'end');

@@ -400,7 +400,10 @@ effect): find what holds the frame up.
    python scripts/pc/read.py .pc/runs/before.json
    ```
 
-   `game.mjs` plays a solo Take-turns game of that many turns. `cards.mjs
+   `game.mjs` plays a solo Take-turns game of that many turns (`DELVE=1`:
+   a solo Delve run instead, guessing, as most games are Delve; worn aura
+   through `INIT=`, as `localStorage` key `poe2trivia.local.auras` holds
+   it). `cards.mjs
    <url> <label> [deals] [finds|way-out|plain]` deals a hand on the card
    bench's stage (`cards.html?stage`) again and again, for a deal and the
    hand at rest. `scenes.mjs <url> <label> <scene key> [...]` opens QA
@@ -446,6 +449,14 @@ effect): find what holds the frame up.
      Give it a layer (`will-change`), or animate a transform or opacity
      instead ("Frame hitches from redrawing" above;
      `docs/category-cards.md`, rules 7 and 8).
+   - **Paint every frame with a layer already there.** An element whose
+     fill or mask layers gradients with the dither tile (a dark round an
+     aura's token) is painted again whenever its own style changes, a
+     transform or opacity too, `will-change` or not, and with it the whole
+     page: Chayula's three darks, turned and scaled every frame, cost a
+     paint of the page each frame (`disabled-by-default-blink.invalidation`
+     says `image` or `background` for it). Set it once and move a plain
+     holder round it (`holder` in `src/lib/fx/auras/common.ts`).
    - **The page's thread busy at rest.** A custom property animated on an
      element is a restyle of it and all inside it on every frame, and the
      backdrop reads every lit element's style each frame: a find's or a

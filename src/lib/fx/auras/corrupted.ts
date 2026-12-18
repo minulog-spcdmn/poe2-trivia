@@ -30,7 +30,7 @@
 // lies in is a page layer under the token (light can't darken), dithered.
 
 import dither from '../../../assets/dither.png';
-import { auraShape, type AuraContext, type AuraEvent, type Burning } from './common';
+import { auraShape, holder, type AuraContext, type AuraEvent, type Burning } from './common';
 
 /** How far the token's own rim reaches past its face (Avatar.svelte), px. */
 const RIM = 3;
@@ -57,12 +57,13 @@ export function burn(ctx: AuraContext): Burning {
     borderRadius: '50%',
     pointerEvents: 'none',
     imageRendering: 'pixelated',
-    transform: 'translate(-50%, -50%) scale(0.5)',
-    willChange: 'transform, opacity',
-    opacity: '0',
+    transform: 'translate(-50%, -50%)',
     background: `radial-gradient(closest-side, rgba(5, 0, 2, 0.8) 40%, rgba(6, 0, 2, 0.5) 58%, rgba(4, 0, 1, 0.18) 78%, rgba(0, 0, 0, 0)), url(${dither})`,
   });
-  ctx.under.append(dark);
+  // (It and the stain hold still in holders that move them: common.ts, holder.)
+  const darkMove = holder(dark);
+  Object.assign(darkMove.style, { opacity: '0', transform: 'scale(0.5)' });
+  ctx.under.append(darkMove);
 
   // The corruption in the token's own face: dark blood seeping in over it
   // from its edge, more on one side than the other (light added over a
@@ -76,11 +77,11 @@ export function burn(ctx: AuraContext): Burning {
     borderRadius: '50%',
     pointerEvents: 'none',
     imageRendering: 'pixelated',
-    willChange: 'transform, opacity',
-    opacity: '0',
     background: `radial-gradient(closest-side at 42% 46%, rgba(96, 8, 16, 0) 54%, rgba(88, 6, 14, 0.42) 76%, rgba(62, 2, 9, 0.8) 100%), url(${dither})`,
   });
-  ctx.over.append(stain);
+  const stainMove = holder(stain);
+  stainMove.style.opacity = '0';
+  ctx.over.append(stainMove);
   let stainTurn = rand(0, 360);
 
   // The two tendrils that grasp the face: now and then one reaches in over
@@ -96,12 +97,14 @@ export function burn(ctx: AuraContext): Burning {
       borderRadius: '50%',
       pointerEvents: 'none',
       imageRendering: 'pixelated',
-      willChange: 'opacity',
-      opacity: '0',
     });
-    ctx.over.append(el);
+    // (Faded in a holder, as the dark and the stain are; its blood is painted again only as it spreads.)
+    const move = holder(el);
+    move.style.opacity = '0';
+    ctx.over.append(move);
     return {
       el,
+      move,
       bg: '',
       /** Where it reaches in (of 64 round the token), how far it curls (0-7), which way, which side. */
       k: 0,
@@ -283,9 +286,9 @@ export function burn(ctx: AuraContext): Burning {
       const small = 1 - smooth(clamp((R - 12) / 22));
       const reach = smooth(clamp(spread)) * (1 + 0.15 * thrown - 0.12 * torn) * (0.85 + 0.15 * vigor) * (1 - 0.18 * small);
       const op = (smooth(clamp(spread)) * (0.68 + 0.2 * torn) * (1 - 0.4 * small)).toFixed(3);
-      const tf = `translate(-50%, -50%) scale(${(0.5 + 0.5 * reach).toFixed(3)})`;
-      if (dark.style.opacity !== op) dark.style.opacity = op;
-      if (dark.style.transform !== tf) dark.style.transform = tf;
+      const tf = `scale(${(0.5 + 0.5 * reach).toFixed(3)})`;
+      if (darkMove.style.opacity !== op) darkMove.style.opacity = op;
+      if (darkMove.style.transform !== tf) darkMove.style.transform = tf;
 
       // The stain in the face: it turns slowly with the creep, deepens with a
       // streak, floods in as a draw lands, shrinks back from a throw.
@@ -294,8 +297,8 @@ export function burn(ctx: AuraContext): Burning {
       const sOp = smooth(clamp(spread)) * (0.5 + 0.25 * Math.min(deep + surge, 1) + 0.3 * landed * drawK + 0.25 * torn) * (1 - 0.6 * thrown);
       const so = clamp(sOp).toFixed(3);
       const st = `rotate(${stainTurn.toFixed(1)}deg)`;
-      if (stain.style.opacity !== so) stain.style.opacity = so;
-      if (stain.style.transform !== st) stain.style.transform = st;
+      if (stainMove.style.opacity !== so) stainMove.style.opacity = so;
+      if (stainMove.style.transform !== st) stainMove.style.transform = st;
 
       // The grips: their lives (never run backward: a throw makes them let
       // go instead), and the blood darkening the face in the arc each holds.
@@ -313,7 +316,8 @@ export function burn(ctx: AuraContext): Burning {
         const u = lifeOf(g);
         const held = g.life > 0 ? smooth(clamp((u - 0.12) / 0.3)) * (1 - smooth(clamp((u - 0.72) / 0.24))) : 0;
         const gOp = clamp(held * smooth(clamp(spread)) * (1 - 0.6 * thrown) * 0.95).toFixed(3);
-        if (g.el.style.opacity !== gOp) g.el.style.opacity = gOp;        if (g.life > 0 && held > 0) {
+        if (g.move.style.opacity !== gOp) g.move.style.opacity = gOp;
+        if (g.life > 0 && held > 0) {
           // Blood pooling in the face along the arc it lies on, from where it
           // comes over the rim to its tip (as the shader's path,
           // corrupted_at, about 0.7 of the face out), soft blots that run
@@ -340,9 +344,9 @@ export function burn(ctx: AuraContext): Burning {
     },
     stop() {
       light.stop();
-      dark.remove();
-      stain.remove();
-      for (const g of grips) g.el.remove();
+      darkMove.remove();
+      stainMove.remove();
+      for (const g of grips) g.move.remove();
     },
   };
 }

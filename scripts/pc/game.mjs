@@ -11,6 +11,7 @@
 // GAMES=<n> plays n games one after another in the same page, leaving each
 // by the header's Leave: what only a page's first game pays shows against
 // the next. Each game's steps are marked "g1 begin", "g2 begin" and so on.
+// DELVE=1 plays a solo Delve run instead, guessing its answers.
 
 import { mark, open, sleep, trace } from './chrome.mjs';
 
@@ -53,6 +54,8 @@ async function press(re, step) {
 const CATEGORY = /^(One-Handed|Two-Handed|Gloves|Off-Hands|Body Armours|Helmets|Boots|Rings|Amulets|Belts|Jewels|Flasks|Quivers|Shields|Charms|Foci|Relics|Talismans|Tablets|Waystones|Sceptres|Wands|Staves|Bows|Crossbows|Spears|Maces|Quarterstaves)/;
 
 const games = Number(process.env.GAMES ?? 1);
+/** DELVE=1: a solo Delve run, as a new room opens, in place of Take turns (most games are Delve). Its answers are guesses, so three wrong ones end it early. */
+const delve = !!process.env.DELVE;
 /** The steps' names' start: none for one game, as before; "g1 ", "g2 " for more. */
 let prefix = '';
 
@@ -60,22 +63,27 @@ for (let g = 1; g <= games; g++) {
   if (games > 1) prefix = `g${g} `;
   await press(/^New game$/, 'new game');
   await sleep(2500);
-  // A new room opens on Delve: Versus's card (the step keeps its name, for older runs). The card goes back to the
-  // Versus game this profile last hosted, so a Race left there by hand is switched back to Take turns.
-  await press(/^Versus$/, 'take turns');
-  await page.evaluate(() => {
-    const t = document.querySelector('button.game-toggle');
-    if (t?.getAttribute('aria-checked') === 'true') t.click();
-  });
-  await sleep(1500);
-  await press(/^Begin the hunt$/, 'begin');
+  if (!delve) {
+    // A new room opens on Delve: Versus's card (the step keeps its name, for older runs). The card goes back to the
+    // Versus game this profile last hosted, so a Race left there by hand is switched back to Take turns.
+    await press(/^Versus$/, 'take turns');
+    await page.evaluate(() => {
+      const t = document.querySelector('button.game-toggle');
+      if (t?.getAttribute('aria-checked') === 'true') t.click();
+    });
+    await sleep(1500);
+  }
+  // (Only the mode's own Begin: if the Versus card didn't take, no turns are played, rather than a Delve run traced as Take turns.)
+  await press(delve ? /^Begin the descent$/ : /^Begin the hunt$/, 'begin');
   await sleep(3000);
+  console.log('auras on screen:', await page.evaluate(() => document.querySelectorAll('.aura-under').length));
   for (let i = 0; i < turns; i++) {
-    if (!(await press(CATEGORY, `category ${i}`))) break;
-    await sleep(3000);
+    // (Delve after a miss may ask again at the same depth with no cards to pick.)
+    if (await press(CATEGORY, `category ${i}`)) await sleep(3000);
+    else if (!delve) break;
     if (!(await press(/^[1-6]( |$)/, `answer ${i}`))) break;
     await sleep(4000);
-    if (!(await press(/^(Next turn|Next|Continue)/, `next ${i}`))) break;
+    if (!(await press(/^(Next turn|Next|Continue|Delve deeper)/, `next ${i}`))) break;
     await sleep(3000);
   }
   if (g === games) break;

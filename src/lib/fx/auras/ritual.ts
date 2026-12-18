@@ -29,7 +29,7 @@
 // across it, sliding slowly against each other so it never sits still or bands.
 
 import dither from '../../../assets/dither.png';
-import { auraShape, type AuraContext, type AuraEvent, type Burning } from './common';
+import { auraShape, holder, type AuraContext, type AuraEvent, type Burning } from './common';
 
 /** How far the token's own rim reaches past its face (Avatar.svelte), px. */
 const RIM = 3;
@@ -84,21 +84,23 @@ export function burn(ctx: AuraContext): Burning {
   // The darkness: three dark lobes, long ellipses lying across the token
   // (wide, not tall: in a list the next player is above and below), each
   // drifting slowly to and fro along it.
-  const holder = div({ inset: '0', willChange: 'transform, opacity', opacity: '0' });
+  // (Each lobe holds still in a holder that moves it: common.ts, holder.)
+  const veil = div({ inset: '0', willChange: 'transform, opacity', opacity: '0' });
   const lobes = [0, 1, 2].map((i) => {
     const l = div({
       left: '50%',
       top: '50%',
       width: `${260 + 45 * i}%`,
       height: `${132 + 10 * ((i + 1) % 3)}%`,
+      transform: 'translate(-50%, -50%)',
       imageRendering: 'pixelated',
       background: `radial-gradient(closest-side, rgba(2, 2, 3, 0.8) 30%, rgba(2, 2, 3, 0.5) 58%, rgba(1, 1, 2, 0.16) 82%, rgba(0, 0, 0, 0) 100%), url(${dither})`,
-      willChange: 'transform',
     });
-    holder.append(l);
-    return l;
+    const h = holder(l);
+    veil.append(h);
+    return h;
   });
-  ctx.under.append(holder);
+  ctx.under.append(veil);
 
   const seed = Math.random();
   const flare = new Swell(0.3, 1.3);
@@ -330,17 +332,18 @@ export function burn(ctx: AuraContext): Burning {
       const fl = flare.value();
       const deep = clamp((0.5 + 0.45 * closing + 0.25 * (1 - base / 4)) * (1 - 0.5 * fl) * (1 - 0.2 * kept));
       const far = 1 + 0.15 * kept + 0.25 * fl - 0.18 * clamp(closing);
-      holder.style.opacity = deep.toFixed(3);
-      holder.style.transform = `scale(${far.toFixed(3)}, ${(1 - 0.1 * clamp(closing)).toFixed(3)})`;
+      veil.style.opacity = deep.toFixed(3);
+      veil.style.transform = `scale(${far.toFixed(3)}, ${(1 - 0.1 * clamp(closing)).toFixed(3)})`;
       lobes.forEach((l, i) => {
-        const off = 12 * Math.sin(age * (0.13 + 0.05 * i) + i * 2.1 + seed * 9);
+        // (Off by a share of the lobe's width, which is 2.6 to 3.5 of its holder's.)
+        const off = 12 * Math.sin(age * (0.13 + 0.05 * i) + i * 2.1 + seed * 9) * (2.6 + 0.45 * i);
         const tilt = 5 * Math.sin(age * (0.09 + 0.04 * i) + i + seed * 5);
-        l.style.transform = `translate(-50%, -50%) translateX(${off.toFixed(1)}%) rotate(${tilt.toFixed(1)}deg)`;
+        l.style.transform = `translateX(${off.toFixed(1)}%) rotate(${tilt.toFixed(1)}deg)`;
       });
     },
     stop() {
       light.stop();
-      holder.remove();
+      veil.remove();
     },
   };
 }

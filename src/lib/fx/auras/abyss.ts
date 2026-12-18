@@ -29,7 +29,7 @@
 // - touch: it turns to look straight out at whoever touched it.
 
 import dither from '../../../assets/dither.png';
-import { auraShape, type AuraContext, type AuraEvent, type Burning } from './common';
+import { auraShape, holder, type AuraContext, type AuraEvent, type Burning } from './common';
 
 const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 const easeOut = (t: number) => 1 - (1 - clamp(t)) ** 3;
@@ -144,9 +144,9 @@ export function burn(ctx: AuraContext): Burning {
 
   // Under the token: a box eight radii across, centred on it, cut clear of
   // the token itself, and in it the dark the skull looms in.
-  const holder = document.createElement('div');
+  const field = document.createElement('div');
   const hole = 'radial-gradient(circle closest-side, transparent 25.05%, #000 25.65%)';
-  Object.assign(holder.style, {
+  Object.assign(field.style, {
     position: 'absolute',
     left: '50%',
     top: '50%',
@@ -162,24 +162,29 @@ export function burn(ctx: AuraContext): Burning {
   // the token's centre, 1.1 radii either side, wider than tall, and 0.45 up
   // and down, so it stays close.)
   const SHADE_H = 0.45;
+  // (It holds still in a holder of its size that lifts it: common.ts, holder.)
   const shade = document.createElement('div');
   Object.assign(shade.style, {
     position: 'absolute',
-    left: `${((4 - 1.1) / 8) * 100}%`,
-    top: `${((4 - 1.3 - SHADE_H) / 8) * 100}%`,
-    width: `${((2 * 1.1) / 8) * 100}%`,
-    height: `${((2 * SHADE_H) / 8) * 100}%`,
+    inset: '0',
     background: '#000',
     maskImage: shadeMask(0.7),
     maskSize: '100% 100%,auto,100% 100%',
     maskRepeat: 'no-repeat,repeat,no-repeat',
     maskComposite: 'add,intersect',
     imageRendering: 'pixelated',
-    willChange: 'transform',
   });
-  holder.append(shade);
-  ctx.under.append(holder);
-  let holderAt = -1;
+  const shadeMove = holder(shade);
+  Object.assign(shadeMove.style, {
+    inset: 'auto',
+    left: `${((4 - 1.1) / 8) * 100}%`,
+    top: `${((4 - 1.3 - SHADE_H) / 8) * 100}%`,
+    width: `${((2 * 1.1) / 8) * 100}%`,
+    height: `${((2 * SHADE_H) / 8) * 100}%`,
+  });
+  field.append(shadeMove);
+  ctx.under.append(field);
+  let fieldAt = -1;
   let shadeAt = '';
 
   const light = auraShape(
@@ -282,19 +287,19 @@ export function burn(ctx: AuraContext): Burning {
 
       // The dark comes in with it and follows it up and down.
       const under = easeOut((age - 0.1) / 1);
-      if (Math.abs(under - holderAt) > 0.01) {
-        holderAt = under;
-        holder.style.opacity = under.toFixed(2);
+      if (Math.abs(under - fieldAt) > 0.01) {
+        fieldAt = under;
+        field.style.opacity = under.toFixed(2);
       }
       const t = `translateY(${(-out.lift * (100 / (2 * SHADE_H))).toFixed(1)}%)`;
       if (t !== shadeAt) {
         shadeAt = t;
-        shade.style.transform = t;
+        shadeMove.style.transform = t;
       }
     },
     stop() {
       light.stop();
-      holder.remove();
+      field.remove();
     },
   };
 }
