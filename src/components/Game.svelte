@@ -691,7 +691,7 @@
         {#if held && landing && ended}
           <!-- A Sulphite rush's end: the ride lands, the banner it ended on counting on to the depth it reached. -->
           <div class="head" data-cursor="banner">
-            <p class="kicker rush-spent">Sulphite spent</p>
+            <p class="kicker rush-spent landing">Sulphite spent</p>
             <div class="banner" style:--c={bannerColor}>
               <span class="rule still"></span>
               <h2 class="still" use:bannerFit={`Depth ${landingDepth}`} use:backdropDropShadow>Depth {landingDepth}</h2>
@@ -995,6 +995,24 @@
   @keyframes gained-in {
     from {
       opacity: 0;
+    }
+  }
+  /* A line said in the cards' prompt's place, a phone on its side (below), and the prompt back. */
+  @keyframes said {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes prompt-back {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Held still (the checks): the prompt as it ends up, at once. */
+  @media (prefers-reduced-motion: reduce) {
+    .head > .kicker,
+    .stage :global(.prompt) {
+      animation-delay: 0s !important;
     }
   }
   /* A banner standing as it stood (a rush's landing and the offer after it): no arrival. */
@@ -1357,10 +1375,15 @@
       gap: 0.2rem;
       /* (At the foot, clear of the home indicator's strip where there is one.) */
       padding: 0 max(1rem, env(safe-area-inset-right)) max(0.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      /* The banner's margins, named for the rush's gauge under it (below). */
+      --banner-over: 0.3rem;
+      --banner-under: 0.3rem;
+      /* How long a line over the cards' prompt stays (below): "Deeper than ever" in (PAST_IN, then its 0.7s), and read. */
+      --said-for: 4.5s;
     }
     .banner {
       gap: 0.8rem;
-      margin: 0.3rem 0 0.3rem;
+      margin: var(--banner-over) 0 var(--banner-under);
     }
     .banner h2 {
       font-size: 1.3rem;
@@ -1373,6 +1396,62 @@
       font-size: 0.64rem;
       line-height: 1.2;
     }
+    /* A Sulphite rush's lines, with no room over the banner here (the
+       header's row is right on it, the scoreboard in it): in the line under
+       it, at the task line's height (QuestionView, a phone on its side). The
+       gauge stays put over each question's task line, unseen under it, there
+       for its height (and over the cards' prompt as the first question comes);
+       the landing's line over how far the ride came. */
+    .kicker.rush-gauge,
+    .kicker.landing {
+      bottom: auto;
+      font-size: 0.72rem;
+      line-height: calc(1.05rem * 1.3);
+    }
+    .kicker.rush-gauge {
+      top: calc(var(--banner-over) + 1.3rem * 1.15 + var(--banner-under));
+      padding-inline: 44px;
+      transition: opacity 0.25s;
+    }
+    .kicker.landing {
+      top: 100%;
+    }
+    .head:has(> .kicker.landing) + .rush-gained {
+      margin-top: calc(1.05rem * 1.3);
+    }
+    /* The other lines over the banner (one past your best; how far a rush
+       that ended in a new zone came), on the cards: in the prompt's line, at
+       its height (ChooseCategory's, a phone on its side, the page's 1.45),
+       for as long as it's said; then the prompt fades back in, as it says
+       what matters on the cards (a team's vote, dig deeper or get out). Gone
+       as a question takes that line. */
+    .head > .kicker:not(.landing) {
+      top: 100%;
+      bottom: auto;
+      font-size: 0.72rem;
+      line-height: calc(1.05rem * 1.45);
+      animation: said 0.6s ease-in var(--said-for) forwards;
+    }
+    .stage:has(> .head > .kicker:not(.landing)) :global(.prompt) {
+      animation: prompt-back 0.6s ease-out var(--said-for) both;
+    }
+    .in-task > .head > .kicker {
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    .turns:has(> .rush-gauge) :global(.task-text),
+    .turns:has(> .rush-gauge) :global(.prompt) {
+      visibility: hidden;
+      opacity: 0;
+      transition:
+        opacity 0.25s,
+        visibility 0s 0.25s;
+    }
+    /* What befell you or the team on the question, said in the same line, over it for as long as it's said. */
+    .turns:has(.in-task > .delve-line, .in-task > .revived > .delve-line) > .rush-gauge,
+    .turns:has(:global(.task .news > p)) > .rush-gauge {
+      opacity: 0;
+    }
     .skip {
       margin-top: 0.6rem;
     }
@@ -1384,8 +1463,9 @@
   /* A phone's browser on its side, the address bar up: the banner closer
      (from where the lines round ChooseCategory's cards close up, 357px). */
   @media (orientation: landscape) and (max-height: 357px) and (min-width: 561px) {
-    .banner {
-      margin: 0.15rem 0 0.2rem;
+    .game {
+      --banner-over: 0.15rem;
+      --banner-under: 0.2rem;
     }
   }
   /* A phone upright (lib/layout.ts `upright`): the game as tall as the room
