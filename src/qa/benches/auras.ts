@@ -49,13 +49,15 @@ export const auras: PieceBench = {
   key: 'auras',
   label: 'Player auras (try-out)',
   about: 'Auras players could earn, where the game shows them: the lobby, the pills, the votes, the end screen and more, one player wearing it. Or up close, or all side by side.',
-  // (Every aura's own two files with them, and the shade's: This change finds a bench by the files it names.)
+  // (Every aura's own two files with them, the shade's and the sharp light's: This change finds a bench by the files it names.)
   files: [
     'src/lib/fx/playerAura.ts',
     'src/qa/frame/auraMoments.ts',
     'src/lib/auraKinds.ts',
     'src/lib/auraTrial.svelte.ts',
     'src/lib/fx/shade.ts',
+    'src/lib/fx/sharp.ts',
+    'src/lib/fx/box.ts',
     ...['common', 'index', 'shaders'].map((f) => `src/lib/fx/auras/${f}.ts`),
     ...AURAS.flatMap((a) => [`src/lib/fx/auras/${a}.ts`, `src/lib/fx/auras/${a}.glsl.ts`]),
   ],

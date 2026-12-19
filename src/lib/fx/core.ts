@@ -15,7 +15,7 @@
 // hold up the first paint (see startFx). Effects asked for before it's ready
 // wait for it, and play once it is.
 
-import { BEHIND_PICTURE, BEHIND_UI, FxRenderer, MAX_HIDES, SHAPE_FLOATS, ShapeType, pictureReady, type DialogLight, type HideLight, type SigilPicture, type Silhouette } from './renderer';
+import { BEHIND_PICTURE, BEHIND_UI, FxRenderer, MAX_HIDES, SHAPE_FLOATS, ShapeType, pageBlur, pictureReady, type DialogLight, type HideLight, type SigilPicture, type Silhouette } from './renderer';
 import { planesFrame, type Plane } from './plane';
 import { webgl2Refused, whenGpuCaughtUp, type Build } from './gl';
 import { ParticlePool, type ParticleSpec } from './particles';
@@ -33,6 +33,8 @@ import { frameEvent, timed } from '../fpsMeter';
 import { GpuBudget, type Layer, type Saved } from './gpuBudget';
 import type { GpuDraw } from './gpuTimer';
 import { attachShade, clearShade, drawShade, shadeGpuMs, shadeHolds } from './shade';
+import { attachSharp, clearSharp, drawSharp, sharpHolds, sharpReady, sharpThere } from './sharp';
+import { boxPx, quadsBox, type ScreenBox } from './box';
 
 export type Vec3 = readonly [number, number, number];
 export type Point = { x: number; y: number };
@@ -202,8 +204,8 @@ const markSaver = () => typeof document !== 'undefined' && document.documentElem
 markSaver();
 
 let canvas: HTMLCanvasElement | null = null;
-/** The canvas under it that auras lay their dark on (lib/fx/shade.ts): placed with it, and drawn from the same shapes in the same frame. */
-let shadeCanvas: HTMLCanvasElement | null = null;
+/** Where the canvas is set in the page (CSS px, placeCanvas), or null while it's fixed to the screen: the small canvases go with it (lib/fx/box.ts). */
+let pageAt: [number, number] | null = null;
 let renderer: FxRenderer | null = null;
 let pool: ParticlePool | null = null;
 /**
@@ -337,6 +339,7 @@ function blank() {
   stopShake();
   renderer?.clear();
   clearShade();
+  clearSharp();
   show(false);
 }
 
@@ -899,14 +902,42 @@ let placedAt = '';
 function placeCanvas() {
   if (!canvas) return;
   const [x, y] = pageScroll();
+  pageAt = setInPage ? [x, y] : null;
   const at = setInPage ? `${x}px ${y}px` : '';
   if (at === placedAt) return;
   placedAt = at;
-  // (The shade's canvas with it, so an aura's dark stays under its light.)
-  for (const c of shadeCanvas ? [canvas, shadeCanvas] : [canvas]) {
-    c.style.position = setInPage ? 'absolute' : '';
-    c.style.translate = at;
+  // (The shade's and the sharp light's canvases place themselves at their box with it: lib/fx/box.ts.)
+  canvas.style.position = setInPage ? 'absolute' : '';
+  canvas.style.translate = at;
+}
+
+/**
+ * The auras whose light lays on sharper this frame, on a small canvas of
+ * their own (lib/fx/sharp.ts): on a touch screen, which draws the effects at
+ * one device px to the CSS px, those whose programs are built there and in
+ * the renderer, over the box they cover and at the px it's drawn at (boxPx:
+ * none for a box that's most of the screen). Not an aura behind a picture,
+ * and none while one of the page's lies behind an open dialog's blur (the
+ * dark's blur needs the whole screen: shade.ts): those are drawn as before.
+ */
+const pictured = new Set<number>();
+const boxedSlot = (slot: number) => !pictured.has(slot) && sharpReady(slot) && !!renderer?.auraReady(slot);
+let lastBoxPx = 0;
+function sharpBox(nShapes: number, dialog: DialogLight, dpr: number): { box: ScreenBox; px: number } | null {
+  if (!coarse?.matches || !sharpThere()) return null;
+  const blurred = pageBlur(dialog) > 0;
+  pictured.clear();
+  for (let i = 0; i < nShapes; i++) {
+    const o = i * SHAPE_FLOATS;
+    if (Math.round(shapeData[o + 4]) !== ShapeType.Aura) continue;
+    const flags = Math.round(shapeData[o + 11]);
+    if (blurred && flags % BEHIND_PICTURE === 1) return null;
+    if (flags % BEHIND_UI >= BEHIND_PICTURE) pictured.add(Math.round(shapeData[o + 20]));
   }
+  const box = quadsBox([viewW, viewH], shapeData, nShapes, (o) => Math.round(shapeData[o + 4]) === ShapeType.Aura && boxedSlot(Math.round(shapeData[o + 20])));
+  const px = box ? boxPx(box, [viewW, viewH], dpr, lastBoxPx) : 0;
+  lastBoxPx = px;
+  return box && px ? { box, px } : null;
 }
 
 /** While the test harness steps effects by hand: its clock (ms); else null. */
@@ -1037,6 +1068,7 @@ function frameUntimed(nowMs: number) {
   if (!busy) {
     show(false);
     clearShade();
+    clearSharp();
   }
 }
 
@@ -1195,14 +1227,21 @@ function simulate(dt: number, nowMs: number, render: boolean): boolean {
     placeCanvas();
     setCovers(renderer);
     const dialog = dialogNow();
-    // The auras' shade from the same shapes, in the same frame (lib/fx/shade.ts;
-    // before the renderer, which puts the shapes in another order as it draws).
-    drawShade(renderer, [viewW, viewH], shapeData, nShapes, dialog);
+    // The auras' shade and sharp light from the same shapes, in the same
+    // frame (lib/fx/shade.ts, sharp.ts; before the renderer, which puts the
+    // shapes in another order as it draws), over the same box.
+    const screenDpr = globalThis.devicePixelRatio || 1;
+    const at = sharpBox(nShapes, dialog, screenDpr);
+    renderer.boxed = at ? boxedSlot : null;
+    drawShade(renderer, [viewW, viewH], shapeData, nShapes, dialog, at && { ...at, dpr: screenDpr, page: pageAt }, pageAt);
+    if (at) drawSharp(renderer, [viewW, viewH], shapeData, nShapes, dialog, { ...at, dpr: screenDpr, page: pageAt }, boxedSlot);
+    else clearSharp();
     renderer.draw([viewW, viewH], dpr, pool.instances, nParticles, shapeData, nShapes, nCrisp, dialog, silhouette);
     show(true);
   } else {
     renderer.clear();
     clearShade();
+    clearSharp();
     show(false);
   }
   return busy;
@@ -1566,6 +1605,7 @@ function teardown() {
   hide();
   // (No light is drawn now: no shade either.)
   clearShade();
+  clearSharp();
   for (const l of listeners) l();
 }
 
@@ -1661,8 +1701,9 @@ function warm(r: FxRenderer) {
 function setup(c: HTMLCanvasElement, r: FxRenderer) {
   renderer = r;
   if (switchedOff('bloom')) r.bloom = false;
-  // (An aura's light and its shade come in together: lib/fx/shade.ts.)
-  r.auraHold = shadeHolds;
+  // (An aura's light and its shade come in together: lib/fx/shade.ts; on a
+  // touch screen, with its sharp light too: lib/fx/sharp.ts.)
+  r.auraHold = (slot) => shadeHolds(slot) || (!!coarse?.matches && sharpHolds(slot));
   if (sigilPicture) r.setSigil(sigilPicture);
   pool ??= new ParticlePool(coarse?.matches ? 2000 : 5000);
   ro?.disconnect();
@@ -1740,10 +1781,10 @@ function setHidden(away: boolean) {
  * an aura lays over the page (lib/fx/shade.ts; without one there's none).
  * Returns a cleanup function.
  */
-export function startFx(c: HTMLCanvasElement, shade: HTMLCanvasElement | null = null): () => void {
+export function startFx(c: HTMLCanvasElement, shade: HTMLCanvasElement | null = null, sharp: HTMLCanvasElement | null = null): () => void {
   canvas = c;
-  shadeCanvas = shade;
   const stopShade = attachShade(shade);
+  const stopSharp = attachSharp(coarse?.matches ? sharp : null);
   placedAt = '';
   hide();
   prepare(c);
@@ -1779,7 +1820,7 @@ export function startFx(c: HTMLCanvasElement, shade: HTMLCanvasElement | null = 
     const half = !renderer && !!building;
     teardown();
     stopShade();
-    shadeCanvas = null;
+    stopSharp();
     if (half) c.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
     // (No overlay follows the tab now: nothing counts as away.)
     setHidden(false);

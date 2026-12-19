@@ -6,14 +6,18 @@
   // lib/fx over the whole UI and added to it as light (plus-lighter). Light
   // can't darken, so under it lies a second canvas, blended normally, for
   // the dark a player aura lays over the page (lib/fx/shade.ts): nothing is
-  // made on it, and it stays hidden, until such an aura shows.
+  // made on it, and it stays hidden, until such an aura shows. Over them,
+  // on a touch screen, a small one lays the auras' light on sharper than the
+  // light's own draws it (lib/fx/sharp.ts), the same way and as hidden.
   let canvas: HTMLCanvasElement;
   let shade: HTMLCanvasElement;
-  onMount(() => startFx(canvas, shade));
+  let sharp: HTMLCanvasElement;
+  onMount(() => startFx(canvas, shade, sharp));
 </script>
 
 <canvas bind:this={shade} class="fx shade" aria-hidden="true"></canvas>
 <canvas bind:this={canvas} class="fx light" aria-hidden="true"></canvas>
+<canvas bind:this={sharp} class="fx light sharp" aria-hidden="true"></canvas>
 
 <style>
   /* A fixed height, so a phone's toolbars sliding don't resize (and clear)
@@ -30,7 +34,8 @@
     z-index: 95;
     pointer-events: none;
   }
-  .shade {
+  .shade,
+  .sharp {
     visibility: hidden;
   }
   .light {

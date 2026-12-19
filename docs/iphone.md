@@ -525,3 +525,20 @@ asking), and a screen where nothing moved about 1,300.
 - **Effects while a game is played didn't stand out of the spread.** Off,
   they measured 0 to 500 mW less in three runs; drawn at most 30 or 15
   times a second, or without their glow, saved nothing beyond that.
+
+December 2026, player auras pixelated on the phone: a touch screen draws
+the effects at one px per CSS px, and the iPhone stretches that three times
+over. Timed as above, the moves of a 4-round Delve (picks, answers, the
+first three nexts), wearing Karui.
+
+- **A whole effects canvas at twice its px cost a warm game seconds; a
+  canvas over the auras alone didn't stand out of the drift.** The light's
+  canvas at 2 px per CSS px (786 wide) took a warm game's moves from 9.4
+  and 13.8 s to 16.3 and 24.2 s. The auras alone at 2, on two small
+  canvases over their box (`src/lib/fx/sharp.ts`, `box.ts`): rested 8.7 and
+  8.9 s against 8.5 and 8.9; warm, four pairings in both orders between
+  1.2 s faster and 1.4 s slower, where the phone's own drift as it heats
+  took today's build from 9.1 to 15.6 s in one block. Its profile had no
+  new hot function. A box that grows a moment (a token moving across the
+  screen) left its canvases that big until they were made to shrink again
+  (`SHRINK_MS`): read their sizes in the run's log, not only the times.
