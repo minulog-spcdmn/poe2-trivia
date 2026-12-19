@@ -54,7 +54,7 @@ let refused = false;
 let lost = false;
 let shown = false;
 let rest: ReturnType<typeof setTimeout> | null = null;
-const place = new BoxCanvas();
+let place = new BoxCanvas();
 const settled = new Set<number>();
 const heldSince = new Map<number, number>();
 const spare = new Float32Array(MOST * F);
@@ -108,6 +108,8 @@ function forget() {
 export function attachSharp(c: HTMLCanvasElement | null): () => void {
   if (!c) return () => {};
   canvas = c;
+  // (A new canvas has none of the old one's place written on it.)
+  place = new BoxCanvas();
   refused = false;
   lost = false;
   const onLost = (e: Event) => {

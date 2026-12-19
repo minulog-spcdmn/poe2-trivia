@@ -24,7 +24,8 @@ export const BOX_PX = 2;
  */
 export function boxPx(box: ScreenBox, view: readonly [number, number], dpr: number, last: number): number {
   const share = ((box[2] - box[0]) * (box[3] - box[1])) / Math.max(1, view[0] * view[1]);
-  const keep = (px: number) => (last === px ? 1.12 : 1);
+  // (`last` as it was returned, so no more than the screen has.)
+  const keep = (px: number) => (last === Math.min(px, dpr) ? 1.12 : 1);
   const px = share <= keep(BOX_PX) / 4 ? BOX_PX : share <= (keep(1.5) * 4) / 9 ? 1.5 : 0;
   return Math.min(px, dpr) > 1 ? Math.min(px, dpr) : 0;
 }
@@ -101,10 +102,13 @@ export class BoxCanvas {
     const fitW = step(needW, most(view[0]));
     const fitH = step(needH, most(view[1]));
     const now = performance.now();
-    if (this.w < needW || this.h < needH || this.k !== 1 / px) {
+    // (Never bigger than the screen, at once: a phone turned leaves a store wider than it is now.)
+    const capW = most(view[0]);
+    const capH = most(view[1]);
+    if (this.w < needW || this.h < needH || this.w > capW || this.h > capH || this.k !== 1 / px) {
       const fresh = this.k !== 1 / px;
-      this.w = Math.max(fresh ? 0 : this.w, fitW);
-      this.h = Math.max(fresh ? 0 : this.h, fitH);
+      this.w = Math.min(capW, Math.max(fresh ? 0 : this.w, fitW));
+      this.h = Math.min(capH, Math.max(fresh ? 0 : this.h, fitH));
       this.k = 1 / px;
       this.overSince = -1;
     } else if (this.w * this.h <= 1.5 * fitW * fitH) this.overSince = -1;

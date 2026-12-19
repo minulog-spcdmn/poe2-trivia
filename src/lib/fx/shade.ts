@@ -99,7 +99,7 @@ const slots: number[] = [];
 const hideBoxes = new Float32Array(MAX_HIDES * 4);
 const hideK = new Float32Array(MAX_HIDES * 2);
 /** Where the canvas lies: over the auras' box on a touch screen (lib/fx/box.ts), else the whole screen. */
-const place = new BoxCanvas();
+let place = new BoxCanvas();
 const NO_CROP = [0, 0, 0, 0] as const;
 
 /** Whether the aura in `slot` has a shade function at all. */
@@ -168,6 +168,8 @@ function forget() {
 export function attachShade(c: HTMLCanvasElement | null): () => void {
   if (!c) return () => {};
   canvas = c;
+  // (A new canvas has none of the old one's place written on it.)
+  place = new BoxCanvas();
   refused = false;
   lost = false;
   // A lost context takes its programs and buffers with it: all is made
@@ -360,7 +362,8 @@ export function drawShade(
   const gl = m.gl;
   if (gl.isContextLost()) return;
   // Only the auras whose light is drawn too: the dark never shows alone.
-  const ready = slots.filter((slot) => !!progOf(m, slot) && r.auraReady(slot));
+  // (Nor while its light is held: lib/fx/sharp.ts may hold it after this is built.)
+  const ready = slots.filter((slot) => !!progOf(m, slot) && r.auraReady(slot) && !r.auraHold?.(slot));
   if (!ready.length) return clearShade();
   // At the light's own size: the same pixels, so the same field in each.
   // (On a touch screen, over the auras' box alone, as their sharp light is,

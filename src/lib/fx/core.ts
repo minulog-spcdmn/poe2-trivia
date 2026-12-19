@@ -919,11 +919,13 @@ function placeCanvas() {
  * none for a box that's most of the screen). Not an aura behind a picture,
  * and none while one of the page's lies behind an open dialog's blur (the
  * dark's blur needs the whole screen: shade.ts): those are drawn as before.
+ * Nor one whose light is held (FxRenderer.auraHold): it comes in with its
+ * dark and its glow. `all` says whether every aura on screen is in the box.
  */
 const pictured = new Set<number>();
-const boxedSlot = (slot: number) => !pictured.has(slot) && sharpReady(slot) && !!renderer?.auraReady(slot);
+const boxedSlot = (slot: number) => !pictured.has(slot) && sharpReady(slot) && !!renderer?.auraReady(slot) && !renderer.auraHold?.(slot);
 let lastBoxPx = 0;
-function sharpBox(nShapes: number, dialog: DialogLight, dpr: number): { box: ScreenBox; px: number } | null {
+function sharpBox(nShapes: number, dialog: DialogLight, dpr: number): { box: ScreenBox; px: number; all: boolean } | null {
   if (!coarse?.matches || !sharpThere()) return null;
   const blurred = pageBlur(dialog) > 0;
   pictured.clear();
@@ -934,10 +936,16 @@ function sharpBox(nShapes: number, dialog: DialogLight, dpr: number): { box: Scr
     if (blurred && flags % BEHIND_PICTURE === 1) return null;
     if (flags % BEHIND_UI >= BEHIND_PICTURE) pictured.add(Math.round(shapeData[o + 20]));
   }
-  const box = quadsBox([viewW, viewH], shapeData, nShapes, (o) => Math.round(shapeData[o + 4]) === ShapeType.Aura && boxedSlot(Math.round(shapeData[o + 20])));
+  let all = true;
+  const box = quadsBox([viewW, viewH], shapeData, nShapes, (o) => {
+    if (Math.round(shapeData[o + 4]) !== ShapeType.Aura) return false;
+    if (boxedSlot(Math.round(shapeData[o + 20]))) return true;
+    all = false;
+    return false;
+  });
   const px = box ? boxPx(box, [viewW, viewH], dpr, lastBoxPx) : 0;
   lastBoxPx = px;
-  return box && px ? { box, px } : null;
+  return box && px ? { box, px, all } : null;
 }
 
 /** While the test harness steps effects by hand: its clock (ms); else null. */
@@ -1233,8 +1241,11 @@ function simulate(dt: number, nowMs: number, render: boolean): boolean {
     const screenDpr = globalThis.devicePixelRatio || 1;
     const at = sharpBox(nShapes, dialog, screenDpr);
     renderer.boxed = at ? boxedSlot : null;
-    drawShade(renderer, [viewW, viewH], shapeData, nShapes, dialog, at && { ...at, dpr: screenDpr, page: pageAt }, pageAt);
-    if (at) drawSharp(renderer, [viewW, viewH], shapeData, nShapes, dialog, { ...at, dpr: screenDpr, page: pageAt }, boxedSlot);
+    const boxAt = at && { box: at.box, px: at.px, dpr: screenDpr, page: pageAt };
+    // (The dark over the same box only while every aura on screen is in it:
+    // one left out, behind a picture or held, keeps its dark on the whole screen.)
+    drawShade(renderer, [viewW, viewH], shapeData, nShapes, dialog, at?.all ? boxAt : null, pageAt);
+    if (boxAt) drawSharp(renderer, [viewW, viewH], shapeData, nShapes, dialog, boxAt, boxedSlot);
     else clearSharp();
     renderer.draw([viewW, viewH], dpr, pool.instances, nParticles, shapeData, nShapes, nCrisp, dialog, silhouette);
     show(true);
