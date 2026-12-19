@@ -38,6 +38,7 @@
 // is no shade, and the light goes on as ever (shadeThere tells an aura).
 
 import { SHADE_FNS } from './auras/shaders';
+import { BoxCanvas, type BoxAt } from './box';
 import { buildPrograms, dropTarget, target, webgl2Refused, whenGpuCaughtUp, wrapProgram, type Build, type Program, type Target } from './gl';
 import { GpuTimer } from './gpuTimer';
 import { BEHIND_PICTURE, BEHIND_UI, BLUR_FS, BLUR_OUT_FS, FULL_VS, MAX_HIDES, SHAPE_FLOATS, SHAPE_VS, ShapeType, auraBlur, pageBlur, shadeFs, type DialogLight, type FxRenderer } from './renderer';
@@ -97,6 +98,9 @@ const spare = new Float32Array(MOST * F);
 const slots: number[] = [];
 const hideBoxes = new Float32Array(MAX_HIDES * 4);
 const hideK = new Float32Array(MAX_HIDES * 2);
+/** Where the canvas lies: over the auras' box on a touch screen (lib/fx/box.ts), else the whole screen. */
+let place = new BoxCanvas();
+const NO_CROP = [0, 0, 0, 0] as const;
 
 /** Whether the aura in `slot` has a shade function at all. */
 export const hasShade = (slot: number) => !!SHADE_FNS[slot - 1];
@@ -164,6 +168,8 @@ function forget() {
 export function attachShade(c: HTMLCanvasElement | null): () => void {
   if (!c) return () => {};
   canvas = c;
+  // (A new canvas has none of the old one's place written on it.)
+  place = new BoxCanvas();
   refused = false;
   lost = false;
   // A lost context takes its programs and buffers with it: all is made
@@ -317,6 +323,7 @@ export function clearShade() {
     rest = null;
     if (shown || made !== m || !canvas || m.gl.isContextLost()) return;
     canvas.width = canvas.height = m.w = m.h = 1;
+    place.w = place.h = 0;
   }, REST_MS);
 }
 
@@ -326,9 +333,20 @@ export function clearShade() {
  * its aura's program, over one another as they come. `view` is the canvas's
  * size in CSS px, `dialog` what the page's light hides behind this frame;
  * `r`, the renderer drawing the light, gives the size in device px, says
- * whether an aura's light is ready, and has the UI's mask.
+ * whether an aura's light is ready, and has the UI's mask. `at`, on a touch
+ * screen, is where the auras' box lies and how fine it's drawn (lib/fx/box.ts):
+ * the canvas covers it alone; else the whole screen, set in the page at
+ * `page` (CSS px) with the light's canvas, or fixed (null).
  */
-export function drawShade(r: FxRenderer, view: readonly [number, number], shapes: Float32Array, n: number, dialog: DialogLight) {
+export function drawShade(
+  r: FxRenderer,
+  view: readonly [number, number],
+  shapes: Float32Array,
+  n: number,
+  dialog: DialogLight,
+  at: BoxAt | null = null,
+  page: readonly [number, number] | null = null,
+) {
   if (!alive) return clearShade();
   alive = false;
   if (!canvas || refused || lost) return;
@@ -344,13 +362,26 @@ export function drawShade(r: FxRenderer, view: readonly [number, number], shapes
   const gl = m.gl;
   if (gl.isContextLost()) return;
   // Only the auras whose light is drawn too: the dark never shows alone.
-  const ready = slots.filter((slot) => !!progOf(m, slot) && r.auraReady(slot));
+  // (Nor while its light is held: lib/fx/sharp.ts may hold it after this is built.)
+  const ready = slots.filter((slot) => !!progOf(m, slot) && r.auraReady(slot) && !r.auraHold?.(slot));
   if (!ready.length) return clearShade();
   // At the light's own size: the same pixels, so the same field in each.
-  if (m.w !== r.width || m.h !== r.height) {
-    canvas.width = m.w = r.width;
-    canvas.height = m.h = r.height;
+  // (On a touch screen, over the auras' box alone, as their sharp light is,
+  // and as fine: lib/fx/sharp.ts. Never behind a dialog's blur: core.ts.)
+  if (at) {
+    place.fit(canvas, at.box, view, at.px, at.dpr, at.page);
+    m.w = place.w;
+    m.h = place.h;
+  } else {
+    place.unfit(canvas, page);
+    if (canvas.width !== r.width || canvas.height !== r.height) {
+      canvas.width = r.width;
+      canvas.height = r.height;
+    }
+    m.w = r.width;
+    m.h = r.height;
   }
+  const crop = at ? place.crop(view) : NO_CROP;
   const b = dialog.box;
   const nHides = Math.min(MAX_HIDES, dialog.hides?.length ?? 0);
   for (let i = 0; i < nHides; i++) {
@@ -413,6 +444,7 @@ export function drawShade(r: FxRenderer, view: readonly [number, number], shapes
       if (!count) continue;
       gl.useProgram(p.prog);
       gl.uniform2f(p.u('uView'), view[0], view[1]);
+      gl.uniform4f(p.u('uCrop'), crop[0], crop[1], crop[2], crop[3]);
       if (b) gl.uniform4f(p.u('uDialogBox'), b.left, b.top, b.right, b.bottom);
       else gl.uniform4f(p.u('uDialogBox'), -1, -1, -1, -1);
       gl.uniform1f(p.u('uDialogR'), dialog.radius);

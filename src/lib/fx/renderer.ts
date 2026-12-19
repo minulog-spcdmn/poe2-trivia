@@ -298,6 +298,11 @@ layout(location = 7) in vec4 s6;
 layout(location = 8) in vec4 s7;
 layout(location = 9) in vec4 s8;
 uniform vec2 uView;
+// A part of the screen drawn alone, its target all of it (the player auras'
+// box: FxRenderer.crispBox, lib/fx/sharp.ts, shade.ts): where the screen's
+// clip space is moved (xy) and how much more than once it's stretched (zw).
+// 0, as unset, for the screen.
+uniform vec4 uCrop;
 out vec2 vP;
 out vec3 vWorldW; // CSS px, times the divide (see main)
 flat out vec4 vA;
@@ -330,7 +335,8 @@ void main() {
   vec2 p = s0.xy + mat2(s7.xy, s7.zw) * vP / w;
   vWorldW = vec3(p * w, w);
   vec2 clip = p / uView * 2.0 - 1.0;
-  gl_Position = vec4(clip.x * w, -clip.y * w, 0.0, w);
+  clip = vec2(clip.x, -clip.y) * (1.0 + uCrop.zw) + uCrop.xy;
+  gl_Position = vec4(clip * w, 0.0, w);
 }`;
 
 const SHAPE_FS = `#version 300 es
@@ -862,7 +868,7 @@ void main() {
  * aura's light (auras/shaders.ts) in place of every shape's, in its colour
  * (f.k, the opacity it follows, its fade), hidden as theirs is.
  */
-function auraFs(light: string): string {
+export function auraFs(light: string): string {
   const head = SHAPE_FS.slice(0, SHAPE_FS.indexOf('void main() {'));
   // What every shape ends with, from where it shines behind the picture on.
   // (Found by its code, never by a comment or its indentation: a build's
@@ -931,8 +937,24 @@ in vec2 vUv;
 uniform sampler2D uSrc;
 uniform vec2 uTexel;
 uniform float uKaris;
+// The first step only, while the player auras' light has a target of its
+// own (FxRenderer.crispT, on a touch screen: lib/fx/sharp.ts): that target,
+// its box (HDR px: left, bottom, width, height; no width for none), the HDR
+// target's size and its own. Read as the HDR target is, texel for texel.
+uniform sampler2D uCrisp;
+uniform vec4 uCrispBox;
+uniform vec2 uCrispCanvas;
+uniform vec2 uCrispSize;
 out vec4 o;
-vec4 s(vec2 off) { return texture(uSrc, vUv + off * uTexel); }
+vec4 s(vec2 off) {
+  vec2 uv = vUv + off * uTexel;
+  vec4 c = texture(uSrc, uv);
+  if (uCrispBox.z > 0.0) {
+    vec2 q = uv * uCrispCanvas - uCrispBox.xy;
+    if (q.x >= 0.0 && q.y >= 0.0 && q.x < uCrispBox.z && q.y < uCrispBox.w) c += texture(uCrisp, q / uCrispSize);
+  }
+  return c;
+}
 float w(vec4 c) { return mix(1.0, 1.0 / (1.0 + dot(c.rgb, vec3(0.2126, 0.7152, 0.0722))), uKaris); }
 void main() {
   vec4 a = s(vec2(-2, -2)), b = s(vec2(0, -2)), c = s(vec2(2, -2));
@@ -1067,6 +1089,11 @@ uniform float uHasBloom;
 uniform float uExposure;
 uniform vec2 uView;    // CSS px
 uniform float uDim;    // how far an open dialog dims the page, 0-1
+// The player auras' light in a target of its own, over its box (px: left,
+// bottom, width, height; no width for none), while it's laid on the page
+// sharper, on its own canvas (lib/fx/sharp.ts).
+uniform sampler2D uCrisp;
+uniform vec4 uCrispBox;
 out vec4 o;
 ${BEHIND_DIALOG}
 ${COVER}
@@ -1077,6 +1104,11 @@ float hash(vec2 p) {
 }
 void main() {
   vec3 hdr = texture(uHdr, vUv).rgb;
+  vec3 aura = vec3(0.0);
+  if (uCrispBox.z > 0.0) {
+    vec2 q = gl_FragCoord.xy - uCrispBox.xy;
+    if (q.x >= 0.0 && q.y >= 0.0 && q.x < uCrispBox.z && q.y < uCrispBox.w) aura = texelFetch(uCrisp, ivec2(q), 0).rgb;
+  }
   if (uHasBloom > 0.5) {
     vec4 b = texture(uBloom, vUv);
     // Over the UI's boxes, only the share of the bloom from behind the UI is hidden (see COVER).
@@ -1086,6 +1118,12 @@ void main() {
   // Per-channel exponential tone map: linear for faint light, saturating
   // smoothly, so orange sparks burn through yellow toward white.
   vec3 c = 1.0 - exp(-max(hdr, 0.0) * uExposure);
+  // The auras' light is laid on by a canvas of its own, sharper (SHARP_OUT_FS),
+  // as its tone map alone; added to this, that comes to the tone map of the
+  // two together if this is what the sum had less the auras' share:
+  // T(h + a) - T(a) = T(h) (1 - T(a)), the auras' light here as it is at
+  // this canvas's size.
+  c *= exp(-max(aura, 0.0) * uExposure);
   // Outside an open dialog, light falls on the dimmed page and dims with it.
   if (uDim > 0.0) {
     float sdf = dialogSdf(vec2(vUv.x, 1.0 - vUv.y) * uView);
@@ -1099,6 +1137,39 @@ void main() {
   c += n * min(c, vec3(1.0 / 255.0));
   // Premultiplied: alpha as high as the brightest channel keeps the colour
   // valid; plus-lighter then adds it to the page.
+  o = vec4(c, max(max(c.r, c.g), c.b));
+}`;
+
+/**
+ * The player auras' light laid on its own canvas (lib/fx/sharp.ts), from the
+ * target it was drawn into, texel for texel: tone mapped as the composite's
+ * is, dimmed by an open dialog as that is, dithered, premultiplied. The
+ * composite leaves exactly this out of its own (see there), so the two added
+ * are the light the page had.
+ */
+export const SHARP_OUT_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uSrc;
+uniform float uExposure;
+uniform float uDim;
+uniform vec4 uAt;      // where the canvas lies on the screen: CSS px left, top, and its CSS px per px
+uniform float uH;      // its height, px
+out vec4 o;
+${BEHIND_DIALOG}
+float hash(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+void main() {
+  vec3 l = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0).rgb;
+  vec3 c = 1.0 - exp(-max(l, 0.0) * uExposure);
+  if (uDim > 0.0) {
+    vec2 p = uAt.xy + vec2(gl_FragCoord.x, uH - gl_FragCoord.y) * uAt.z;
+    c *= 1.0 - ${DIALOG_DIM.toFixed(3)} * uDim * clamp(dialogSdf(p) + 0.5, 0.0, 1.0);
+  }
+  float n = hash(gl_FragCoord.xy) + hash(gl_FragCoord.xy + 71.3) - 1.0;
+  c += n * min(c, vec3(1.0 / 255.0));
   o = vec4(c, max(max(c.r, c.g), c.b));
 }`;
 
@@ -1184,6 +1255,8 @@ const NO_DIALOG: DialogLight = { amount: 0, box: null, radius: 0 };
 /** A run of shapes one program draws: the program, the first shape, how many, and whether they're the page's auras set apart for the blur (AURA_BLUR). */
 type ShapeRun = [Program, number, number, boolean];
 const NO_RUNS: ShapeRun[] = [];
+/** SHAPE_VS's uCrop for the whole screen. */
+const NO_CROP = [0, 0, 0, 0] as const;
 
 /** Whether any of the first `n` particles is smoke (its shape, the eighth of each instance's floats). */
 function hasSmoke(particles: Float32Array, n: number) {
@@ -1221,6 +1294,8 @@ export class FxRenderer {
   private hdrFloat: boolean;
   width = 0;
   height = 0;
+  /** The player auras' light, while a canvas of their own lays it on (boxed): over the box they cover (crispBox), at the HDR target's resolution. */
+  private crispT: Target | null = null;
   bloom = true;
   private cleared = false;
   /** The silhouette drawn with (one of `sils`), and how much of its texture the picture covers. */
@@ -1435,6 +1510,8 @@ export class FxRenderer {
     gl.canvas.height = h;
     dropTarget(gl, this.hdr);
     dropTarget(gl, this.shapesT);
+    dropTarget(gl, this.crispT);
+    this.crispT = null;
     for (const m of this.mips) dropTarget(gl, m);
     this.dropVeil();
     this.hdr = target(gl, w, h, this.internal, this.texType);
@@ -1569,6 +1646,19 @@ export class FxRenderer {
    */
   auraHold: ((slot: number) => boolean) | null = null;
 
+  /**
+   * Whether the light of the aura in a slot is laid on by a canvas of its
+   * own this frame, sharper (lib/fx/sharp.ts, on a touch screen): set for
+   * each frame drawn, null for none. Then it's drawn here into a target of
+   * its own, for the bloom, and the composite leaves it out (COMPOSITE_FS).
+   */
+  boxed: ((slot: number) => boolean) | null = null;
+
+  /** What the composite multiplies the light by before its tone map (the small canvas's must match). */
+  get exposure(): number {
+    return this.hdrFloat ? 1 : 1.2;
+  }
+
   /** Whether a player aura's own program is built, so its light can be drawn (asking begins building it, as drawing it does). */
   auraReady(slot: number): boolean {
     return !!this.auraProg(slot);
@@ -1701,8 +1791,9 @@ export class FxRenderer {
     if (!this.hdr) return;
     this.cleared = false;
     const sil = silhouette && this.loadSilhouette(silhouette) ? silhouette : null;
-    const shapeUniforms = (p: Program) => {
+    const shapeUniforms = (p: Program, crop: readonly number[]) => {
       gl.uniform2f(p.u('uView'), view[0], view[1]);
+      gl.uniform4f(p.u('uCrop'), crop[0], crop[1], crop[2], crop[3]);
       behindDialog(p, true);
       cover(p);
       // Always on its own unit: left on unit 0, the sampler could point at
@@ -1728,12 +1819,13 @@ export class FxRenderer {
     // (see shapeRuns), the buffer filled anew for each run (WebGL keeps the
     // order).
     // (`raw`: unhidden and unblurred by themselves, for the blur to do both: AURA_BLUR.)
-    const drawRuns = (runs: ShapeRun[], raw = false) => {
+    // (`crop`: drawn into a part of the screen's own target, SHAPE_VS's uCrop.)
+    const drawRuns = (runs: ShapeRun[], raw = false, crop: readonly number[] = NO_CROP) => {
       gl.bindVertexArray(this.shapeVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.shapeBuf);
       for (const [p, at, count] of runs) {
         gl.useProgram(p.prog);
-        shapeUniforms(p);
+        shapeUniforms(p, crop);
         if (raw) {
           gl.uniform1i(p.u('uHideN'), 0);
           gl.uniform1f(p.u('uBlur'), 0);
@@ -1803,6 +1895,10 @@ export class FxRenderer {
     // Without a shape target of their own, every shape is drawn at full
     // resolution below, soft and crisp alike.
     if (!this.shapesT) nCrisp = nShapes;
+    // (Those of the auras whose light a canvas of their own lays on: boxed.)
+    const boxed = this.boxed;
+    // (Where the auras' light was drawn into a target of its own: crispBox.)
+    let crispAt: [number, number, number, number] | null = null;
     const nSoft = nShapes - nCrisp;
     if (nSoft > 0 && this.shapesT) {
       // Shapes first, into their own lower-resolution target...
@@ -1875,7 +1971,30 @@ export class FxRenderer {
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         gl.disable(gl.SCISSOR_TEST);
       }
-      drawRuns(veil ? runs.filter((r) => !r[3]) : runs);
+      const plain = veil ? runs.filter((r) => !r[3]) : runs;
+      // The auras whose light a canvas of their own lays on (boxed): into a
+      // target of their own over the box they cover, which the bloom's first
+      // step adds to the HDR target's light, and which the composite leaves
+      // out of its own (see COMPOSITE_FS). Everything else, as ever.
+      const own = boxed ? plain.filter(([, at]) => Math.round(shapes[at * SHAPE_FLOATS + 4]) === ShapeType.Aura && boxed(Math.round(shapes[at * SHAPE_FLOATS + 20]))) : NO_RUNS;
+      drawRuns(own.length ? plain.filter((r) => !own.includes(r)) : plain);
+      if (own.length) {
+        crispAt = this.crispBox(view, shapes, own);
+        const t = crispAt && this.fitCrisp(crispAt[2], crispAt[3]);
+        if (crispAt && t) {
+          const [left, bottom, bw, bh] = crispAt;
+          gl.disable(gl.SCISSOR_TEST);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+          gl.viewport(0, 0, bw, bh);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          // (The box's part of the screen's clip space stretched over all of the viewport: SHAPE_VS.)
+          const sx = this.width / bw;
+          const sy = this.height / bh;
+          drawRuns(own, false, [-((2 * left + bw) / this.width - 1) * sx, -((2 * bottom + bh) / this.height - 1) * sy, sx - 1, sy - 1]);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, this.hdr.fbo);
+          gl.viewport(0, 0, this.width, this.height);
+        } else crispAt = null;
+      }
     }
     if (nParticles > 0) {
       gl.useProgram(this.particleProg.prog);
@@ -1900,6 +2019,13 @@ export class FxRenderer {
     if (bloom) {
       gl.disable(gl.BLEND);
       gl.useProgram(this.downProg.prog);
+      // (The auras' target, if they're in one, taken in by the first step: on unit 7.)
+      const crisp = crispAt && this.crispT;
+      gl.activeTexture(gl.TEXTURE7);
+      gl.bindTexture(gl.TEXTURE_2D, crisp ? crisp.tex : this.hdr.tex);
+      gl.uniform1i(this.downProg.u('uCrisp'), 7);
+      gl.uniform2f(this.downProg.u('uCrispCanvas'), this.width, this.height);
+      gl.uniform2f(this.downProg.u('uCrispSize'), crisp ? crisp.w : 1, crisp ? crisp.h : 1);
       let src: Target = this.hdr;
       this.mips.forEach((m, i) => {
         gl.bindFramebuffer(gl.FRAMEBUFFER, m.fbo);
@@ -1910,6 +2036,8 @@ export class FxRenderer {
         gl.uniform1i(this.downProg.u('uSrc'), 0);
         gl.uniform2f(this.downProg.u('uTexel'), 1 / src.w, 1 / src.h);
         gl.uniform1f(this.downProg.u('uKaris'), i === 0 ? 1 : 0);
+        if (i === 0 && crispAt && crisp) gl.uniform4f(this.downProg.u('uCrispBox'), crispAt[0], crispAt[1], crispAt[2], crispAt[3]);
+        else gl.uniform4f(this.downProg.u('uCrispBox'), 0, 0, 0, 0);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         src = m;
       });
@@ -1936,6 +2064,12 @@ export class FxRenderer {
     gl.viewport(0, 0, this.width, this.height);
     within(this.hdr, true);
     gl.useProgram(this.compProg.prog);
+    // The auras' target on unit 7 (the HDR target there when there's none, never read).
+    gl.activeTexture(gl.TEXTURE7);
+    gl.bindTexture(gl.TEXTURE_2D, crispAt && this.crispT ? this.crispT.tex : this.hdr.tex);
+    gl.uniform1i(this.compProg.u('uCrisp'), 7);
+    if (crispAt) gl.uniform4f(this.compProg.u('uCrispBox'), crispAt[0], crispAt[1], crispAt[2], crispAt[3]);
+    else gl.uniform4f(this.compProg.u('uCrispBox'), 0, 0, 0, 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.hdr.tex);
     gl.uniform1i(this.compProg.u('uHdr'), 0);
@@ -1945,15 +2079,77 @@ export class FxRenderer {
     gl.uniform1f(this.compProg.u('uHasBloom'), bloom ? 1 : 0);
     // The mip sum carries every level once; scale it to a gentle halo.
     gl.uniform1f(this.compProg.u('uBloomAmt'), bloom ? 0.55 / this.mips.length : 0);
-    gl.uniform1f(this.compProg.u('uExposure'), this.hdrFloat ? 1 : 1.2);
+    gl.uniform1f(this.compProg.u('uExposure'), this.exposure);
     gl.uniform2f(this.compProg.u('uView'), view[0], view[1]);
     gl.uniform1f(this.compProg.u('uDim'), dialog.amount);
     behindDialog(this.compProg, false);
     cover(this.compProg);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.disable(gl.SCISSOR_TEST);
+    // (Let go, so the auras' target is never bound where it's drawn into.)
+    gl.activeTexture(gl.TEXTURE7);
+    gl.bindTexture(gl.TEXTURE_2D, null);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindVertexArray(null);
+  }
+
+  /**
+   * The box the shapes of `runs` cover in the HDR target, with a pixel or
+   * two to spare: (left, bottom, width, height) in its px from its
+   * bottom-left corner, as GL counts. Their quads' corners as SHAPE_VS
+   * places them; the whole target if one bends too far to tell. Null if
+   * it's off it.
+   */
+  private crispBox(view: [number, number], shapes: Float32Array, runs: ShapeRun[]): [number, number, number, number] | null {
+    const W = this.width;
+    const H = this.height;
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const [, at, count] of runs) {
+      for (let i = at; i < at + count; i++) {
+        const o = i * SHAPE_FLOATS;
+        for (let c = 0; c < 4; c++) {
+          const px = (c & 1 ? 1 : -1) * shapes[o + 2];
+          const py = (c & 2 ? 1 : -1) * shapes[o + 3];
+          const w = 1 + shapes[o + 32] * px + shapes[o + 33] * py;
+          if (!(w > 0.05)) return [0, 0, W, H];
+          const x = shapes[o] + (shapes[o + 28] * px + shapes[o + 30] * py) / w;
+          const y = shapes[o + 1] + (shapes[o + 29] * px + shapes[o + 31] * py) / w;
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+        }
+      }
+    }
+    const kx = W / view[0];
+    const ky = H / view[1];
+    // (From an even px, as the HDR target's own: a shader's derivatives,
+    // taken over each 2 x 2 block, then pair the same px they pair there.)
+    const left = Math.max(0, Math.floor(x0 * kx) - 2) & ~1;
+    const right = Math.min(W, Math.ceil(x1 * kx) + 2);
+    const bottom = Math.max(0, H - Math.ceil(y1 * ky) - 2) & ~1;
+    const top = Math.min(H, H - Math.floor(y0 * ky) + 2);
+    return right > left && top > bottom ? [left, bottom, right - left, top - bottom] : null;
+  }
+
+  /**
+   * The auras' target, at least `w` by `h`: kept while it fits, made a
+   * quarter bigger than asked (rounded to 32 px) when it doesn't, so a box
+   * that grows as its shapes move makes few. Never smaller until the HDR
+   * target is made anew (resize).
+   */
+  private fitCrisp(w: number, h: number): Target {
+    const t = this.crispT;
+    if (t && t.w >= w && t.h >= h) return t;
+    const gl = this.gl;
+    dropTarget(gl, t);
+    const step = (v: number, most: number) => Math.max(1, Math.min(most, Math.ceil((v * 1.25) / 32) * 32));
+    this.crispT = target(gl, Math.max(t?.w ?? 0, step(w, this.width)), Math.max(t?.h ?? 0, step(h, this.height)), this.internal, this.texType);
+    frameEvent(`effects: auras’ target ${this.crispT.w}x${this.crispT.h}`);
+    return this.crispT;
   }
 
   /**
@@ -2220,6 +2416,7 @@ export class FxRenderer {
     gl.deleteTexture(this.smokeTex);
     dropTarget(gl, this.hdr);
     dropTarget(gl, this.shapesT);
+    dropTarget(gl, this.crispT);
     for (const m of this.mips) dropTarget(gl, m);
     this.dropVeil();
     this.timer?.dispose();
