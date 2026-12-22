@@ -8,7 +8,7 @@
 //
 // Items are ranked as the stats page's Items view ranks them by default
 // (src/lib/itemTallyRank.ts rank(): this build's tally version, every mode,
-// first meetings and repeats together), but without the sums for ids
+// first meetings and repeats together), also without the sums for ids
 // items.json doesn't have (below), and the summary lists the first of
 // Hardest first so ranked (TOP). For the floor, each of items.json's items is
 // clearly above the cut (CUT: its score's 90% interval wholly above it),
@@ -48,7 +48,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CUT = 1.5;
 /** Claude is asked once at most this share of items.json's items is undecided. */
 export const FLOOR = 0.25;
-/** The items listed: the first of Hardest first, as the Items view ranks them but without ids items.json doesn't have. */
+/** The items listed: the first of Hardest first, as the Items view ranks them, without ids items.json doesn't have. */
 export const TOP = 20;
 
 /** @type {Record<keyof typeof TALLY_MODES, string>} */
