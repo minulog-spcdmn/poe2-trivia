@@ -7,7 +7,7 @@
   // answers so far" instead. Read as the view opens and on Read again
   // (Analytics.svelte); the choices narrow it here.
   import { onMount } from 'svelte';
-  import { TALLY_ROWS, rank, sortRanked, type RankOptions, type RankOrder, type Ranked, type TallyMode, type TallyRow } from '../lib/itemTallyRank';
+  import { TALLY_ROWS, knownRows, rank, sortRanked, type RankOptions, type RankOrder, type Ranked, type TallyMode, type TallyRow } from '../lib/itemTallyRank';
   import { itemSrcset, itemThumb } from '../lib/ui-paths';
   import { fmt } from './chart';
   import How from './How.svelte';
@@ -19,10 +19,11 @@
   type Item = { name: string; group: string };
   /** items.json, loaded as the view opens (the page's other views never need it). */
   let items = $state<Map<string, Item> | null>(null);
+  let itemsFailed = $state(false);
   onMount(() => {
     void import('../data/items.json')
       .then((m) => (items = new Map(m.default.map((i) => [i.id, { name: i.name, group: i.group }]))))
-      .catch(() => undefined);
+      .catch(() => (itemsFailed = true));
   });
 
   const ORDERS = [
@@ -63,11 +64,13 @@
   // (The order left out: rank works out every item's interval, and a change of order only sorts the same list again.)
   const options = $derived<RankOptions>({ form: form === 'both' ? undefined : form, mode: mode === 'all' ? undefined : (mode as TallyMode), first: first === 'on', min });
   const easiest = $derived(order === 'easiest');
-  const ranked = $derived(rows ? rank(rows, options) : null);
+  /** Sums for items in items.json: items since removed from the quiz stay out of the ranking and its rates. */
+  const known = $derived(rows && items ? knownRows(rows, items) : null);
+  const ranked = $derived(known ? rank(known.rows, options) : null);
   const list = $derived(ranked ? (easiest ? sortRanked([...ranked.list], 'easiest') : ranked.list) : []);
   const shown = $derived(all ? list : list.slice(0, FIRST_ROWS));
-  /** Sums for ids items.json doesn't have: a table filling with them is someone making them up. */
-  const unknown = $derived(rows && items ? rows.filter((x) => !items!.has(x.item)).length : null);
+  /** Sums kept for ids items.json doesn't have (items removed from the quiz since the tally began). */
+  const unknown = $derived(known ? known.leftOut : 0);
 
   /** One axis for every row of the list (not only those shown, so showing the rest doesn't move it): from 0 to the highest score, half a step up, 2 at least and AXIS_MOST at most. */
   const top = $derived(Math.min(AXIS_MOST, Math.max(2, Math.ceil(2 * list.reduce((m, s) => Math.max(m, s.score ?? 0), 0)) / 2)));
@@ -95,20 +98,22 @@
   <!-- (Its room kept while the tally is read, so the list doesn't move down as it arrives.) -->
   <p class="line" aria-live="polite">
     {#if rows && ranked}
-      Tally version <span class="num">{ranked.v}</span>: <span class="num">{fmt(rows.length)}</span> sums kept, of <span class="num">{fmt(TALLY_ROWS)}</span> at most{#if unknown !== null}; <span class="num">{fmt(unknown)}</span> of them for ids items.json doesn’t have{/if}.
+      Tally version <span class="num">{ranked.v}</span>: <span class="num">{fmt(rows.length)}</span> sums kept, of <span class="num">{fmt(TALLY_ROWS)}</span> at most{#if unknown}; <span class="num">{fmt(unknown)}</span> of them for items no longer in the quiz, left out{/if}.
     {:else}&nbsp;{/if}
   </p>
 
   {#if failed}
     <p class="say bad" role="alert">The tally couldn’t be read: {failed} <button type="button" class="again" onclick={onagain}>Try again</button></p>
+  {:else if itemsFailed}
+    <p class="say bad" role="alert">The item list couldn’t be loaded; reload the page to try again.</p>
   {/if}
 
   <Section
     title={easiest ? 'Least missed first' : 'Most missed first'}
     says="Misses over those the item’s rules would expect: 1 is as missed as the rest, 2 twice as often. The line is the score’s 90% interval, gold where it stands clear {easiest ? 'below' : 'above'} 1."
   >
-    {#if !rows}
-      <p class="say">{reading ? 'Reading the tally…' : ''}&nbsp;</p>
+    {#if !rows || !known}
+      <p class="say">{reading || (rows && !itemsFailed) ? 'Reading the tally…' : ''}&nbsp;</p>
     {:else if !rows.length}
       <p class="say">Nobody has answered since the tally began.</p>
     {:else if !list.length}
@@ -134,19 +139,13 @@
         </thead>
         <tbody>
           {#each shown as s (s.item)}
-            {@const item = items?.get(s.item)}
+            {@const item = items!.get(s.item)!}
             <tr>
               <td class="art-col">
-                {#if item}<img class="art" srcset={itemSrcset(s.item)} src={itemThumb(s.item, 128)} alt="" loading="lazy" decoding="async" />{:else}<span class="art"></span>{/if}
+                <img class="art" srcset={itemSrcset(s.item)} src={itemThumb(s.item, 128)} alt="" loading="lazy" decoding="async" />
               </td>
               <th scope="row" class="item">
-                {#if item}
-                  <span class="iname">{item.name}</span><span class="kind">{item.group}</span>
-                {:else if items}
-                  <span class="iname unknown">{s.item}</span><span class="kind">Not in items.json</span>
-                {:else}
-                  <span class="iname unknown">{s.item}</span>
-                {/if}
+                <span class="iname">{item.name}</span><span class="kind">{item.group}</span>
                 <span class="on-phone"><span class="num">{fmt(s.n)}</span> answers, <span class="num">{fmt(s.miss)}</span> missed, <span class="num">{s.expected.toFixed(1)}</span> expected</span>
               </th>
               <td class="n opt num">{fmt(s.n)}</td>
@@ -180,7 +179,7 @@
         'An item’s expected misses are its answers under each of those rules times how often every item is missed under them, summed: an item asked deep in Delve is held to how often deep questions are missed. Its score is its misses over that, unless that would have it missed more often than every time under some rules; then it is the score at which those answers are all missed and the rest make up its other misses. Its 90% interval holds the scores under which its misses are no surprise, each answer missed at the score times its rules’ rate, never more than all of them (under one set of rules, Wilson’s interval with its continuity correction), so the score always lies within it.',
         'Hardest first runs by the interval’s low end, so an item with few answers has to be missed far more to come near the top. Easiest first runs by its high end, so such an item has to be missed far less. An item never missed where nothing else was either has no score and goes last in both.',
         'The choices narrow the answers before the rates are worked out: with first meetings only, an item is held to other first meetings.',
-        `The tally keeps ${fmt(TALLY_ROWS)} sums at most; past that no new one is started. Many for ids items.json doesn’t have means someone is sending made-up ones.`,
+        `The tally keeps ${fmt(TALLY_ROWS)} sums at most; past that no new one is started. The server only takes ids from the current quiz, so sums kept for items since removed stay in the table and are left out here.`,
         'npm run item-tally lists the same in a terminal.',
       ]}
     />
@@ -256,10 +255,6 @@
     display: block;
     font-weight: 600;
     color: var(--unique-hi);
-  }
-  .iname.unknown {
-    color: var(--a-ink);
-    word-break: break-all;
   }
   .kind {
     display: block;

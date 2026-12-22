@@ -4,7 +4,7 @@
 // surely missed most first.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TALLY_ROWS, TALLY_VERSION, interval, rank, scoreOf, sortRanked, type Asked, type TallyRow } from '../src/lib/itemTallyRank.ts';
+import { TALLY_ROWS, TALLY_VERSION, interval, knownRows, rank, scoreOf, sortRanked, type Asked, type TallyRow } from '../src/lib/itemTallyRank.ts';
 
 const row = (item: string, ctx: string, r: number, w: number, more: Partial<TallyRow> = {}): TallyRow => ({ v: 1, item, form: 'n', ctx, first: 0, r, w, ...more });
 const close = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} is not ${b}`);
@@ -293,6 +293,24 @@ test('the demo’s made-up tally: most items, deeper bands missed more, a few ob
   assert.ok(list.filter((s) => s.low > 2).length >= 3, 'a handful clearly obscure');
   // Each score within its own interval, those missed past their contexts' rates too.
   for (const s of rank(rows).list) if (s.score !== null) assert.ok(s.low <= s.score + 1e-9 && s.score <= s.high + 1e-9, `${s.item}: ${s.score} outside ${s.low} to ${s.high}`);
+});
+
+test('knownRows: leaves out sums for ids not in items.json so retired items stay off the list and out of its rates', () => {
+  const rows = [row('a', 'd1', 8, 2), row('b', 'd1', 4, 6), row('2e7958a5d0be', 'd1', 10, 0)];
+  const current = new Set(['a', 'b']);
+  const { rows: kept, leftOut } = knownRows(rows, current);
+  assert.equal(leftOut, 1);
+  assert.deepEqual(
+    kept.map((x) => x.item),
+    ['a', 'b'],
+  );
+  // Context d1 has 8/20 = 0.4 miss rate across current items alone (not 8/30 with the retired item).
+  const { list } = rank(kept);
+  assert.deepEqual(
+    list.map((s) => s.item),
+    ['b', 'a'],
+  );
+  close(list[0].expected, 10 * 0.4);
 });
 
 test('rank: a tally at its cap of rows ranks as any other', () => {

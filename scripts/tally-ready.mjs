@@ -33,7 +33,7 @@
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TALLY_MODES, rank } from '../src/lib/itemTallyRank.ts';
+import { TALLY_MODES, knownRows, rank } from '../src/lib/itemTallyRank.ts';
 import { OWN_SIGNAL_HOST } from '../src/lib/signalHost.ts';
 import { tallyRowsOf } from '../src/statsPage/tally.ts';
 
@@ -84,8 +84,7 @@ function sides(items, list) {
  */
 export function summarize(rows, items, now = new Date()) {
   const byId = new Map(items.map((i) => [i.id, i]));
-  const known = rows.filter((x) => byId.has(x.item));
-  const unknown = rows.length - known.length;
+  const { rows: known, leftOut: unknown } = knownRows(rows, byId);
   const { v, list } = rank(known);
   const all = sides(items, list);
   const firstList = rank(known, { first: true }).list;
