@@ -20,7 +20,7 @@
 // And a made-up item tally for the Items view (demoTally), as the
 // matchmaking server keeps it: most items answered in every mode, the
 // deeper Delve's bands missed more for each, a handful hardly anyone knows,
-// a few hardly asked, and two ids no item has.
+// a few hardly asked, and two items since removed from the quiz.
 
 import { MOMENTS, SOFTWARE, framesEvent, readFramesPath, visitEvent } from '../lib/stutter.ts';
 import type { TallyRow } from '../lib/itemTallyRank.ts';
@@ -558,15 +558,15 @@ const TALLY_OTHERS: [ctx: string, weight: number][] = [
   ['r-custom', 0.1],
   ['practice', 0.9],
 ];
-/** Ids no item has, as someone making them up would send. */
-const MADE_UP_IDS = ['0badc0ffee00', 'deadbeef1234'];
+/** Ids no item has, as those of items removed from the quiz since the tally began. */
+const RETIRED_IDS = ['0badc0ffee00', 'deadbeef1234'];
 
 /**
  * A made-up item tally (signal/worker.js Tally's rows) over `ids`, the ids
  * items.json has: each item a knowledge of its own, its misses rising with
  * the depth band and in art questions, and on first meetings; one in twenty
- * never asked, six hardly anyone knows, five hardly asked, and two ids no
- * item has. The same rows every time.
+ * never asked, six hardly anyone knows, five hardly asked, and two since
+ * removed from the quiz. The same rows every time.
  */
 export function demoTally(ids: readonly string[]): TallyRow[] {
   const rnd = stream(seedOf('tally'));
@@ -605,7 +605,7 @@ export function demoTally(ids: readonly string[]): TallyRow[] {
     // Today's unique asks one item a day.
     if (i % 17 === 3) add(item, 'n', 'daily', rnd() < 0.5 ? 1 : 0, around(60, rnd), sigmoid(-known));
   });
-  // A script's, making ids up: a few sums each.
-  for (const item of MADE_UP_IDS) for (const ctx of ['d1', 'practice', 't-cruel']) add(item, 'n', ctx, 1, 1 + Math.floor(rnd() * 3), 0.5);
+  // The removed items': a few sums each, from before they went.
+  for (const item of RETIRED_IDS) for (const ctx of ['d1', 'practice', 't-cruel']) add(item, 'n', ctx, 1, 1 + Math.floor(rnd() * 3), 0.5);
   return rows;
 }

@@ -8,7 +8,7 @@
 //
 // Items are ranked as the stats page's Items view ranks them by default
 // (src/lib/itemTallyRank.ts rank(): this build's tally version, every mode,
-// first meetings and repeats together), but without the sums for ids
+// first meetings and repeats together), also without the sums for ids
 // items.json doesn't have (below), and the summary lists the first of
 // Hardest first so ranked (TOP). For the floor, each of items.json's items is
 // clearly above the cut (CUT: its score's 90% interval wholly above it),
@@ -33,7 +33,7 @@
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TALLY_MODES, rank } from '../src/lib/itemTallyRank.ts';
+import { TALLY_MODES, knownRows, rank } from '../src/lib/itemTallyRank.ts';
 import { OWN_SIGNAL_HOST } from '../src/lib/signalHost.ts';
 import { tallyRowsOf } from '../src/statsPage/tally.ts';
 
@@ -48,7 +48,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CUT = 1.5;
 /** Claude is asked once at most this share of items.json's items is undecided. */
 export const FLOOR = 0.25;
-/** The items listed: the first of Hardest first, as the Items view ranks them but without ids items.json doesn't have. */
+/** The items listed: the first of Hardest first, as the Items view ranks them, without ids items.json doesn't have. */
 export const TOP = 20;
 
 /** @type {Record<keyof typeof TALLY_MODES, string>} */
@@ -84,8 +84,7 @@ function sides(items, list) {
  */
 export function summarize(rows, items, now = new Date()) {
   const byId = new Map(items.map((i) => [i.id, i]));
-  const known = rows.filter((x) => byId.has(x.item));
-  const unknown = rows.length - known.length;
+  const { rows: known, leftOut: unknown } = knownRows(rows, byId);
   const { v, list } = rank(known);
   const all = sides(items, list);
   const firstList = rank(known, { first: true }).list;

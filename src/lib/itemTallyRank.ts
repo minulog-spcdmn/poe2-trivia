@@ -163,6 +163,12 @@ function scan(a: number, b: number, ok: (s: number) => boolean): number {
   return b;
 }
 
+/** Splits `rows` into those whose item is in `known` and how many were left out (e.g. items removed from the quiz since the tally began). */
+export function knownRows(rows: readonly TallyRow[], known: { has(id: string): boolean }): { rows: TallyRow[]; leftOut: number } {
+  const kept = rows.filter((x) => known.has(x.item));
+  return { rows: kept, leftOut: rows.length - kept.length };
+}
+
 /**
  * Per item, its answers, misses, the misses expected of it, its score and
  * the score's interval, from the rows kept, as the options filter them:

@@ -16,7 +16,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TALLY_MODES, TALLY_ROWS as ROWS, rank } from '../src/lib/itemTallyRank.ts';
+import { TALLY_MODES, TALLY_ROWS as ROWS, knownRows, rank } from '../src/lib/itemTallyRank.ts';
 import { OWN_SIGNAL_HOST as HOST } from '../src/lib/signalHost.ts';
 import { tallyRowsOf } from '../src/statsPage/tally.ts';
 
@@ -59,17 +59,17 @@ async function main() {
   // (Checked as the Items view checks it: another shape from a newer Worker throws rather than ranks wrong.)
   const rows = tallyRowsOf(await r.json());
   const items = new Map(JSON.parse(await readFile(path.join(ROOT, 'src', 'data', 'items.json'), 'utf8')).map((i) => [i.id, i]));
-  // A table filling with ids no item has is someone making them up: past the Worker's cap no new sum is started, real items' neither.
-  const unknown = rows.filter((x) => !items.has(x.item)).length;
-  console.log(`${rows.length} sums kept (of ${ROWS.toLocaleString('en')} at most), ${unknown} of them for ids items.json doesn't have.`);
-  const { v, list } = rank(rows, o);
+  // Sums for items removed from the quiz since the tally began stay in the Worker's table, left out of the ranking.
+  const { rows: known, leftOut } = knownRows(rows, items);
+  console.log(`${rows.length} sums kept (of ${ROWS.toLocaleString('en')} at most)${leftOut ? `, ${leftOut} of them for items no longer in items.json (left out)` : ''}.`);
+  const { v, list } = rank(known, o);
   const said = [o.form && `form ${o.form}`, o.first && 'first meetings', o.mode, o.min && `${o.min}+ answers`, o.order === 'easiest' && 'easiest first'].filter(Boolean);
   console.log(`Tally v${v}: ${list.length} items${said.length ? ` (${said.join(', ')})` : ''}.`);
   console.log('answers  missed  expected  score  90% interval  | item (group)');
   for (const s of list) {
     const i = items.get(s.item);
     console.log(
-      `${String(s.n).padStart(7)}  ${String(s.miss).padStart(6)}  ${s.expected.toFixed(1).padStart(8)}  ${num(s.score, 5)}  ${num(s.low, 5)} to ${num(s.high, 5)}  | ${i ? `${i.name} (${i.group})` : `${s.item} (not in items.json)`}`,
+      `${String(s.n).padStart(7)}  ${String(s.miss).padStart(6)}  ${s.expected.toFixed(1).padStart(8)}  ${num(s.score, 5)}  ${num(s.low, 5)} to ${num(s.high, 5)}  | ${i.name} (${i.group})`,
     );
   }
 }
