@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NEW_FADE_DAYS, NEW_HALF_DAYS, RELEASES } from '../src/lib/releases.ts';
-import { artPlan, artSourcesText, BALANCE_LIMIT, baseArt, basePictureOf, keepsBaseArt, balanceLines, changedItems, firstSeen, reconcile, refreshArgs, releaseAhead, summaryLines, withoutTooltip } from '../scripts/refresh-plan.mjs';
+import { artPlan, artSourcesText, BALANCE_LIMIT, baseArt, basePictureOf, keepsBaseArt, stashedOwn, balanceLines, changedItems, firstSeen, reconcile, refreshArgs, releaseAhead, summaryLines, withoutTooltip } from '../scripts/refresh-plan.mjs';
 
 // A refresh (npm run fetch-data) on made-up lists, before and after: what it
 // calls added, renamed, dropped and changed, and when it stops.
@@ -63,6 +63,11 @@ test("a unique poe2db shows with a base's picture keeps it only where the game's
   assert.equal(basePictureOf('Caged Mammoth', 'Plate Gauntlets', files, pictures), null, 'a base the game gave no picture');
   assert.equal(baseArt('https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Basetypes/GlovesStr07.webp'), true);
   assert.equal(baseArt('https://cdn.poe2db.tw/image/Art/2DItems/Belts/Uniques/Infernoclasp.webp'), false);
+});
+
+test('a stash row with a base’s picture is no picture of its own: the item keeps the base’s (Caged Mammoth, 1.0.1)', () => {
+  const own = stashedOwn({ 'Caged Mammoth': [{ art: 'Art/2DItems/Armours/Gloves/Basetypes/GlovesStr07.dds' }], 'Molten Tenet': [{ art: 'Art/2DItems/Belts/Uniques/Infernoclasp.dds' }] });
+  assert.deepEqual([...own], ['Molten Tenet']);
 });
 
 test('the day the game’s files were read for flavour.json is noted (game-source/read.json), for keepsBaseArt', () => {

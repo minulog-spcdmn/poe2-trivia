@@ -157,7 +157,7 @@ test('the long base type scene still asks for what it shows: a mirrored picture 
   if (shows(buildScene(place.scene, place.values).built)) return;
   // New items (or a new curve) moved it: the first seed that shows it again (the desk's dice offer only the scene's own).
   const own = valuesOf(place.scene.controls ?? [], place.values);
-  const seed = Array.from({ length: 300 }, (_, i) => String(i + 1)).find((dice) => shows(place.scene.build({ ...own, dice })));
+  const seed = Array.from({ length: 1000 }, (_, i) => String(i + 1)).find((dice) => shows(place.scene.build({ ...own, dice })));
   assert.fail(`seed ${place.values.dice} no longer shows it${seed ? `; seed ${seed} does (its value, label and note in src/qa/scenes/game.ts)` : ''}`);
 });
 

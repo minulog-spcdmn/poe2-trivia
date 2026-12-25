@@ -965,7 +965,7 @@ export function flaskProperties(sections, flask, words) {
   }
   const [most, per] = flask.charges;
   const max = span2((inc) => Math.floor((most * (100 + inc)) / 100 + 1e-9), ends(FLASK_MODS.max), [0]);
-  const used = mods.includes('Requires no charge to use') ? [0, 0] : span2((inc) => Math.floor((per * (100 + inc)) / 100 + 1e-9), ends(FLASK_MODS.perUse), [0]);
+  const used = mods.some((l) => /^Requires no charge to use(\n|$)/.test(l)) ? [0, 0] : span2((inc) => Math.floor((per * (100 + inc)) / 100 + 1e-9), ends(FLASK_MODS.perUse), [0]);
   const [m, mc] = text(max, most);
   const [u, uc] = text(used, per);
   lines.push(['p', words.consumes[max[0] === 1 && max[1] === 1 ? 0 : 1].replace('{0}', `{${uc}|${u}}`).replace('{1}', `{${mc}|${m}}`)]);
@@ -1088,7 +1088,7 @@ export function gemSkillLines(sections, words) {
  *   (onlyMinOrMax).
  * The same tooltip passes through unchanged. `changed` names what changed.
  * @param {Tooltip} sections
- * @param {{ limitedTo: string, tablets: string[], valueOne: [string, string, number][], rangeWording?: [string, string, number][], charmSlots?: string, offHandParry?: string[], skillNames?: Record<string, string>, minOrMax?: string, granted?: { required: number[], levelled: string[], dropLevel: Record<string, number> }, weaponDamage?: Record<string, { physical?: string, added?: [string, number, number][] }> }} game
+ * @param {{ limitedTo: string, tablets: string[], ownTablets?: Record<string, string>, valueOne: [string, string, number][], rangeWording?: [string, string, number][], charmSlots?: string, offHandParry?: string[], skillNames?: Record<string, string>, minOrMax?: string, granted?: { required: number[], levelled: string[], dropLevel: Record<string, number> }, weaponDamage?: Record<string, { physical?: string, added?: [string, number, number][] }> }} game
  * @param {(line: string) => string | null} [oneOf] valueOneWording(game.valueOne), made once for many tooltips
  * @param {(line: string) => string | null} [many] rangeWording(game.rangeWording), the same
  * @param {string} [base] the item's base type
@@ -1185,7 +1185,7 @@ export function gameTooltip(sections, game, oneOf = valueOneWording(game.valueOn
           text = skillLevel;
           changed.add('granted skill level');
         }
-        const tablet = kind === 'i' && /\n\d+ uses? remaining$/.test(text) ? tablets.get(text.split('\n')[0]) : undefined;
+        const tablet = kind === 'i' && /\n\d+ uses? remaining$/.test(text) ? (game.ownTablets?.[name] ?? tablets.get(text.split('\n')[0])) : undefined;
         if (tablet && tablet !== text) {
           text = tablet;
           changed.add('tablet uses');

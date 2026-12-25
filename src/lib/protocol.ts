@@ -17,6 +17,9 @@ import type { Place } from './prepArt.ts';
 /**
  * Bumped whenever a host and a guest on different versions would misread
  * each other. What each version changed, newest first:
+ * - 40: patch 1.0.1's uniques (Goldshaper, Gatecrasher, Zalatl's Ire, Anoint
+ *   in Blood), which the games lean to as 39's: a page from before can't
+ *   name them.
  * - 39: Echo of Kalandra, a 1.0 unique added after the release, which the
  *   games lean to with 1.0's (releases.ts newBoost): a page from before
  *   can't name it.
@@ -96,7 +99,7 @@ import type { Place } from './prepArt.ts';
  * - 14: dynamite lit at 0 (Question.fuse); 13: a question blasted away (the
  *   blast action); 12: the frozen Delve rules; 11: the co-op vote and revive.
  */
-export const PROTOCOL_VERSION = 39;
+export const PROTOCOL_VERSION = 40;
 
 /** What hosts before version 10 tell a guest on another version, whichever side is out of date. */
 export const LEGACY_VERSION_TEXT = 'Your game version is out of date. Please reload the page.';

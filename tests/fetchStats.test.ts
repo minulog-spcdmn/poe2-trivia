@@ -390,6 +390,7 @@ test("a picture's visual identity and its flavour text share a key: trailing und
 const GAME = {
   limitedTo: 'Limited to',
   tablets: ['Adds a Mirror of Delirium to a Map\n5 uses remaining', 'Adds Irradiated to a Map\n1 use remaining'],
+  ownTablets: { 'Anoint in Blood': 'Adds Irradiated to a Map\n3 uses remaining' },
   valueOne: [
     ['Rain Skills fire {0} additional Projectiles', 'Rain Skills fire an additional Projectile', 0],
     ['Critical Hits Impale {0} times', 'Critical Hits Impale', 0],
@@ -404,6 +405,7 @@ const GAME = {
     UniqueCharmPrimatePossess1: ['Possessed by Spirit Of The Primate for (10-20) seconds on use'],
     UniqueCharmBearPossess1: ['Possessed by Spirit Of The Bear for (10-20) seconds on use'],
     UniqueCharmBoarPossess1: ['Possessed by Spirit Of The Boar for (10-20) seconds on use'],
+    UniqueAdditionalAmmo1: ['Loads (1-3) additional bolts'],
     UniqueByrnabasColdVariation1: ['+(30-40)% to Cold Resistance', 'Cannot be Chilled'],
     UniqueByrnabasLightningVariation1: ['+(30-40)% to Lightning Resistance', 'Cannot be Shocked'],
     UniqueJewelSpecificSkillLevelBonus2: ['+(1-2) to Level of all 0 Skills'],
@@ -498,6 +500,10 @@ test("the game's stat descriptions: English only, their markup read as players s
   ], 'no pair where the one form shows no value (an additional Projectile), or a handler changes it');
   assert.equal(describeRange(worded[1], [[1, 2]]), 'Has (1-2) Charm Slots');
   assert.equal(describeRange(worded[1], [[1, 1]]), 'Has 1 Charm Slot');
+  // A low end whose words have no number (Gatecrasher's bolts).
+  const bolts = { stats: ['base_number_of_crossbow_bolts'], variants: [{ conds: ['1'], text: 'Loads an additional bolt', rest: [] }, { conds: ['#'], text: 'Loads {0} additional bolts', rest: [] }] };
+  assert.equal(describeRange(bolts, [[1, 3]]), 'Loads (1-3) additional bolts');
+  assert.equal(describeRange(bolts, [[1, 1]]), 'Loads an additional bolt');
 });
 
 test("a range takes the game's wording for values other than 1; a unique belt's charm slots are the game's", () => {
@@ -562,6 +568,8 @@ test("a tooltip in the game's words: no trap tool lines, no lone Level 1, Limite
   // Clear Skies: 10 uses (the plain tablet's), the game's 5; Mastered Domain: its 1, in the singular.
   assert.deepEqual(gameTooltip([[['i', 'Adds a Mirror of Delirium to a Map\n10 uses remaining']]], GAME).sections, [[['i', 'Adds a Mirror of Delirium to a Map\n5 uses remaining']]]);
   assert.deepEqual(gameTooltip([[['i', 'Adds Irradiated to a Map\n1 uses remaining']]], GAME).sections, [[['i', 'Adds Irradiated to a Map\n1 use remaining']]]);
+  // Anoint in Blood alone has 3 on the same base.
+  assert.deepEqual(gameTooltip([[['i', 'Adds Irradiated to a Map\n1 use remaining']]], GAME, undefined, undefined, 'Irradiated Tablet', 'Anoint in Blood').sections, [[['i', 'Adds Irradiated to a Map\n3 uses remaining']]]);
   // A tablet the game has no unique implicit for is left, and said.
   assert.deepEqual(gameTooltip([[['i', 'Adds an Incursion to a Map\n10 uses remaining']]], GAME).unsure, ['tablet uses (the game has no unique implicit "Adds an Incursion to a Map")']);
 });
@@ -935,6 +943,14 @@ test("a line that rolls one of several choices says so, in the game's words wher
     ]),
     ['+(40-60) to maximum Mana', '+(30-40)% to Cold or Lightning Resistance', '(7-12) Life Regeneration per second', 'Cannot be Chilled, or Cannot be Shocked', 'Storm Skills have +1 to Limit'],
   );
+  // Since 1.0.1 poe2db shows Byrnabas' Lightning version alone.
+  assert.deepEqual(roll('Byrnabas', [['e', '+(30-40)% to Lightning Resistance'], ['e', 'Cannot be Shocked']]), ['+(30-40)% to Cold or Lightning Resistance', 'Cannot be Chilled, or Cannot be Shocked']);
+  // 1.0.1's uniques, of which poe2db shows one copy's roll.
+  assert.deepEqual(roll('Gatecrasher', [['e', 'Loads an additional bolt']]), ['Loads (1-3) additional bolts']);
+  assert.deepEqual(
+    roll('Anoint in Blood', [['e', 'Cannot be applied to Hunting Grounds'], ['e', 'Map contains Xilozoma, the Maw-Beast and many packs of beasts infused with the elements']]),
+    ['Cannot be applied to Hunting Grounds', 'Has 1 random Map Modifier'],
+  );
   // A line it no longer finds is said.
   assert.match(corrected([[['e', 'Something else']]], RANDOM_ROLLS['Mastered Domain'], GAME).failed[0], /no line like/);
 });
@@ -1197,7 +1213,7 @@ test("a flask's lines from its base and its own mods, as the game works them out
   assert.equal(flaskProperties([blood[0], [['e', '(50-75)% reduced Charges per use']]], ultimate, FLASK_WORDS).sections[0][1][1], 'Consumes {a|(2-5)} of {w|75} Charges on use');
   // Cradle of Blood: no Recovers line, no charge used; Lavianga's Spirits recovers "every".
   const anemic = { life: 0, mana: 333, time: 30, charges: [50, 10] as [number, number] };
-  const cradle = flaskProperties([blood[0], [['e', 'No Mana Recovery'], ['e', '(200-400)% increased maximum Charges'], ['e', 'Requires no charge to use']]], anemic, FLASK_WORDS);
+  const cradle = flaskProperties([blood[0], [['e', 'No Mana Recovery'], ['e', '(200-400)% increased maximum Charges'], ['e', 'Requires no charge to use\nCannot be used more than once per second']]], anemic, FLASK_WORDS);
   assert.deepEqual(cradle.sections[0], [['p', 'Consumes {a|0} of {a|(150-250)} Charges on use']]);
   const lavianga = flaskProperties([blood[0], [['e', 'This Flask cannot be Used but applies its Effect constantly'], ['e', '(70-80)% reduced Amount Recovered']]], { life: 0, mana: 185, time: 20, charges: [75, 10] }, FLASK_WORDS);
   assert.equal(lavianga.sections[0][0][1], 'Recovers {a|(37-56)} Mana every {w|2} Seconds');

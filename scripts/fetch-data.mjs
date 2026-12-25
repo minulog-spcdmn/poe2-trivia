@@ -48,7 +48,7 @@ import {
   writeStats,
 } from './fetch-stats.mjs';
 import { CORRECTIONS, RANDOM_ROLLS, corrected } from './tooltip-corrections.mjs';
-import { artPlan, artSourcesText, baseArt, basePictureOf, changedItems, firstSeen, itemIdsText, keepsBaseArt, reconcile, refreshArgs, releaseAhead, summaryLines, withoutTooltip } from './refresh-plan.mjs';
+import { artPlan, artSourcesText, baseArt, basePictureOf, changedItems, firstSeen, itemIdsText, keepsBaseArt, reconcile, refreshArgs, releaseAhead, stashedOwn, summaryLines, withoutTooltip } from './refresh-plan.mjs';
 import { GEM_SOURCE, SOURCE, gemEntries, offTheList, uniqueEntries } from './poe2db-lists.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -139,7 +139,7 @@ async function main() {
   // any other art it has (its variants, below). A box for another item, or
   // without a picture, counts for neither.
   // The uniques the game's stash gives a picture of their own, as the game's files were when read, and the items before this run (keepsBaseArt).
-  const stashed = new Set(Object.keys(JSON.parse(await readFile(FLAVOUR_FILE, 'utf8'))));
+  const stashed = stashedOwn(JSON.parse(await readFile(FLAVOUR_FILE, 'utf8')));
   if (stashed.size < 400) throw new Error(`game-source/flavour.json names ${stashed.size} uniques: write it again (node scripts/game-files.mjs --flavour)`);
   const files = {
     stashed,

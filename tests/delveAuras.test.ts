@@ -718,7 +718,7 @@ test('together: a card nobody standing could take isn’t dealt; a miss by all i
 test('its own random source: the same seed deals and asks exactly the same with the aura deal on or off', () => {
   const play = (on: boolean) => {
     // (A seed whose run never meets an aura on the card it picks: one there moves the pick, so the two runs part.)
-    const h = room({ players: ['Ash'], seed: 3, start: false, auraRng: seeded(5) });
+    const h = room({ players: ['Ash'], seed: 4, start: false, auraRng: seeded(5) });
     if (on) h.engine.setAurasHeld((ids) => ids.map(() => ({ owned: 0 })));
     h.act({ type: 'start' }, 'p0');
     const seen: string[] = [];

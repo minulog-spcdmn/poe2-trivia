@@ -68,10 +68,18 @@ export function refreshArgs(argv) {
 export const baseArt = (src) => src.includes('/Basetypes/');
 
 /**
+ * The uniques the game's stash gives a picture of their own (`flavour`,
+ * game-source/flavour.json: each name's rows, their `art`). A row with a
+ * base's picture isn't one: the game says it draws the item so (Caged
+ * Mammoth's, since 1.0.1).
+ * @param {Record<string, { art: string }[]>} flavour
+ */
+export const stashedOwn = (flavour) => new Set(Object.keys(flavour).filter((name) => flavour[name].some((row) => !baseArt(row.art))));
+
+/**
  * Whether a unique poe2db shows only with a base's picture has it as its own:
- * the game draws it so when its unique stash has no row for it (`stashed`, the
- * uniques the stash gives a picture: game-source/flavour.json's names, written
- * from UniqueStashLayout). Caged Mammoth has none, and all 5 of its listed
+ * the game draws it so when its unique stash gives it no picture of its own
+ * (`stashed`, stashedOwn). Caged Mammoth had no row in 1.0, and all 5 of its listed
  * copies carry its base's picture (Gloves/Basetypes/GlovesStr07,
  * listings/out/04.json); Molten Tenet had a row, its own picture, Infernoclasp,
  * which poe2db showed later: such a unique has no picture yet.

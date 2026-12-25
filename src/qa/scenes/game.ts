@@ -863,7 +863,7 @@ export function gameScenes(): Scene[] {
           default: 'as',
           options: [
             { value: 'as', label: 'As they fall' },
-            { value: '40', label: 'Seed 40: a long base type at Depth 15' },
+            { value: '412', label: 'Seed 412: a long base type at Depth 15' },
           ],
           when: played,
         },
@@ -883,12 +883,12 @@ export function gameScenes(): Scene[] {
         { label: 'A card picked by a click, then its question’s words as the clock starts', values: { at: 'pick' }, key: 'game/delve-pick', listed: false },
         { label: 'A question', values: { at: 'question' }, key: 'game/delve-question', listed: false },
         { label: 'Answered wrong: a life lost', values: { at: 'wrong' }, key: 'game/delve-wrong', listed: false },
-        // Depth 15, the seed's: Silas' Hunger (a Dexterity Lineage Support),
+        // Depth 15, the seed's: Duality (a Warding Quarterstaff),
         // its picture mirrored, six names beside it. A phone on its side under 336 tall gives the names more of the
         // width, and an iPhone's notch takes more of it again, so there the plate's
         // base type wraps (centred) between the name and the Mirrored line.
         // (tests/qaScenes.test.ts says so if new items or a new curve change it.)
-        { label: 'Answered wrong deeper down: a long base type and the Mirrored line on the plate', values: { at: 'wrong', depth: 15, dice: '40' }, key: 'game/delve-long-base' },
+        { label: 'Answered wrong deeper down: a long base type and the Mirrored line on the plate', values: { at: 'wrong', depth: 15, dice: '412' }, key: 'game/delve-long-base' },
         { label: 'Answered right as it happens, then on to the next depth', values: { at: 'right' }, key: 'game/delve-answer', listed: false },
         { label: '1 to 2: the same width', values: { at: 'right', depth: 1 }, key: 'game/delve-depth', listed: false },
         { label: '9 to 10 with no zone card: a figure more, eased', values: { at: 'right', depth: 9 }, listed: false },
