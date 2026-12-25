@@ -341,8 +341,9 @@ export function describe({ variants }, values) {
  * A description's text for values that roll: each stat's [min, max], a
  * number that differs between the two ends written "(min-max)", as the game
  * and poe2db write a range, in the words of the top end: "Has (1-2) Charm
- * Slots", as the game words every value but 1 (rangePairs). Null if either
- * end has no variant.
+ * Slots", as the game words every value but 1 (rangePairs). Where the low end's
+ * words have no number ("Loads an additional bolt"), its value goes in the top
+ * end's: "Loads (1-3) additional bolts". Null if either end has no variant.
  * @param {{ variants: { conds: string[], text: string, rest: string[] }[] }} desc
  * @param {[number, number][]} ranges
  */
@@ -350,7 +351,12 @@ export function describeRange(desc, ranges) {
   const [lo, hi] = [describe(desc, ranges.map((r) => r[0])), describe(desc, ranges.map((r) => r[1]))];
   if (lo === null || hi === null) return null;
   const NUMBER = /(\d+(?:\.\d+)?)/;
-  const [a, b] = [lo.split(NUMBER), hi.split(NUMBER)];
+  const b = hi.split(NUMBER);
+  let a = lo.split(NUMBER);
+  if (a.length !== b.length) {
+    const top = desc.variants.find((v) => v.conds.every((c, j) => accepts(c, ranges[j][1])));
+    a = describe({ variants: [{ ...top, conds: top.conds.map(() => '#') }] }, ranges.map((r) => r[0])).split(NUMBER);
+  }
   if (a.length !== b.length) throw new Error(`"${lo}" and "${hi}" don't read as two ends of one range`);
   return b.map((part, i) => (i % 2 && part !== a[i] ? `(${a[i]}-${part})` : part)).join('');
 }
@@ -367,7 +373,8 @@ const SIX = [1, 2, 3, 4, 5, 6];
  * two (GGG's 0.4.0 notes: it "now either generates with" one or the other;
  * of its 20 listed copies 8 have Skill Gems', 12 Equipment's). And mods a
  * correction takes its words from, where poe2db shows another: Greentusk's
- * Parried duration and Dreamer's Benediction's defences.
+ * Parried duration, Dreamer's Benediction's defences and Gatecrasher's
+ * additional bolts.
  */
 const ROLL_MODS = [
   'UniqueCharmRandomPossess1',
@@ -382,7 +389,16 @@ const ROLL_MODS = [
   'UniqueLocalBaseEvasionRatingAndEnergyShield3',
   'UniqueGlobalGemAttributeRequirements1',
   'UniqueGlobalEquipmentAttributeRequirements1',
+  'UniqueAdditionalAmmo1',
 ];
+
+/**
+ * Unique tablets with an implicit of their own, not the one the game's other
+ * uniques of their base share (TowerAdd…ToMapsImplicitUnique): Anoint in
+ * Blood's has 3 uses, where The Grand Project's Irradiated has 1 (their
+ * listed copies agree, 25 December 2026). No table links the mod to the item.
+ */
+const OWN_TABLETS = { 'Anoint in Blood': 'UniqueTabletConquerorsCannotBeUsedOnHuntingGroundsImplicit' };
 
 /**
  * A unique belt's charm slots. The game has three such implicits,
@@ -423,6 +439,7 @@ const SPIRIT_POSSESS = /^UniqueCharm(?!Random)\w+Possess1$/;
  * - `tablets`: each unique tablet's own implicit as the game words it (its
  *   uses: 5, or 1, not the plain tablet's 10): the mods TowerAdd…ToMapsImplicitUnique,
  *   each rendered through its stat's description;
+ * - `ownTablets`: the same for each of OWN_TABLETS, by its name;
  * - `limitedTo`: the words before a jewel's limit (ClientStrings JewelItemLimit);
  * - `desecrated`: an unrevealed Desecrated modifier as the game shows it
  *   (ItemDisplayVeiledPrefix, …Suffix) and the desecrations an item has left
@@ -476,6 +493,13 @@ export async function tooltipText(dir) {
     const text = mod.Stat1Min === mod.Stat1Max && /^tower_add_\w+_to_X_maps$/.test(stat ?? '') && byStat.has(stat) ? describe(byStat.get(stat), [mod.Stat1Min]) : null;
     if (!text || !/\n\d+ uses? remaining$/.test(text)) throw new Error(`${mod.Id} doesn't read as a tablet's uses (${JSON.stringify([stat, mod.Stat1Min, mod.Stat1Max, text])}): GGG changed a table (COLUMNS in scripts/game-files.mjs)`);
     tablets.push(text);
+  }
+  const ownTablets = {};
+  for (const [name, id] of Object.entries(OWN_TABLETS)) {
+    const mod = mods.find((m) => m.Id === id);
+    const text = mod && mod.Stat1Min === mod.Stat1Max && byStat.has(stats[mod.StatsKey1]?.Id) ? describe(byStat.get(stats[mod.StatsKey1].Id), [mod.Stat1Min]) : null;
+    if (!text || !/\n\d+ uses? remaining$/.test(text)) throw new Error(`${name}'s ${id} doesn't read as a tablet's uses (${JSON.stringify(text)}): OWN_TABLETS in scripts/game-files.mjs`);
+    ownTablets[name] = text;
   }
   if (tablets.length < 5) throw new Error(`only ${tablets.length} unique tablet implicits found (TowerAdd…ToMapsImplicitUnique)`);
   // A weapon's damage that rolls only its least or its most (Skysliver's
@@ -863,7 +887,7 @@ export async function tooltipText(dir) {
   const breach = ['Breaches in Map have 20% reduced Pack Size', 'Breaches in Map have 10% increased Pack Size'];
   if (!crossing.some((c) => JSON.stringify(c.ends) === JSON.stringify(breach)))
     throw new Error(`no unique mod's range across 0 reads ${JSON.stringify(breach)} (UniqueTowerBreachDensityIncrease): GGG changed a table, or UNIQUE_GENERATION is wrong`);
-  return { limitedTo, desecrated, rolls, alternatives, crossing, charmSlots, offHandParry, rangeWording, skillNames, tablets: tablets.sort(), valueOne, weaponDamage, minOrMax, granted: grantedLevels, words, lineage, defences: sorted(defences), attackTime: sorted(attackTime), flasks: sorted(flasks), basePictures: sorted(basePictures), gemLevels: sorted(gemLevels), modOrder, gemOrder: sorted(gemOrder) };
+  return { limitedTo, desecrated, rolls, alternatives, crossing, charmSlots, offHandParry, rangeWording, skillNames, tablets: tablets.sort(), ownTablets, valueOne, weaponDamage, minOrMax, granted: grantedLevels, words, lineage, defences: sorted(defences), attackTime: sorted(attackTime), flasks: sorted(flasks), basePictures: sorted(basePictures), gemLevels: sorted(gemLevels), modOrder, gemOrder: sorted(gemOrder) };
 }
 
 

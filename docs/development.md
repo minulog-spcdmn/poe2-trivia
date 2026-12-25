@@ -781,7 +781,8 @@ poe2db's (`gameFlavour` in `scripts/fetch-stats.mjs`), naming each that
 differed. Run it before fetch-data when the game updates; a refresh without
 the game installed uses the file as it is. The same run notes the day in
 `game-source/read.json`. A unique with no row in the unique stash keeps the
-base's picture poe2db shows (Caged Mammoth), but a unique new in a run on a
+base's picture poe2db shows, and so does one whose row names a base's picture
+(Caged Mammoth, since 1.0.1: `stashedOwn`), but a unique new in a run on a
 later day than that may have come with a patch that gave it a row: it is
 left out as having no picture, and the run names it, until the files are
 read again (`keepsBaseArt` in `scripts/refresh-plan.mjs`).

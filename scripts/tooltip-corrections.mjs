@@ -322,6 +322,15 @@ export const RANDOM_ROLLS = {
     evidence: 'the game names the one honoured by a rolled stat (local_unique_jewel_alternate_tree_keystone 1 to 5): Amanamu, Kulemak, Kurgal, Tecrod, Ulaman; listed copies show all five (listings/out/55.json)',
     each: [['e', /^Glorifying the defilement of .+ souls in tribute to /, (line) => line.replace(/(souls in tribute to )[^\n]+/, '$1one random Abyssal')]],
   },
+  Gatecrasher: {
+    evidence: 'the game mod UniqueAdditionalAmmo1 rolls 1 to 3; of 9 listed copies (25 December 2026) 2 load 1, 5 load 2, 2 load 3; poe2db shows its least alone',
+    each: [['e', /^Loads (an additional bolt|\S+ additional bolts)$/, (line, game) => game.rolls.UniqueAdditionalAmmo1[0]]],
+  },
+  'Anoint in Blood': {
+    evidence:
+      '17 game mods, a copy has one: eight UniqueTabletConquerorsAdditionalPacks… (a boss and its beasts) and nine UniqueTabletConquerorsSpecialVampire… (Rogue Exiles, Shrines, Essences, the Crimson Wildwood…); all 50 listed copies read (25 December 2026) have one, of 12 kinds; poe2db shows one boss as if the only one',
+    each: [['e', /^(Map contains .+|Has 1 random Map Modifier)$/, 'Has 1 random Map Modifier']],
+  },
   'Mastered Domain': {
     evidence: 'six game mods, AreaCountsAs{Water,Mountain,Grass,Forest,Swamp,Desert}Biome; listed copies say Swamp, Desert, Forest, Grass (listings/out/44.json)',
     each: [['e', /^Map also counts as an? \S+ Map$/, 'Map also counts as a Map of one random Biome']],
@@ -460,12 +469,8 @@ export const RANDOM_ROLLS = {
     evidence:
       'two game mods, UniqueByrnabasColdVariation1 and …LightningVariation1, a copy has one: Cold Resistance and Cannot be Chilled, or Lightning Resistance and Cannot be Shocked; listed copies carry one element each. The owner\'s call: one tooltip, "or", the second line both whole lines so nobody reads it as both',
     each: [
-      ['e', /^\+\(\d+-\d+\)% to Cold( or Lightning)? Resistance$/, (line, game) => either(game.rolls.UniqueByrnabasColdVariation1[0], game.rolls.UniqueByrnabasLightningVariation1[0])],
-      ['e', /^Cannot be Chilled(,? or (Cannot be )?Shocked)?$/, (line, game) => `${game.rolls.UniqueByrnabasColdVariation1[1]}, or ${game.rolls.UniqueByrnabasLightningVariation1[1]}`],
-    ],
-    drop: [
-      ['e', /^\+\(\d+-\d+\)% to Lightning Resistance$/],
-      ['e', /^Cannot be Shocked$/],
+      ['e', /^\+\(\d+-\d+\)% to (Cold|Lightning|Cold or Lightning) Resistance$/, (line, game, n) => (n > 0 ? null : either(game.rolls.UniqueByrnabasColdVariation1[0], game.rolls.UniqueByrnabasLightningVariation1[0]))],
+      ['e', /^Cannot be (Shocked|Chilled(,? or (Cannot be )?Shocked)?)$/, (line, game, n) => (n > 0 ? null : `${game.rolls.UniqueByrnabasColdVariation1[1]}, or ${game.rolls.UniqueByrnabasLightningVariation1[1]}`)],
     ],
   },
 };

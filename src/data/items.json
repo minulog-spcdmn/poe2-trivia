@@ -155,6 +155,17 @@
   "h": 108
  },
  {
+  "id": "6707b35c9fb1",
+  "name": "Anoint in Blood",
+  "base": "Irradiated Tablet",
+  "group": "Tablets",
+  "category": "Flasks, Charms, Jewels, Relics & Tablets",
+  "kind": "unique",
+  "w": 108,
+  "h": 108,
+  "added": "2026-12-25"
+ },
+ {
   "id": "51369a1133cc",
   "name": "Apep's Supremacy",
   "base": "Voodoo Focus",
@@ -2005,6 +2016,17 @@
   "h": 108
  },
  {
+  "id": "a3674f528585",
+  "name": "Gatecrasher",
+  "base": "Sturdy Crossbow",
+  "group": "Crossbows",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 420,
+  "added": "2026-12-25"
+ },
+ {
   "id": "601aeb8512bb",
   "name": "Geofri's Sanctuary",
   "base": "Revered Vestments",
@@ -2093,6 +2115,17 @@
   "kind": "unique",
   "w": 212,
   "h": 212
+ },
+ {
+  "id": "98b6d9d32778",
+  "name": "Goldshaper",
+  "base": "Construct Hammer",
+  "group": "One-Handed Maces",
+  "category": "One-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 316,
+  "added": "2026-12-25"
  },
  {
   "id": "7df07c17d979",
@@ -6068,6 +6101,17 @@
   "kind": "unique",
   "w": 108,
   "h": 108
+ },
+ {
+  "id": "58b7714aa581",
+  "name": "Zalatl's Ire",
+  "base": "Condemned Talisman",
+  "group": "Talismans",
+  "category": "Two-Handed Weapons",
+  "kind": "unique",
+  "w": 212,
+  "h": 212,
+  "added": "2026-12-25"
  },
  {
   "id": "2ba10cc4c1f8",
