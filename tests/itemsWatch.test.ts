@@ -142,10 +142,19 @@ const itemPage = (name: string) =>
   `<div class="newItemPopup UniquePopup"><div class="itemName">\n<span class="lc">${name}</span></div><div class="itemName typeLine">\n<span class="lc">Ring</span></div>` +
   `<div class="itemboximage">\n<img loading="lazy" decoding="async" src="${ART}/Rings/Uniques/x.webp" /></div></div>`;
 
-test("an item's own page reads where it shows the item's box with its name and picture", () => {
+/** And as by late December 2026 (Winter's Bite's, trimmed): the box's tag opens with `realm` before its class. */
+const realmItemPage = (name: string) =>
+  `<div class="d-flex flex-wrap">\n\n<div realm="poe2" class="newItemPopup UniquePopup  item-popup--poe2 "\n>\n    <div class="itemHeader doubleLine">\n\n` +
+  `        <div class="itemName">\n            <span class="lc">${name}</span>\n        </div>\n        <div class="itemName typeLine">\n            <span class="lc">Glass Shank</span>\n        </div>\n    </div>\n` +
+  `    <div class="content">\n        <div class="Stats">\n            <div class="property">Ezomyte Daggers</div>\n        </div>\n    </div>\n</div>\n\n` +
+  `    <div class="itemboximage">\n\n            <img loading="lazy" class="" src="${ART}/Weapons/OneHandWeapons/Daggers/Uniques/Nevermelt.webp"/>\n\n    </div>\n\n</div>\n</div>`;
+
+test("an item's own page reads where it shows the item's box with its name and picture, in either markup", () => {
   assert.ok(pageReads(itemPage('Andvarius'), 'Andvarius'));
   assert.ok(!pageReads(itemPage('Andvarius'), 'Ingenuity'));
   assert.ok(!pageReads('<div class="itemCard">Andvarius</div>', 'Andvarius'));
+  assert.ok(pageReads(realmItemPage("Winter's Bite"), "Winter's Bite"));
+  assert.ok(!pageReads(realmItemPage("Winter's Bite"), "Seske's Spoon"));
 });
 
 /** Pages with enough items to pass the layout checks, and `extra` uniques; each unique's own page as `item` draws it. */
@@ -217,6 +226,13 @@ test('item pages that no longer show the item are a changed layout too, after a 
   assert.equal(r.asked.length, 2 + ITEM_PAGES);
   assert.equal(r.out[0], 'broken=true');
   assert.match(r.out[1], /^why=poe2db's layout changed: no item's own page showed its name and picture \(Unique 0, Unique 1, Unique 2\)$/);
+});
+
+test("item pages in late December 2026's markup read: no changed layout", async () => {
+  const r = await run(pages('', realmItemPage));
+  assert.equal(r.code, 0);
+  assert.deepEqual(r.asked, [SOURCE, GEM_SOURCE, 'https://poe2db.tw/us/Unique_0']);
+  assert.match(r.out[0], /^fingerprint=/);
 });
 
 test('one item page that reads is enough', async () => {
