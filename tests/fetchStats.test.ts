@@ -45,8 +45,10 @@ import {
   orderKey,
   flaskProperties,
   flaskSeconds,
+  gemBoxes,
   gemSkillLines,
   LEAST_ATTRIBUTE_SHOWN,
+  pageBoxes,
 } from '../scripts/fetch-stats.mjs';
 
 // Where a tooltip comes from (scripts/fetch-stats.mjs), on made-up pages and
@@ -163,6 +165,31 @@ const GEMS = 'https://poe2db.tw/us/Lineage_Supports';
 const gemLink = (name: string, hover: string, slug = name.replace(/ /g, '_')) => `<a class="gem_red" data-hover="${hover}" href="/us/${slug}">${name}</a>`;
 const gemBox = (name: string, ...lines: string[]) =>
   `<div class="newItemPopup GemPopup GemUnique item-popup--poe2 "><div class="itemName"><span class="lc">${name}</span></div>${content(...lines)}</div>`;
+
+/** Winter's Bite's own page by late December 2026 (trimmed): its box's tag opens with `realm` before its class. */
+const REALM_PAGE =
+  `<div class="d-flex flex-wrap">\n\n<div realm="poe2" class="newItemPopup UniquePopup  item-popup--poe2 "\n>\n    <div class="itemHeader doubleLine">\n\n` +
+  `        <div class="itemName">\n            <span class="lc">Winter's Bite</span>\n        </div>\n        <div class="itemName typeLine">\n            <span class="lc">Glass Shank</span>\n        </div>\n    </div>\n` +
+  `    <div class="content">\n        <div class="Stats">\n            <div class="property">Ezomyte Daggers</div><div class="property"><span class="KeywordPopups" data-hover="?s=x">Physical</span> Damage: <span class='colourPhysicalDamage'>4-7</span></div>` +
+  `<div class="separator"></div><div class="requirements">Requires:  <span class="colourDefault">Level 1</span></div><div class="separator"></div>` +
+  `<div class="explicitMod">No <span class="KeywordPopups" data-hover="?s=x">Physical</span> Damage</div>\n        </div>\n    </div>\n</div>\n\n` +
+  `    <div class="itemboximage">\n\n            <img loading="lazy" class="" src="${ART}Weapons/OneHandWeapons/Daggers/Uniques/Nevermelt.webp"/>\n\n    </div>\n\n</div>\n</div>`;
+
+test("an item page's boxes read in either markup: by late December 2026 a unique's opens with `realm` before its class", () => {
+  const read = (html: string) => pageBoxes(html).map(({ name, base, art }) => [name, base, art]);
+  assert.deepEqual(read(box('Grand Spectrum', 'Jewels/Red.webp', mod('Ruby')) + box('Grand Spectrum', 'Jewels/Green.webp', mod('Emerald'))), [
+    ['Grand Spectrum', 'Ruby', 'Jewels/Red.webp'],
+    ['Grand Spectrum', 'Ruby', 'Jewels/Green.webp'],
+  ]);
+  assert.deepEqual(read(REALM_PAGE), [["Winter's Bite", 'Glass Shank', 'Weapons/OneHandWeapons/Daggers/Uniques/Nevermelt.webp']]);
+  assert.deepEqual(tooltipOf(pageBoxes(REALM_PAGE)[0].html, unique('w', "Winter's Bite")), [[['p', 'Physical Damage: {p|4-7}']], [['r', '{w|Level 1}']], [['e', 'No Physical Damage']]]);
+  // A gem's box and a base's read so too, should theirs take it; another kind of box is none of them.
+  const realm = (html: string) => html.replace('<div class=', '<div realm="poe2" class=');
+  assert.deepEqual(gemBoxes(realm(gemBox("Hyrri's Draw", mod('x')))).map((b) => b.name), ["Hyrri's Draw"]);
+  const normal = `<div class="newItemPopup NormalPopup  item-popup--poe2 "\n><div class="itemName typeLine"><span class="lc">Glass Shank</span></div>${content('<div class="property">Daggers</div><div class="property">Physical Damage: <span class=\'colourDefault\'>4-7</span></div>')}</div>`;
+  assert.deepEqual([...baseProperties(realm(normal))!], [['Physical Damage', '4-7']]);
+  assert.deepEqual(pageBoxes('<div class="newItemPopup keywordPopups">Quality</div>'), []);
+});
 
 test("a hover off poe2db's cdn (1.0's gems: `?s=`) gives no tooltip, only the page", () => {
   const { hovers, pages } = listLinks(gemLink('Sin Lament', '?s=LZ4u%3D', 'Sins_Lament'));

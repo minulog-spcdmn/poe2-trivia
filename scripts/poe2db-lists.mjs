@@ -4,7 +4,10 @@
 //
 // poe2db changes its markup now and then (by Nov 2026 its pictures took a
 // `decoding` attribute and the picture's link went relative), so the
-// patterns take any attributes around the ones they read.
+// patterns take any attributes around the ones they read. The items' own
+// pages are read in fetch-stats.mjs (pageBoxes) the same way: by late
+// December 2026 a unique's box there took a `realm` attribute before its
+// class, which stopped the watch and would have stopped the refresh.
 
 import { decode as decodeText } from './fetch-stats.mjs';
 

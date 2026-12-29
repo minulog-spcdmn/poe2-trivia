@@ -1461,6 +1461,16 @@ function parse(html, where) {
 }
 
 /**
+ * The boxes of one kind on a poe2db page (`kind`: UniquePopup, GemPopup,
+ * NormalPopup), each the markup after its opening tag's class, which may
+ * have any attributes around it. Until late December 2026 every box opened
+ * with its class; then a unique's on its own page took `realm` first,
+ * `<div realm="poe2" class="newItemPopup UniquePopup  item-popup--poe2 ">`
+ * (its hover, a gem's page and a base's still open with the class).
+ */
+const popups = (html, kind) => html.split(new RegExp(`<div\\b[^>]*?\\sclass="(?:[^"]*\\s)?newItemPopup\\s+${kind}\\b`)).slice(1);
+
+/**
  * The item boxes on an item's own page: one for each version of it poe2db
  * knows (another base it drops as, a version a league changed), each its
  * base, its art (the path below Art/2DItems/) and its html, to parse() on
@@ -1468,9 +1478,7 @@ function parse(html, where) {
  * drawn in its own colour; the list pages show only the first.
  */
 export function pageBoxes(html) {
-  return html
-    .split('<div class="newItemPopup UniquePopup')
-    .slice(1)
+  return popups(html, 'UniquePopup')
     .map((box) => ({
       name: decode(/<div class="itemName">\s*<span class="lc">([^<]*)/.exec(box)?.[1] ?? '').trim(),
       base: decode(/<div class="itemName typeLine">\s*<span class="lc">([^<]*)/.exec(box)?.[1] ?? '').trim(),
@@ -1530,9 +1538,7 @@ export function listLinks(html, hovers = new Map(), pages = new Map()) {
 
 /** The gem boxes on a lineage gem's own page, each its name and markup (its hover's, as pageBoxes' for a unique). */
 export function gemBoxes(html) {
-  return html
-    .split('<div class="newItemPopup GemPopup')
-    .slice(1)
+  return popups(html, 'GemPopup')
     .map((box) => ({ name: decode(/<div class="itemName">\s*<span class="lc">([^<]*)/.exec(box)?.[1] ?? '').trim(), html: box }));
 }
 
@@ -1568,7 +1574,7 @@ export const basePage = (base) => `https://poe2db.tw/us/${base.replace(/'/g, '')
  * null when the page has no such box.
  */
 export function baseProperties(html) {
-  const box = html?.split('<div class="newItemPopup NormalPopup')[1];
+  const box = html && popups(html, 'NormalPopup')[0];
   const t = box && tooltipOf(box, { kind: 'unique', name: 'base' });
   if (!t) return null;
   const props = t[0].filter(([kind, line]) => kind === 'p' && line.includes(': '));
